@@ -122,6 +122,10 @@ export class HookSessionTracker {
     return this.#sessions.get(sessionIdentifier)?.status;
   }
 
+  folderOf(sessionIdentifier: string): string | undefined {
+    return this.#names.folderOf(sessionIdentifier);
+  }
+
   endTheTurn(sessionIdentifier: string): void {
     const session = this.#sessions.get(sessionIdentifier);
     if (session === undefined) {

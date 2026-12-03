@@ -63,6 +63,10 @@ export class SessionNames {
     this.#sessions.delete(sessionId);
   }
 
+  folderOf(sessionId: string): string | undefined {
+    return this.#sessions.get(sessionId)?.folder;
+  }
+
   #isDueForARead(readAt: number | undefined): boolean {
     return readAt === undefined || this.#now() - readAt >= millisecondsBetweenReads;
   }

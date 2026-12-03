@@ -3,6 +3,7 @@
 mod acting;
 mod adapter;
 mod catalog;
+mod changed;
 mod command;
 mod connection;
 mod core;

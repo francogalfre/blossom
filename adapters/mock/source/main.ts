@@ -9,6 +9,7 @@ import {
   type StageStatus,
   serve,
 } from "@blossom/adapter";
+import { changesOf } from "./changes.ts";
 import { MockLimits } from "./limits.ts";
 import { Opening } from "./opening.ts";
 import { Steering } from "./steering.ts";
@@ -38,6 +39,7 @@ const agents: AgentManifest[] = [
     logo: { catalog: "jenkins" },
     capabilities: { start: true, prompt: true, cancel: opening.declaresCancel },
     limits: "files",
+    changes: true,
   },
   {
     agentId: "borealis",
@@ -604,6 +606,7 @@ await serve(
     cancelTurn: (cancellation) => steering.cancelTurn(cancellation),
     closeSession: (sessionId) => steering.closeSession(sessionId),
     readLimits: (agentId) => Promise.resolve(limits.read(agentId, Date.now())),
+    readChanges: changesOf,
     stop: () => steering.stop(),
   },
 );

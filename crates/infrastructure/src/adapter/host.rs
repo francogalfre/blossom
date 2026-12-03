@@ -9,6 +9,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use blossom_application::acting::{ActionAnswer, ActionIdentifier, Approval, Refusal, SessionCall};
 use blossom_application::adapter::{AdapterIdentifier, LaunchNumber, StopReason};
+use blossom_application::changed::ChangesRead;
 use blossom_application::configuration::AdapterSource;
 use blossom_application::event::Event;
 use blossom_application::outcome::Outcome;
@@ -21,6 +22,7 @@ use blossom_protocol::PROTOCOL_VERSION;
 use blossom_protocol::acting::{
     self, ContentBlock, NewSessionParameters, PromptParameters, SessionTarget,
 };
+use blossom_protocol::changes::ChangesParameters;
 use blossom_protocol::envelope::{JsonRpcVersion, Notification, Request};
 use blossom_protocol::initialize::InitializeParameters;
 use blossom_protocol::limits::LimitsParameters;
@@ -348,6 +350,23 @@ impl AdapterHost for StdioAdapterHost {
         self.end_if_overflowed(&calls.connection);
     }
 
+    fn read_changes(&self, launch_number: LaunchNumber, read: &ChangesRead) {
+        let Some(calls) = lock(&self.calls).get(&launch_number).cloned() else {
+            return;
+        };
+        let wire_identifier = calls.issue(AwaitedCall::Changes(read.session_identifier.clone()));
+        calls.connection.send(&Request {
+            jsonrpc: JsonRpcVersion::Two,
+            id: wire_identifier,
+            call: HostRequest::ReadChanges(ChangesParameters {
+                session_identifier: read.session_identifier.0.clone(),
+                since: Some(read.since.0),
+            }),
+        });
+        self.give_up_unless_answered(&calls, wire_identifier);
+        self.end_if_overflowed(&calls.connection);
+    }
+
     fn schedule_limits(&self, at: Option<EpochMilliseconds>, sink: EventSink) {
         self.alarm.set(at, sink);
     }
@@ -589,6 +608,20 @@ printf '{"jsonrpc":"2.0","id":%s,"result":{"status":"read","windows":[{"bucket":
 while read -r line; do :; done
 "#;
 
+    const CHANGED_ADAPTER: &str = r#"
+read -r initialize
+printf '%s\n' "$1"
+read -r request
+case "$request" in
+  *'"method":"changes/read","params":{"sessionId":"first","since":1700000000000}'*) ;;
+  *) exit 1 ;;
+esac
+identifier=${request#*\"id\":}
+identifier=${identifier%%,*}
+printf '{"jsonrpc":"2.0","id":%s,"result":{"changes":{"files":[{"name":"/Users/you/blossom/reducer.rs","change":"modified","added":48,"removed":12}],"unlisted":2,"added":96,"removed":31}}}\n' "$identifier"
+while read -r line; do :; done
+"#;
+
     const CANCELLATION: &str =
         r#"{"jsonrpc":"2.0","method":"$/cancel_request","params":{"requestId":7}}"#;
 
@@ -756,6 +789,34 @@ done
             events.recv_timeout(Duration::from_millis(300)),
             Err(RecvTimeoutError::Timeout)
         );
+        host.shut_down();
+    }
+
+    #[test]
+    fn a_reading_of_changes_names_its_session_and_comes_back_without_folders() {
+        let host = host();
+        let events = start(&host, FIRST, &script(CHANGED_ADAPTER, &[MANIFEST]));
+        assert_eq!(events.recv_timeout(PATIENCE), Ok(connected()));
+
+        host.read_changes(
+            FIRST,
+            &ChangesRead {
+                session_identifier: SessionIdentifier("first".to_owned()),
+                since: EpochMilliseconds(1_700_000_000_000),
+            },
+        );
+
+        let Ok(Event::ChangesRead {
+            session_identifier,
+            changes: Some(changes),
+        }) = events.recv_timeout(PATIENCE)
+        else {
+            panic!("the fake adapter read no changes");
+        };
+        assert_eq!(session_identifier, SessionIdentifier("first".to_owned()));
+        assert_eq!(changes.files()[0].name, "reducer.rs");
+        assert_eq!(changes.files()[0].lines, Some((48, 12)));
+        assert_eq!(changes.file_count(), 3);
         host.shut_down();
     }
 

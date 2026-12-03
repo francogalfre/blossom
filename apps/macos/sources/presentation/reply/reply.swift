@@ -12,6 +12,13 @@ struct ReplyPanelView: View {
     VStack(spacing: 0) {
       VStack(alignment: .leading, spacing: ThemeSpacing.panelBlock) {
         ReplyHeadlineView(reply: reply)
+        if !reply.isWorking, let changes = reply.detail.changes {
+          ReplyChangesView(
+            changes: changes,
+            canJump: reply.detail.canJumpToTerminal,
+            jump: { model.jumpToTerminal(from: reply) }
+          )
+        }
         if reply.isWorking, !reply.detail.steps.isEmpty {
           steps
         }

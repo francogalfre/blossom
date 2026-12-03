@@ -30,7 +30,7 @@ Each of these is optional on both sides. A host that does not know a field skips
 
 The requests that act on a session did not change it either, though they go from the host to the adapter: the host sends them only to an agent whose manifest declares the capability, so an adapter written before them never receives one and keeps working as it did, and an adapter that declares them against an older host is announced as without them, since that host skips the field. `start` later came to cover `session/cancel` for the sessions Blossom started, within version `1`: an adapter that declares `start` and not `cancel` may now receive a cancel for one of those, a notification it needs not answer, and with the SDK it aborts the signal of the prompt of Blossom in flight, which is the turn of that session.
 
-The `limits` of an agent and the request `limits/read` were added the same way: the host asks only an agent whose manifest offers its limits.
+The `limits` of an agent and the request `limits/read` were added the same way: the host asks only an agent whose manifest offers its limits. So were `changes` and `changes/read`: the host asks only an agent whose manifest offers what its sessions changed.
 
 ## Messages
 
@@ -48,6 +48,7 @@ The `limits` of an agent and the request `limits/read` were added the same way: 
 | `session/cancel` | host → adapter | notification | ACP |
 | `session/close` | host → adapter | request | ACP |
 | `limits/read` | host → adapter | request | Blossom |
+| `changes/read` | host → adapter | request | Blossom |
 
 ### initialize
 
@@ -96,6 +97,8 @@ A logo the host cannot use does not cost the agent: the logo is dropped, the age
 ```json
 { "agentId": "codex", "displayName": "Codex", "colors": { "background": "#f2f2f0", "foreground": "#000000" }, "limits": "files" }
 ```
+
+`changes` is optional, `false` when missing: `true` offers what the sessions of the agent changed, see `changes/read` below. A value that is not a boolean offers nothing, and the agent is announced as without it.
 
 The Agent Client Protocol has no logo for an agent. Its second version gives an `Icon` to resource links: a URI to an image, `https:` or `data:`, with a media type and sizes. Blossom does not reuse that shape, because it draws only a shape it was handed and never loads or decodes a file; see [../decisions/logos.md](../decisions/logos.md).
 
@@ -622,6 +625,43 @@ The adapter answers with one of three statuses:
 
 A window is the `bucket` it belongs to, a name of the agent's own such as `codex` or `five_hour`, cleaned as a line and cut to 40; `usedPercent`, a number that may have a fraction and may pass 100; `windowMinutes`, its length, an unsigned integer above zero; and `resetsAt`, when it resets, in Unix seconds. The host rounds the share to a whole number and caps it at 100, and drops a window with a blank bucket, a negative share, no length or a reset that has passed; the rest of the answer stays. The adapter maps what its source says onto this shape: a reset written as a date becomes seconds, a share written as a fraction becomes a percentage. An answer the host cannot read is skipped, and an answer that does not come within thirty seconds, as for `session/new`, counts as `failed`; one that comes later is ignored. An adapter that stops leaves its reads unanswered, and the host asks it again once it runs.
 
+### changes/read
+
+The host asks an agent that offers `"changes": true` in its manifest what the repository of a session holds uncommitted, once a turn of that session ends: when the session reaches `completed` or `failed` from another status, and only while the user leaves "Show what a session changed" on. `since` is the moment, in Unix milliseconds of the host's clock, when that turn began. ACP has nothing like it, so the request is Blossom's. Its identifier comes from the same count as the other requests of the host. Why and what is shown are in [../decisions/changes.md](../decisions/changes.md).
+
+```json
+{ "jsonrpc": "2.0", "id": 4, "method": "changes/read", "params": { "sessionId": "aurora-refactor", "since": 1796131800000 } }
+```
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "result": {
+    "changes": {
+      "files": [
+        { "name": "reducer.rs", "change": "modified", "added": 48, "removed": 12 },
+        { "name": "projects.rs", "change": "added" },
+        { "name": "old.rs", "change": "deleted", "added": 0, "removed": 19 }
+      ],
+      "unlisted": 0,
+      "added": 48,
+      "removed": 31,
+      "commits": 1
+    }
+  }
+}
+```
+
+| Field | Holds |
+|---|---|
+| `files` | Each file the folder holds different from its last commit: `name`, the name of the file without its folder; `change`, `modified`, `added` or `deleted`, a value the host does not know being read as `modified`; and `added` and `removed`, the lines `git` counts, both or neither, missing for a binary and for a new file `git` does not track |
+| `unlisted` | How many more files there are than those listed, `0` when missing |
+| `added`, `removed` | The lines added and removed in all of them |
+| `commits` | Optional: how many commits were made since `since` |
+
+`{}` for a result, or a `changes` the host cannot read, says nothing, and so does an answer that does not come within thirty seconds; a clean tree with no new commit shows nothing either. The host keeps the last part of each name, made one line of 120 characters, counts a file with no name left among the unlisted, lists fifty files and counts the rest, and keeps every number within 32 bits. It keeps the answer with the session only while the session is `completed` or `failed`, and drops it with the next status that is neither, with `session/closed` and when the user turns the preference off. The answer is never a diff and never holds the content of a file.
+
 ## JSON Schema
 
 `bun run generate` writes the schema of every message to `crates/protocol/generated/schema.json`. Use it to write an adapter in a language without an SDK.
@@ -656,7 +696,7 @@ await serve(manifest, (host) => {
 
 `withdrawal` is an optional `AbortSignal`, for both. When it aborts, the SDK sends `$/cancel_request` for that request. The promise still resolves with the answer of the host, normally `cancelled`.
 
-An adapter that acts on sessions declares `capabilities` on each agent of its manifest and passes a third argument to `serve`, an object with the handlers of what it declared; an adapter that offers the limits of a plan passes `readLimits` in the same object, and one that has something to tidy before it exits passes `stop`:
+An adapter that acts on sessions declares `capabilities` on each agent of its manifest and passes a third argument to `serve`, an object with the handlers of what it declared; an adapter that offers the limits of a plan passes `readLimits` in the same object, one that offers what its sessions changed passes `readChanges`, and one that has something to tidy before it exits passes `stop`:
 
 ```ts
 await serve(manifest, onReady, {
@@ -675,6 +715,7 @@ await serve(manifest, onReady, {
 | `cancelTurn(cancellation)` | Nothing: `session/cancel` is a notification | Called for every `session/cancel`, with the `sessionId` and `isPromptAborted`. Stop the turn of that session, whoever started it; an agent that declares `start` and not `cancel` only gets it for the sessions Blossom started. When a `prompt` of that session is in flight, the SDK aborts its `cancellation` first, synchronously, and then calls `cancelTurn` with `isPromptAborted: true`, so an adapter whose `prompt` already stops the turn on abort does nothing more. A promise that rejects, or a throw, is written on standard error and changes nothing else |
 | `closeSession(sessionId)` | `session/close`, with an empty result once it resolves | Call `host.closeSession` for it before resolving |
 | `readLimits(agentId)` | `limits/read`, with the reading it resolves with | For an agent that offers `limits`. A promise that rejects answers `failed`, and an adapter without it answers `unavailable` |
+| `readChanges({ sessionId, since })` | `changes/read`, with the changes it resolves with, or `{}` for `undefined` | For an agent that offers `changes`. `readChanges(folder, since)` of the SDK reads them with `git` under [../decisions/git.md](../decisions/git.md); `folderOf(sessionId)` of `HookSessionTracker` and of `SessionNames` gives the folder the hooks named. A promise that rejects answers `{}`, and so does an adapter without it |
 | `stop()` | Nothing | Called once, when the host closes standard input, before the adapter exits: interrupt the turns of the sessions the adapter started, end a process it started. `serve` waits one second at most, under the two seconds the host waits before it kills the adapter, then exits whatever the promise does; a promise that rejects or does not settle in time is written on standard error. A handler that blocks the thread is killed by the host |
 
 A handler that throws `new SessionRefusal(reason, message)` answers the error of its reason: `"unable"`, `"unknown"` or `"held"`. Any other error answers `-32603`, and a request without its handler `-32601`. An agent that declares `start` or `cancel` needs `cancelTurn` or `prompt`: with neither, `serve` throws before it reads anything, and the adapter does not start. With `prompt` alone, a cancel reaches only a turn that a prompt of Blossom started, which is enough for `start` and its own sessions, whose turns Blossom sends. `adapters/mock/source/steering.ts` implements every handler of acting and `stop`.

@@ -13,6 +13,7 @@ export interface AgentManifest {
   logo?: Logo;
   capabilities?: AgentCapabilities;
   limits?: LimitsSource;
+  changes?: boolean;
 }
 
 export type Logo = { catalog: string; path?: never } | { path: string; catalog?: never };

@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 
 use super::IdentityColors;
 use crate::acting::{self, AgentCapabilities};
+use crate::changes;
 use crate::limits::{self, LimitsSource};
 use crate::logo::{self, Logo};
 
@@ -31,4 +32,10 @@ pub struct AgentManifest {
         skip_serializing_if = "Option::is_none"
     )]
     pub limits: Option<LimitsSource>,
+    #[serde(
+        default,
+        deserialize_with = "changes::readable",
+        skip_serializing_if = "std::ops::Not::not"
+    )]
+    pub changes: bool,
 }

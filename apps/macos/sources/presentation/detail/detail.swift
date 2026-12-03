@@ -27,6 +27,9 @@ struct DetailView: View {
             .lineLimit(1)
             .truncationMode(.middle)
         }
+        if let changes = detail.changes {
+          ChangesTallyView(changes: changes)
+        }
         if !detail.limits.isEmpty {
           DetailLimitsView(limits: detail.limits)
         }

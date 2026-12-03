@@ -60,6 +60,10 @@ export class SessionTracker {
     return this.#tracker.statusOf(sessionIdentifier) !== undefined;
   }
 
+  folderOf(sessionIdentifier: string): string | undefined {
+    return this.#tracker.folderOf(sessionIdentifier);
+  }
+
   closeSessionsWhoseProcessIsGone(): void {
     this.#tracker.closeSessionsWhoseProcessIsGone();
   }

@@ -242,6 +242,7 @@ struct CommandBarModelTests {
         ),
         checksForUpdates: false,
         showsWhatRequestsWouldDo: true,
+        showsWhatSessionsChanged: true,
         peekGrouping: .agent
       ),
       adapters: [],

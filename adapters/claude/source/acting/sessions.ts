@@ -66,6 +66,10 @@ export class OwnedSessions implements Sessions {
     this.#connection = connection;
   }
 
+  folderOf(sessionIdentifier: string): string | undefined {
+    return this.#owned.get(sessionIdentifier)?.folder;
+  }
+
   async newSession(request: NewSession): Promise<string> {
     this.#connected();
     const sessionIdentifier = crypto.randomUUID();

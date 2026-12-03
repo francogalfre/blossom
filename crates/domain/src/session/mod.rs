@@ -1,4 +1,5 @@
 mod activity;
+mod changes;
 mod identifier;
 mod output;
 mod plan;
@@ -9,6 +10,7 @@ mod step;
 mod terminal;
 
 pub use activity::Activity;
+pub use changes::{ChangeKind, ChangedFile, Changes};
 pub use identifier::SessionIdentifier;
 pub use output::Output;
 pub use plan::PlanEntry;
@@ -42,6 +44,7 @@ pub struct Session {
     pub running_subagents: u32,
     pub steps: Vec<Step>,
     pub output: Output,
+    pub changes: Option<Changes>,
 }
 
 impl Session {
@@ -179,6 +182,7 @@ mod tests {
             context: Vec::new(),
             given_title: None,
             running_subagents: 0,
+            changes: None,
             steps: Vec::new(),
             output: Output::default(),
         }

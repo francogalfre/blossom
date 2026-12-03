@@ -2,6 +2,7 @@ use blossom_application::mode;
 
 use super::limit::PlanLimit;
 use super::peek::SessionRow;
+use crate::changed::SessionChanges;
 use crate::step::Step;
 use crate::terminal::AgentApplication;
 use crate::tile::Tile;
@@ -23,6 +24,8 @@ pub struct SessionDetail {
     pub can_reply: bool,
     #[uniffi(default = None)]
     pub worktree: Option<String>,
+    #[uniffi(default = None)]
+    pub changes: Option<SessionChanges>,
 }
 
 impl From<mode::SessionDetail> for SessionDetail {
@@ -42,6 +45,7 @@ impl From<mode::SessionDetail> for SessionDetail {
             limits: detail.limits.into_iter().map(PlanLimit::from).collect(),
             can_reply: detail.can_reply,
             worktree: detail.worktree,
+            changes: detail.changes.map(SessionChanges::from),
         }
     }
 }

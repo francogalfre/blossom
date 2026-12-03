@@ -610,6 +610,7 @@ mod tests {
             },
             checks_for_updates: true,
             shows_what_requests_would_do: false,
+            shows_what_sessions_changed: false,
             peek_grouping: PeekGrouping::Project,
         };
 

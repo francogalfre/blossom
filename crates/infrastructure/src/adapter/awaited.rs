@@ -6,9 +6,11 @@ use blossom_domain::session::SessionIdentifier;
 use blossom_protocol::acting::{
     CloseSessionResult, NewSessionResult, PromptResult, SessionRefusal,
 };
+use blossom_protocol::changes::ChangesResult;
 use blossom_protocol::envelope::{Failure, Response};
 use blossom_protocol::limits::LimitsResult;
 
+use super::changed::changes_of;
 use super::host::now;
 use super::translation::reading;
 
@@ -18,6 +20,7 @@ pub(super) enum AwaitedCall {
     Prompt(ActionIdentifier),
     Close(ActionIdentifier),
     Limits(AgentIdentifier),
+    Changes(SessionIdentifier),
 }
 
 impl AwaitedCall {
@@ -29,6 +32,14 @@ impl AwaitedCall {
                     reading: serde_json::from_str::<Response<LimitsResult>>(line)
                         .map_or(LimitsReading::Failed, |response| reading(response.result)),
                     at: now(),
+                };
+            }
+            Self::Changes(session_identifier) => {
+                return Event::ChangesRead {
+                    session_identifier,
+                    changes: serde_json::from_str::<Response<ChangesResult>>(line)
+                        .ok()
+                        .and_then(|response| changes_of(response.result)),
                 };
             }
             Self::Start(action_identifier) => (
@@ -77,6 +88,10 @@ impl AwaitedCall {
                 agent_identifier,
                 reading: LimitsReading::Failed,
                 at: now(),
+            },
+            Self::Changes(session_identifier) => Event::ChangesRead {
+                session_identifier,
+                changes: None,
             },
         }
     }

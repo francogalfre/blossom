@@ -19,5 +19,6 @@ pub enum PreferenceChange {
     CommandShortcut(Shortcut),
     ChecksForUpdates(bool),
     ShowsWhatRequestsWouldDo(bool),
+    ShowsWhatSessionsChanged(bool),
     PeekGrouping(PeekGrouping),
 }

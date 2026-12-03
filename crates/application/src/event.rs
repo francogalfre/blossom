@@ -1,7 +1,7 @@
 use blossom_domain::agent::{AgentIdentifier, AgentIdentity};
 use blossom_domain::request::{Request, RequestIdentifier};
 use blossom_domain::session::{
-    Activity, PlanEntry, Session, SessionIdentifier, SessionStatus, Stage, Terminal,
+    Activity, Changes, PlanEntry, Session, SessionIdentifier, SessionStatus, Stage, Terminal,
 };
 use blossom_domain::time::EpochMilliseconds;
 
@@ -77,6 +77,13 @@ pub enum Event {
         agent_identifier: AgentIdentifier,
         reading: LimitsReading,
         at: EpochMilliseconds,
+    },
+    ChangesOffered {
+        agent_identifier: AgentIdentifier,
+    },
+    ChangesRead {
+        session_identifier: SessionIdentifier,
+        changes: Option<Changes>,
     },
     RequestRaised(Request),
     RequestWithdrawn(RequestIdentifier),

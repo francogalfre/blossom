@@ -489,6 +489,13 @@ impl AdapterHost for Adapters {
     ) {
     }
 
+    fn read_changes(
+        &self,
+        _launch_number: LaunchNumber,
+        _read: &blossom_application::changed::ChangesRead,
+    ) {
+    }
+
     fn schedule_limits(
         &self,
         _at: Option<blossom_domain::time::EpochMilliseconds>,
@@ -631,6 +638,7 @@ fn session() -> Session {
         context: Vec::new(),
         given_title: None,
         running_subagents: 0,
+        changes: None,
         steps: Vec::new(),
         output: Output::default(),
     }

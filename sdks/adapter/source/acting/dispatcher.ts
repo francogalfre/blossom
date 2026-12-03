@@ -1,5 +1,6 @@
 import type { Handlers } from "../handlers.ts";
 import type { NewSessionRequest, PromptRequest, SessionTarget } from "../protocol/acting.ts";
+import type { SessionChanges } from "../protocol/changes.ts";
 import type { LimitsReading } from "../protocol/limits.ts";
 import type { Message } from "../protocol/message.ts";
 import type { StdioTransport } from "../transport/stdio.ts";
@@ -32,6 +33,8 @@ export class Dispatcher {
         return this.#answer(message.id, () => this.#close(message.params as SessionTarget));
       case "limits/read":
         return this.#answer(message.id, () => this.#readLimits(message.params));
+      case "changes/read":
+        return this.#answer(message.id, () => this.#readChanges(message.params));
       case "session/cancel":
         return this.#cancel(message.params as SessionTarget);
       default:
@@ -99,6 +102,19 @@ export class Dispatcher {
       return { status: "unavailable" };
     }
     return readLimits(agentId).catch((): LimitsReading => ({ status: "failed" }));
+  }
+
+  async #readChanges(params: unknown): Promise<{ changes?: SessionChanges }> {
+    const readChanges = this.#handlers.readChanges?.bind(this.#handlers);
+    if (readChanges === undefined || !isRecord(params) || typeof params.sessionId !== "string") {
+      return {};
+    }
+    const since = typeof params.since === "number" ? params.since : undefined;
+    const changes = await readChanges({
+      sessionId: params.sessionId,
+      ...(since === undefined ? {} : { since }),
+    }).catch(() => undefined);
+    return changes === undefined ? {} : { changes };
   }
 
   async #answer(id: number | undefined, work: () => Promise<unknown>): Promise<void> {

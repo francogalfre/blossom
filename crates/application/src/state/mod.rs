@@ -24,7 +24,7 @@ pub use toast::{Toast, ToastIdentifier, ToastKind, ToastSubject};
 
 use std::sync::Arc;
 
-use blossom_domain::agent::AgentIdentity;
+use blossom_domain::agent::{AgentIdentifier, AgentIdentity};
 use blossom_domain::priority::Priority;
 use blossom_domain::request::{Request, RequestIdentifier};
 use blossom_domain::session::{Session, SessionIdentifier};
@@ -87,6 +87,7 @@ pub struct NotchState {
     pub acting: ActingState,
     pub worktrees: WorktreeState,
     pub limits: Vec<AgentLimits>,
+    pub change_readers: Vec<AgentIdentifier>,
 }
 
 impl NotchState {

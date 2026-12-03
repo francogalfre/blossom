@@ -3,6 +3,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError, TryLockError, Weak};
 
 use blossom_domain::agent::AgentIdentifier;
 use blossom_domain::request::RequestIdentifier;
+use blossom_domain::session::SessionIdentifier;
 use blossom_domain::time::EpochMilliseconds;
 
 use crate::acting::{ActingState, SessionCall, remembered, session_calls};
@@ -11,6 +12,7 @@ use crate::adapter::{
     Adapter, AdapterIdentifier, Launch, LaunchNumber, has_a_process, launches, owned_by,
 };
 use crate::catalog::{CatalogRecord, CatalogState, CatalogTask, catalog_tasks};
+use crate::changed::{ChangesRead, change_reads};
 use crate::configuration::{AdapterSource, ConfiguredAdapter};
 use crate::connection::{ConnectionTask, connection_tasks};
 use crate::diagnostic::{DiagnosticContext, diagnostic};
@@ -68,6 +70,7 @@ struct Effects {
     connection_tasks: Vec<ConnectionTask>,
     package_tasks: Vec<PackageTask>,
     limit_reads: Vec<(LaunchNumber, AgentIdentifier)>,
+    change_reads: Vec<(LaunchNumber, ChangesRead)>,
     alarm: Option<Option<EpochMilliseconds>>,
     calls: Vec<(LaunchNumber, SessionCall)>,
     jumps: Vec<JumpPlan>,
@@ -90,6 +93,7 @@ impl Effects {
         self.connection_tasks.extend(later.connection_tasks);
         self.package_tasks.extend(later.package_tasks);
         self.limit_reads.extend(later.limit_reads);
+        self.change_reads.extend(later.change_reads);
         self.alarm = later.alarm.or(self.alarm);
         self.calls.extend(later.calls);
         self.jumps.extend(later.jumps);
@@ -251,6 +255,7 @@ impl Shared {
         let alarm = next_alarm(&self.state);
         Effects {
             limit_reads: self.limit_reads(&previous_state),
+            change_reads: self.change_reads(&previous_state),
             alarm: (has_the_alarm_rung || alarm != next_alarm(&previous_state)).then_some(alarm),
             outcomes: outcomes(&previous_state.requests, &event, &self.state),
             tasks: tasks(&previous_state, &event, &self.state),
@@ -382,6 +387,31 @@ impl Shared {
             .collect()
     }
 
+    fn change_reads(&self, previous: &NotchState) -> Vec<(LaunchNumber, ChangesRead)> {
+        change_reads(previous, &self.state)
+            .into_iter()
+            .filter_map(|read| {
+                let adapter = self.state.adapters.iter().find(|adapter| {
+                    adapter
+                        .session_identifiers
+                        .contains(&read.session_identifier)
+                })?;
+                let launch_number = self.launch_numbers.get(&adapter.identifier)?;
+                let announced = read
+                    .session_identifier
+                    .0
+                    .strip_prefix(&format!("{}/", adapter.identifier.0))?;
+                Some((
+                    *launch_number,
+                    ChangesRead {
+                        session_identifier: SessionIdentifier(announced.to_owned()),
+                        since: read.since,
+                    },
+                ))
+            })
+            .collect()
+    }
+
     fn is_current(
         &self,
         adapter_identifier: &AdapterIdentifier,
@@ -461,6 +491,9 @@ fn perform(running: &Arc<Running>, adapter_host: &Arc<dyn AdapterHost>, effects:
     }
     for (launch_number, agent_identifier) in effects.limit_reads {
         adapter_host.read_limits(launch_number, &agent_identifier);
+    }
+    for (launch_number, read) in effects.change_reads {
+        adapter_host.read_changes(launch_number, &read);
     }
     if let Some(at) = effects.alarm {
         adapter_host.schedule_limits(at, weak_sink(running, adapter_host));
@@ -603,7 +636,7 @@ mod tests {
         Description, OptionIdentifier, PermissionOption, PermissionOptionKind, PermissionRequest,
         Request, RequestKind,
     };
-    use blossom_domain::session::{Output, Session, SessionIdentifier, SessionStatus};
+    use blossom_domain::session::{Changes, Output, Session, SessionIdentifier, SessionStatus};
     use blossom_domain::time::EpochMilliseconds;
     use std::sync::mpsc;
     use std::thread;
@@ -925,6 +958,13 @@ mod tests {
             ));
         }
 
+        fn read_changes(&self, launch_number: LaunchNumber, read: &ChangesRead) {
+            self.record(format!(
+                "read the changes of {} since {} on launch {}",
+                read.session_identifier.0, read.since.0, launch_number.0
+            ));
+        }
+
         fn schedule_limits(&self, at: Option<EpochMilliseconds>, _sink: EventSink) {
             self.record(format!("alarm at {:?}", at.map(|at| at.0)));
         }
@@ -960,6 +1000,29 @@ mod tests {
                 .collect::<Vec<_>>(),
             ["read the limits of agent on launch 1"]
         );
+    }
+
+    #[test]
+    fn a_turn_that_ends_asks_its_adapter_what_changed_and_the_answer_reaches_the_session() {
+        let (notch, host, sink) = notch_with_a_session();
+        sink(Event::ChangesOffered {
+            agent_identifier: AgentIdentifier("agent".to_owned()),
+        });
+        sink(updated("session", SessionStatus::Completed));
+        sink(Event::ChangesRead {
+            session_identifier: SessionIdentifier("session".to_owned()),
+            changes: Some(Changes::new(Vec::new(), 2, 5, 1, None)),
+        });
+
+        assert!(
+            host.calls()
+                .contains(&"read the changes of session since 0 on launch 1".to_owned())
+        );
+        let state = Arc::clone(&lock(&notch.running).state);
+        let changes = state
+            .session(&SessionIdentifier("1/session".to_owned()))
+            .and_then(|session| session.changes.clone());
+        assert_eq!(changes.map(|changes| changes.file_count()), Some(2));
     }
 
     #[test]
@@ -1990,6 +2053,8 @@ mod tests {
             ) {
             }
 
+            fn read_changes(&self, _launch_number: LaunchNumber, _read: &ChangesRead) {}
+
             fn schedule_limits(
                 &self,
                 _at: Option<blossom_domain::time::EpochMilliseconds>,
@@ -2216,6 +2281,7 @@ mod tests {
             context: Vec::new(),
             given_title: None,
             running_subagents: 0,
+            changes: None,
             steps: Vec::new(),
             output: Output::default(),
         })

@@ -99,6 +99,24 @@ struct InboxWindowTests {
     #expect(region.maxY <= canvas.height)
   }
 
+  @Test func aFinishedRowSaysHowManyFilesAreNotCommittedAndHowManyCommitsAreNew() async throws {
+    let rows = [
+      row(
+        .session(sessionIdentifier: "changed"), isSelected: true,
+        matter: .done(uncommittedFiles: 3, commits: 2)),
+      finished("clean"),
+    ]
+    let bench = try await open(rows)
+    defer { bench.panel.orderOut(nil) }
+
+    #expect(InboxWords.heading(of: rows[0]) == "Aurora Code finished, 3 files not committed")
+    #expect(InboxWords.detail(of: rows[0]) == "blossom · Fix the flaky notch tests · 2 new commits")
+    #expect(InboxWords.heading(of: rows[1]) == "Aurora Code finished")
+    #expect(InboxWords.detail(of: rows[1]) == "blossom · Fix the flaky notch tests")
+    let region = try #require(bench.region)
+    #expect(region.maxY <= canvas.height)
+  }
+
   private func open(_ rows: [InboxRow]) async throws -> RequestBench {
     let bench = RequestBench()
     let panel = bench.panel
@@ -202,7 +220,9 @@ struct InboxWindowTests {
   }
 
   private func finished(_ identifier: String, isSelected: Bool = false) -> InboxRow {
-    row(.session(sessionIdentifier: identifier), isSelected: isSelected, matter: .done)
+    row(
+      .session(sessionIdentifier: identifier), isSelected: isSelected,
+      matter: .done(uncommittedFiles: 0, commits: 0))
   }
 
   private func row(_ subject: InboxSubject, isSelected: Bool, matter: InboxMatter) -> InboxRow {
@@ -274,6 +294,7 @@ struct InboxWindowTests {
         ),
         checksForUpdates: false,
         showsWhatRequestsWouldDo: true,
+        showsWhatSessionsChanged: true,
         peekGrouping: .agent
       ),
       adapters: [],

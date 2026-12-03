@@ -664,6 +664,8 @@ impl AdapterHost for NoAdapters {
     ) {
     }
 
+    fn read_changes(&self, _launch_number: LaunchNumber, _read: &crate::changed::ChangesRead) {}
+
     fn schedule_limits(
         &self,
         _at: Option<blossom_domain::time::EpochMilliseconds>,

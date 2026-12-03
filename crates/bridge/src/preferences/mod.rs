@@ -36,6 +36,7 @@ pub struct Preferences {
     pub command_shortcut: Shortcut,
     pub checks_for_updates: bool,
     pub shows_what_requests_would_do: bool,
+    pub shows_what_sessions_changed: bool,
     pub peek_grouping: PeekGrouping,
 }
 
@@ -59,6 +60,7 @@ impl From<&preferences::Preferences> for Preferences {
             command_shortcut: preferences.command_shortcut.clone().into(),
             checks_for_updates: preferences.checks_for_updates,
             shows_what_requests_would_do: preferences.shows_what_requests_would_do,
+            shows_what_sessions_changed: preferences.shows_what_sessions_changed,
             peek_grouping: preferences.peek_grouping.into(),
         }
     }

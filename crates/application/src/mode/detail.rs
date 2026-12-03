@@ -1,6 +1,6 @@
 use blossom_domain::address::WebAddress;
 use blossom_domain::agent::AgentIdentity;
-use blossom_domain::session::{SessionIdentifier, Step};
+use blossom_domain::session::{Changes, SessionIdentifier, Step};
 
 use super::{SessionRow, ShownLimit};
 use crate::acting::changes::can_reply;
@@ -21,6 +21,7 @@ pub struct SessionDetail {
     pub limits: Vec<ShownLimit>,
     pub can_reply: bool,
     pub worktree: Option<String>,
+    pub changes: Option<Changes>,
 }
 
 impl SessionDetail {
@@ -45,6 +46,7 @@ impl SessionDetail {
                 .get(session_identifier)
                 .and_then(|folder| state.worktrees.holding(folder))
                 .map(|made| made.folder.path().to_owned()),
+            changes: session.changes.clone(),
         })
     }
 }

@@ -2353,6 +2353,7 @@ fn started_at(identifier: &str, agent_identifier: &str, since: u64) -> Event {
         context: Vec::new(),
         given_title: None,
         running_subagents: 0,
+        changes: None,
         steps: Vec::new(),
         output: Output::default(),
     })
@@ -2496,6 +2497,7 @@ fn detail_of(session_identifier: SessionIdentifier) -> Mode {
         limits: Vec::new(),
         can_reply: false,
         worktree: None,
+        changes: None,
     })))
 }
 

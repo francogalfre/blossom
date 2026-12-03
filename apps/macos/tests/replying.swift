@@ -130,7 +130,9 @@ final class ReplyBench {
     canInterrupt: Bool = true,
     queued: [String] = [],
     failure: ActingRefusal? = nil,
-    failedPrompt: String? = nil
+    failedPrompt: String? = nil,
+    changes: SessionChanges? = nil,
+    canJumpToTerminal: Bool = false
   ) -> Mode {
     .panel(
       panel: .reply(
@@ -152,7 +154,7 @@ final class ReplyBench {
             ),
             canBeDismissed: !isWorking,
             webAddress: nil,
-            canJumpToTerminal: false,
+            canJumpToTerminal: canJumpToTerminal,
             context: [],
             steps: isWorking
               ? [
@@ -165,7 +167,8 @@ final class ReplyBench {
               ] : [],
             output: [],
             limits: [],
-            canReply: canReply
+            canReply: canReply,
+            changes: changes
           ),
           isWorking: isWorking,
           workedSeconds: isWorking ? nil : 720,
@@ -210,6 +213,7 @@ final class ReplyBench {
         ),
         checksForUpdates: false,
         showsWhatRequestsWouldDo: true,
+        showsWhatSessionsChanged: true,
         peekGrouping: .agent
       ),
       adapters: [],
