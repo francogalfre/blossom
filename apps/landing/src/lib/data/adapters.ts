@@ -8,7 +8,7 @@ export type Adapter = {
   colors: TileColors;
 };
 
-const neutral: TileColors = { background: "#f2f2f0", foreground: "#000000" };
+const neutral: TileColors = { background: "#ffffff", foreground: "#000000" };
 
 const claude: Adapter = {
   identifier: "claude",
@@ -60,6 +60,10 @@ export const adapters: readonly Adapter[] = [
     name: "GitHub Actions",
     kind: "Pipelines",
     logo: "github",
-    colors: { background: "#f2f2f0", foreground: "#181717" },
+    colors: { background: "#ffffff", foreground: "#181717" },
   },
 ];
+
+export function findAdapter(identifier: string): Adapter | undefined {
+  return adapters.find((adapter) => adapter.identifier === identifier);
+}

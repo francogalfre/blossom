@@ -9,20 +9,24 @@ const fills: Readonly<Record<Progress, string>> = {
   pending: "scale-x-0 bg-notch-ink",
 };
 
-export function Stages({
-  stages,
-  finished,
-  status,
-}: {
+type StagesProps = {
   stages: readonly Step[];
   finished: number;
   status: Status;
-}) {
-  const progressOf = (stageIndex: number): Progress => {
-    if (stageIndex < finished) return "done";
-    if (stageIndex > finished) return "pending";
+};
+
+export function Stages({ stages, finished, status }: StagesProps) {
+  function progressOf(stageIndex: number): Progress {
+    if (stageIndex < finished) {
+      return "done";
+    }
+
+    if (stageIndex > finished) {
+      return "pending";
+    }
+
     return status === "failed" ? "failed" : "running";
-  };
+  }
 
   return (
     <div className="flex h-full flex-col justify-center gap-4">
@@ -38,6 +42,7 @@ export function Stages({
       <ol className="flex flex-col gap-2.5">
         {stages.map((stage, stageIndex) => {
           const progress = progressOf(stageIndex);
+
           return (
             <motion.li
               key={stage.label}

@@ -1,12 +1,13 @@
+import { SchemeSwitcher } from "@/components/scheme/switcher";
+import { Reveal } from "@/components/ui/reveal";
+import { Sprite } from "@/components/ui/sprite";
 import { documentation, file, repository } from "@/lib/links";
 import { author } from "@/lib/seo/site";
-import { SchemeSwitcher } from "@/components/scheme/switcher";
 import { mark } from "@/lib/sprites/mark";
-import { Sprite } from "@/components/ui/sprite";
-import { Reveal } from "@/components/ui/reveal";
+import { FooterColumn, type Column } from "./column";
 import { Garden } from "./garden";
 
-const columns = [
+const columns: readonly Column[] = [
   {
     title: "Blossom",
     links: [
@@ -39,8 +40,8 @@ const columns = [
 export function Footer() {
   return (
     <footer>
-      <div className="mx-auto grid w-full max-w-5xl gap-10 px-6 py-16 md:grid-cols-[1.4fr_repeat(3,1fr)]">
-        <Reveal className="flex flex-col items-start gap-4">
+      <div className="mx-auto grid w-full max-w-5xl grid-cols-2 gap-x-6 gap-y-10 px-6 py-16 md:grid-cols-[1.4fr_repeat(3,1fr)]">
+        <Reveal className="col-span-2 flex flex-col items-start gap-4 md:col-span-1">
           <span className="flex items-center gap-2">
             <Sprite art={mark} className="w-5" />
             <span className="text-xl font-medium tracking-tight">Blossom</span>
@@ -56,23 +57,11 @@ export function Footer() {
             </a>
           </p>
         </Reveal>
-        {columns.map((column, index) => (
-          <Reveal key={column.title} delay={(index + 1) * 0.05}>
-            <h2 className="text-body-small text-ink-faint">{column.title}</h2>
-            <ul className="mt-4 flex flex-col gap-1.5 text-body-small">
-              {column.links.map((link) => (
-                <li key={link.label}>
-                  <a
-                    href={link.href}
-                    className="inline-block transition duration-200 hover:translate-x-1 hover:text-ink-muted"
-                  >
-                    {link.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </Reveal>
-        ))}
+        <nav aria-label="Footer" className="contents">
+          {columns.map((column, index) => (
+            <FooterColumn key={column.title} column={column} delay={(index + 1) * 0.05} />
+          ))}
+        </nav>
       </div>
       <Reveal delay={0.06}>
         <Garden />

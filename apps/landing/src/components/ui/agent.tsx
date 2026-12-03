@@ -1,8 +1,17 @@
 import { Logo } from "@/components/ui/logo";
-import { adapters } from "@/lib/data/adapters";
+import { findAdapter } from "@/lib/data/adapters";
 
-export function AgentIcon({ identifier, className }: { identifier: string; className: string }) {
-  const adapter = adapters.find((candidate) => candidate.identifier === identifier);
-  if (!adapter) return null;
+type AgentIconProps = {
+  identifier: string;
+  className: string;
+};
+
+export function AgentIcon({ identifier, className }: AgentIconProps) {
+  const adapter = findAdapter(identifier);
+
+  if (adapter === undefined) {
+    return null;
+  }
+
   return <Logo name={adapter.logo} colors={adapter.colors} className={className} />;
 }

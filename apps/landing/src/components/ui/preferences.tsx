@@ -3,6 +3,10 @@
 import { MotionConfig } from "motion/react";
 import type { ReactNode } from "react";
 
-export function MotionPreferences({ children }: { children: ReactNode }) {
+type MotionPreferencesProps = {
+  children: ReactNode;
+};
+
+export function MotionPreferences({ children }: MotionPreferencesProps) {
   return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
 }

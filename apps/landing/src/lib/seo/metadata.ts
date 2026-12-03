@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
   icons: {
     icon: [
-      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/favicon.ico", sizes: "16x16 32x32" },
       { url: "/icon.svg", type: "image/svg+xml" },
     ],
     apple: "/branding/touch.png",

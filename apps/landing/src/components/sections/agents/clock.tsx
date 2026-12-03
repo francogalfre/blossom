@@ -1,11 +1,19 @@
 import { useEffect, useState } from "react";
 
-export function Clock({ isRunning }: { isRunning: boolean }) {
+type ClockProps = {
+  isRunning: boolean;
+};
+
+export function Clock({ isRunning }: ClockProps) {
   const [seconds, setSeconds] = useState(0);
 
   useEffect(() => {
-    if (!isRunning) return;
+    if (!isRunning) {
+      return;
+    }
+
     const timer = setInterval(() => setSeconds((current) => current + 1), 1000);
+
     return () => clearInterval(timer);
   }, [isRunning]);
 

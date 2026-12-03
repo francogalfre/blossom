@@ -1,9 +1,10 @@
 "use client";
 
-import { useInView, useReducedMotion } from "motion/react";
+import { useInView } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { Scene } from "@/components/ui/scene";
-import { adapters } from "@/lib/data/adapters";
+import { adapters, findAdapter } from "@/lib/data/adapters";
+import { usePrefersReducedMotion } from "@/lib/motion";
 import { AgentsPanel } from "./panel";
 import { scripts } from "./script";
 import { Selector } from "./selector";
@@ -19,33 +20,35 @@ const start: Playback = { identifier: "claude", frameIndex: null, run: 0, choice
 
 function following(identifier: string): string {
   const index = adapters.findIndex((adapter) => adapter.identifier === identifier);
+
   return adapters[(index + 1) % adapters.length]?.identifier ?? identifier;
 }
 
 export function AgentsDemo() {
   const sceneReference = useRef<HTMLDivElement>(null);
   const isInView = useInView(sceneReference, { amount: 0.4 });
-  const shouldReduceMotion = useReducedMotion();
-  const [isStill, setIsStill] = useState(false);
+  const isStill = usePrefersReducedMotion();
   const [isPinned, setIsPinned] = useState(false);
   const [isHeld, setIsHeld] = useState(false);
   const [playback, setPlayback] = useState(start);
-  const adapter = adapters.find((candidate) => candidate.identifier === playback.identifier);
+  const adapter = findAdapter(playback.identifier);
   const script = scripts[playback.identifier];
   const frameIndex = playback.frameIndex ?? (isStill ? (script?.keyFrameIndex ?? 0) : 0);
   const frame = script?.frames[frameIndex];
   const isWaitingForVisitor = isHeld && frame?.view.kind === "request";
   const isPlaying = isInView && !isStill && !isWaitingForVisitor;
 
-  useEffect(() => setIsStill(shouldReduceMotion === true), [shouldReduceMotion]);
-
   useEffect(() => {
-    if (!isPlaying || !script || !frame) return;
+    if (!isPlaying || !script || !frame) {
+      return;
+    }
+
     const timer = setTimeout(() => {
       setPlayback((current) => {
         if (frameIndex < script.frames.length - 1) {
           return { ...current, frameIndex: frameIndex + 1 };
         }
+
         return {
           identifier: isPinned ? current.identifier : following(current.identifier),
           frameIndex: 0,
@@ -54,6 +57,7 @@ export function AgentsDemo() {
         };
       });
     }, frame.duration);
+
     return () => clearTimeout(timer);
   }, [isPlaying, isPinned, script, frame, frameIndex]);
 
@@ -61,7 +65,7 @@ export function AgentsDemo() {
     return null;
   }
 
-  const select = (identifier: string) => {
+  function select(identifier: string) {
     setIsPinned(true);
     setPlayback((current) => ({
       identifier,
@@ -69,18 +73,18 @@ export function AgentsDemo() {
       run: current.run + 1,
       choice: null,
     }));
-  };
+  }
 
-  const answer = (choice: string) => {
+  function answer(choice: string) {
     setIsPinned(true);
     setIsHeld(false);
     setPlayback((current) => ({ ...current, frameIndex: frameIndex + 1, choice }));
-  };
+  }
 
   return (
     <div className="flex flex-col gap-3">
       <div ref={sceneReference}>
-        <Scene tone="rose" backdrop="arch" className="h-104 px-4 sm:h-112">
+        <Scene tone="rose" backdrop="arch" className="h-92 px-3 sm:h-96 sm:px-4">
           <AgentsPanel
             adapter={adapter}
             script={script}

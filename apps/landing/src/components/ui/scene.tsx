@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { ReactNode } from "react";
 import { Checker, type Pattern } from "./checker";
 
@@ -14,38 +15,37 @@ const tones: Record<
 
 export type Tone = keyof typeof tones;
 
-export type Backdrop = "arch";
+type Backdrop = "arch";
 
-export function Scene({
-  tone,
-  backdrop,
-  seed = 1,
-  children,
-  className,
-}: {
+type SceneProps = {
   tone: Tone;
   backdrop?: Backdrop;
   seed?: number;
   children: ReactNode;
   className?: string;
-}) {
+};
+
+export function Scene({ tone, backdrop, seed = 1, children, className }: SceneProps) {
+  const { solid, tint, pattern } = tones[tone];
+
   return (
     <div className={`relative isolate overflow-hidden rounded-3xl ${className ?? ""}`}>
       <div aria-hidden="true" className="absolute inset-0 -z-10">
         {backdrop === undefined ? (
-          <div className={`size-full ${tones[tone].solid}`} />
+          <div className={`size-full ${solid}`} />
         ) : (
           <>
-            <img
+            <Image
               src={`/media/${backdrop}.png`}
               alt=""
-              loading="lazy"
-              className="size-full object-cover [image-rendering:pixelated]"
+              fill
+              unoptimized
+              className="object-cover [image-rendering:pixelated]"
             />
-            <span className={`absolute inset-0 ${tones[tone].tint}`} />
+            <span className={`absolute inset-0 ${tint}`} />
           </>
         )}
-        <Checker seed={seed} pattern={tones[tone].pattern} />
+        <Checker seed={seed} pattern={pattern} />
       </div>
       {children}
     </div>

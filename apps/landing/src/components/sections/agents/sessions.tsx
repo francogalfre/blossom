@@ -3,13 +3,12 @@ import type { Adapter } from "@/lib/data/adapters";
 import type { Status } from "./script";
 import { statuses } from "./status";
 
-export function Sessions({
-  adapter,
-  sessions,
-}: {
+type SessionsProps = {
   adapter: Adapter;
   sessions: readonly { title: string; status: Status }[];
-}) {
+};
+
+export function Sessions({ adapter, sessions }: SessionsProps) {
   return (
     <ul className="flex h-full flex-col justify-center gap-2">
       {sessions.map((session) => (

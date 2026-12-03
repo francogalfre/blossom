@@ -36,14 +36,14 @@
   --color-ember-500: #f0685c;
 
   --color-surface: light-dark(#fbfbf8, #101013);
-  --color-surface-secondary: light-dark(#f5f4ef, #1a1a1e);
+  --color-surface-secondary: light-dark(#efede6, #1a1a1e);
   --color-surface-invert: light-dark(#151524, #fafaf4);
 
-  --color-line: light-dark(#e4e3de, #31313a);
+  --color-line: light-dark(#dad8d0, #31313a);
 
   --color-ink: light-dark(#18181b, #fafaf4);
-  --color-ink-muted: light-dark(#71717a, #a1a1aa);
-  --color-ink-faint: light-dark(#a1a1aa, #6d6d78);
+  --color-ink-muted: light-dark(#55555e, #a1a1aa);
+  --color-ink-faint: light-dark(#66666f, #85858f);
 
   --color-action-strong: light-dark(#07070b1a, #f9f9fb1a);
 
@@ -98,6 +98,45 @@
   --text-eyebrow-small--letter-spacing: 0;
   --text-eyebrow-small--font-weight: 400;
 
+  --ease-spring: linear(
+    0,
+    0.0365,
+    0.1251,
+    0.2407,
+    0.3656,
+    0.4879,
+    0.6002,
+    0.6986,
+    0.7815,
+    0.849,
+    0.902,
+    0.9423,
+    0.9718,
+    0.9924,
+    1.006,
+    1.0142,
+    1.0184,
+    1.0199,
+    1.0195,
+    1.0179,
+    1.0156,
+    1.0132,
+    1.0107,
+    1.0084,
+    1.0064,
+    1.0047,
+    1.0033,
+    1.0022,
+    1.0013,
+    1.0007,
+    1.0002,
+    1
+  );
+
+  --animate-drop: drop 950ms var(--ease-spring) backwards, fade 450ms ease-out backwards;
+  --animate-rise: rise 950ms var(--ease-spring) backwards, fade 450ms ease-out backwards;
+  --animate-lift: rise 950ms var(--ease-spring) backwards;
+  --animate-zoom: zoom 950ms var(--ease-spring) backwards;
   --animate-flip: flip 1s steps(1) infinite;
   --animate-blink: blink 2s linear infinite;
   --animate-fly: fly 28s linear infinite;
@@ -105,6 +144,30 @@
   --animate-bob: bob 1.4s ease-in-out infinite alternate;
   --animate-buzz: buzz 2.4s ease-in-out infinite;
   --animate-sway: sway 2.2s ease-in-out infinite alternate;
+
+  @keyframes drop {
+    from {
+      transform: translateY(-1.25rem);
+    }
+  }
+
+  @keyframes rise {
+    from {
+      transform: translateY(1.75rem);
+    }
+  }
+
+  @keyframes zoom {
+    from {
+      transform: translateY(3rem) scale(0.96);
+    }
+  }
+
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
 
   @keyframes bob {
     from {
@@ -189,6 +252,13 @@
 
 [data-color-scheme="dark"] {
   color-scheme: dark;
+}
+
+@media (width < 23rem) {
+  :root {
+    --text-display: 2.125rem;
+    --text-display--line-height: 2.5rem;
+  }
 }
 
 @media (width >= 64rem) {

@@ -1,9 +1,11 @@
 "use client";
 
-import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useInView } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { AgentIcon } from "@/components/ui/agent";
 import { Notch } from "@/components/ui/notch";
+import { usePrefersReducedMotion } from "@/lib/motion";
+import { IslandRequest } from "./request";
 
 const phases = {
   working: { title: "Claude Code is working", width: 280, height: 48, duration: 3600 },
@@ -24,15 +26,19 @@ const ease = [0.32, 0.72, 0, 1] as const;
 export function ClosingIsland() {
   const frame = useRef<HTMLDivElement>(null);
   const isInView = useInView(frame, { amount: 0.5 });
-  const shouldReduceMotion = useReducedMotion();
+  const prefersReducedMotion = usePrefersReducedMotion();
   const [phase, setPhase] = useState<Phase>("working");
   const { title, width, height, duration } = phases[phase];
 
   useEffect(() => {
-    if (!isInView || shouldReduceMotion) return;
+    if (!isInView || prefersReducedMotion) {
+      return;
+    }
+
     const timer = setTimeout(() => setPhase(successors[phase]), duration);
+
     return () => clearTimeout(timer);
-  }, [isInView, shouldReduceMotion, phase, duration]);
+  }, [isInView, prefersReducedMotion, phase, duration]);
 
   return (
     <div ref={frame} aria-hidden="true" className="flex h-34 justify-center px-3">
@@ -62,20 +68,7 @@ export function ClosingIsland() {
             />
           </div>
           <AnimatePresence initial={false}>
-            {phase === "asking" ? (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1, transition: { duration: 0.6, delay: 0.35 } }}
-                exit={{ opacity: 0, transition: { duration: 0.25 } }}
-                className="flex flex-col gap-2 px-4"
-              >
-                <p className="rounded-lg bg-notch-raised px-3 py-1.5 font-mono">bun run test</p>
-                <div className="grid grid-cols-2 gap-2 text-center text-button-small">
-                  <span className="rounded-lg bg-notch-ink py-1.5 text-black">Allow</span>
-                  <span className="rounded-lg bg-notch-raised py-1.5">Reject</span>
-                </div>
-              </motion.div>
-            ) : null}
+            {phase === "asking" ? <IslandRequest /> : null}
           </AnimatePresence>
         </Notch>
       </motion.div>

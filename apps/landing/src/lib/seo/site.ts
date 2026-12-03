@@ -11,7 +11,7 @@ export const author = { name: "galfrevn", url: "https://github.com/galfrevn" };
 
 export const socialImage = {
   url: "/opengraph.png",
-  width: 1280,
-  height: 640,
+  width: 1200,
+  height: 630,
   alt: "Blossom, agents, pipelines and plugins in the MacBook notch",
 };

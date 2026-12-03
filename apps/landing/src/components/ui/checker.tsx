@@ -25,7 +25,12 @@ function opacityOf(
   return opacities[Math.abs(hash) % opacities.length] ?? 0;
 }
 
-export function Checker({ seed, pattern }: { seed: number; pattern: Pattern }) {
+type CheckerProps = {
+  seed: number;
+  pattern: Pattern;
+};
+
+export function Checker({ seed, pattern }: CheckerProps) {
   const { columns, rows, fill, opacities } = patterns[pattern];
 
   return (
@@ -40,7 +45,12 @@ export function Checker({ seed, pattern }: { seed: number; pattern: Pattern }) {
         const column = cell % columns;
         const row = Math.floor(cell / columns);
         const opacity = opacityOf(opacities, column, row, seed);
-        return opacity === 0 ? null : (
+
+        if (opacity === 0) {
+          return null;
+        }
+
+        return (
           <rect
             key={cell}
             x={column}

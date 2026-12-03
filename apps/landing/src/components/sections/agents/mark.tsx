@@ -7,7 +7,11 @@ const paths = {
   failed: { path: "m5 5 6 6m0-6-6 6", color: "text-ember-500" },
 };
 
-export function Mark({ progress }: { progress: Progress }) {
+type MarkProps = {
+  progress: Progress;
+};
+
+export function Mark({ progress }: MarkProps) {
   if (progress === "running") {
     return (
       <span

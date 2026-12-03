@@ -7,7 +7,7 @@ import { RequestsDemo } from "./requests";
 
 export function FeaturesSection() {
   return (
-    <section id="features" className="py-28 lg:py-40">
+    <section id="features" className="py-16 sm:py-24 lg:py-40">
       <div className="mx-auto w-full max-w-5xl px-4 sm:px-6">
         <Reveal className="flex flex-col gap-6 px-2 sm:px-0 md:flex-row md:items-end md:justify-between">
           <h2 className="max-w-md text-h3">Everything that needs you, in one place.</h2>
@@ -16,9 +16,10 @@ export function FeaturesSection() {
             your attention.
           </p>
         </Reveal>
-        <div className="mt-16 grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="mt-10 grid grid-cols-1 gap-4 sm:mt-16 md:grid-cols-2 lg:gap-6">
           <FeatureCard
             identifier="requests"
+            size="short"
             title="Answer from the notch"
             body="A request opens without taking your keyboard. Click Allow and keep typing."
             tone="bloom"
@@ -29,6 +30,7 @@ export function FeaturesSection() {
           </FeatureCard>
           <FeatureCard
             identifier="pipelines"
+            size="short"
             title="Watch your pipelines"
             body="GitHub Actions runs sit next to your agents, with a toast when one ends."
             tone="sky"
@@ -39,6 +41,7 @@ export function FeaturesSection() {
           </FeatureCard>
           <FeatureCard
             identifier="plugins"
+            size="tall"
             title="Plugins, sandboxed"
             body="Every plugin runs in a sandbox. Network and files stay off until you say."
             tone="mint"
@@ -49,6 +52,7 @@ export function FeaturesSection() {
           </FeatureCard>
           <FeatureCard
             identifier="keyboard"
+            size="tall"
             title="One shortcut, everything"
             body="Press ⌥ Space in any app to search requests, sessions and plugin commands."
             tone="violet"

@@ -1,72 +1,30 @@
-"use client";
-
-import { motion } from "motion/react";
 import { ButtonLink } from "@/components/ui/button";
 import { Flipbook } from "@/components/ui/flipbook";
-import { Logo } from "@/components/ui/logo";
-import { entrance } from "@/components/ui/reveal";
 import { Sprite } from "@/components/ui/sprite";
-import { adapters } from "@/lib/data/adapters";
 import { repository } from "@/lib/links";
 import { flower } from "@/lib/sprites/flower";
 import { mark } from "@/lib/sprites/mark";
+import { NamedAgents } from "./agents";
 import { DemoPlayer } from "./player";
-
-const named = ["claude", "codex", "gemini"].map((identifier) =>
-  adapters.find((adapter) => adapter.identifier === identifier),
-);
-
-const container = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.1, delayChildren: 0.2 } },
-};
-
-const item = {
-  hidden: { opacity: 0, y: 28, filter: "blur(8px)" },
-  visible: { opacity: 1, y: 0, filter: "blur(0px)", transition: entrance(0) },
-};
-
-const screen = {
-  hidden: { opacity: 0, y: 48, scale: 0.96 },
-  visible: { opacity: 1, y: 0, scale: 1, transition: entrance(0.06) },
-};
 
 export function HeroSection() {
   return (
-    <motion.section
+    <section
       id="top"
-      variants={container}
-      initial="hidden"
-      animate="visible"
-      className="mx-auto w-full max-w-5xl px-6 pt-20 pb-24 lg:pt-[24svh] lg:pb-32"
+      className="mx-auto w-full max-w-5xl px-6 pt-12 pb-16 sm:pt-20 sm:pb-24 lg:pt-[24svh] lg:pb-32"
     >
       <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-        <motion.h1 variants={item} className="text-display">
+        <h1 className="animate-lift text-display [animation-delay:80ms]">
           They ask.{" "}
           <Flipbook frames={flower} className="w-[0.8em] -translate-y-[0.08em] align-middle" />
           <br />
           You keep typing.
-        </motion.h1>
-        <motion.div variants={item} className="flex max-w-sm flex-col items-start gap-6">
+        </h1>
+        <div className="flex max-w-sm animate-rise flex-col items-start gap-6 [animation-delay:160ms]">
           <p className="text-body-base text-ink-muted">
-            {named.map((adapter) =>
-              adapter === undefined ? null : (
-                <span
-                  key={adapter.identifier}
-                  className="mr-[0.3em] inline-flex items-center gap-[0.3em] align-bottom whitespace-nowrap"
-                >
-                  <Logo
-                    name={adapter.logo}
-                    colors={adapter.colors}
-                    className="size-[1.1em] rounded"
-                  />
-                  {adapter.name},
-                </span>
-              ),
-            )}
-            and your CI wait in the MacBook notch until you are ready to answer.
+            <NamedAgents /> and your CI wait in the MacBook notch until you are ready to answer.
           </p>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <ButtonLink
               href="#install"
               variant="primary"
@@ -78,11 +36,11 @@ export function HeroSection() {
               Star on GitHub
             </ButtonLink>
           </div>
-        </motion.div>
+        </div>
       </div>
-      <motion.div variants={screen} className="mt-12 overflow-hidden rounded-4xl lg:mt-16">
+      <div className="mt-10 animate-zoom overflow-hidden rounded-2xl [animation-delay:220ms] sm:mt-12 sm:rounded-4xl lg:mt-16">
         <DemoPlayer />
-      </motion.div>
-    </motion.section>
+      </div>
+    </section>
   );
 }

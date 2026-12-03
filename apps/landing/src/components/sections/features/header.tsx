@@ -1,6 +1,11 @@
 import type { ReactNode } from "react";
 import { AgentIcon } from "@/components/ui/agent";
 
+type NotchHeaderProps = {
+  label: string;
+  trailing?: ReactNode;
+};
+
 function Agents() {
   return (
     <span className="flex items-center gap-2">
@@ -13,9 +18,9 @@ function Agents() {
   );
 }
 
-export function NotchHeader({ label, trailing }: { label: string; trailing?: ReactNode }) {
+export function NotchHeader({ label, trailing }: NotchHeaderProps) {
   return (
-    <div className="flex h-10 items-center justify-between px-5 text-eyebrow text-notch-ink-muted">
+    <div className="flex h-10 items-center justify-between px-4 text-eyebrow sm:px-5 text-notch-ink-muted">
       <span>{label}</span>
       {trailing ?? <Agents />}
     </div>

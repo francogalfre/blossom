@@ -2,20 +2,19 @@ import { motion } from "motion/react";
 import { Mark } from "./mark";
 import type { Step } from "./script";
 
-export function Steps({
-  steps,
-  finished,
-  subagents,
-}: {
+type StepsProps = {
   steps: readonly Step[];
   finished: number;
   subagents: number | undefined;
-}) {
+};
+
+export function Steps({ steps, finished, subagents }: StepsProps) {
   return (
     <div className="flex h-full flex-col justify-between gap-2">
       <ol className="flex flex-col gap-2">
         {steps.slice(0, finished + 1).map((step, stepIndex) => {
           const isFinished = stepIndex < finished;
+
           return (
             <motion.li
               key={stepIndex}

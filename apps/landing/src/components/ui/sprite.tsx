@@ -14,23 +14,34 @@ function runsOf(art: SpriteArt): Run[] {
   return art.rows.flatMap((symbols, row) => {
     const runs: Run[] = [];
     let column = 0;
+
     while (column < symbols.length) {
       const symbol = symbols.charAt(column);
       let end = column + 1;
+
       while (end < symbols.length && symbols.charAt(end) === symbol) {
         end += 1;
       }
+
       const fill = art.palette[symbol];
+
       if (fill !== undefined) {
         runs.push({ column, row, width: end - column, fill });
       }
+
       column = end;
     }
+
     return runs;
   });
 }
 
-export function Sprite({ art, className }: { art: SpriteArt; className?: string }) {
+type SpriteProps = {
+  art: SpriteArt;
+  className?: string;
+};
+
+export function Sprite({ art, className }: SpriteProps) {
   const width = art.rows[0]?.length ?? 0;
   const height = art.rows.length;
 

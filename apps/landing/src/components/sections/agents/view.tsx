@@ -6,19 +6,15 @@ import { Stages } from "./stages";
 import { Steps } from "./steps";
 import { Waiting } from "./waiting";
 
-export function FrameView({
-  adapter,
-  script,
-  frame,
-  choice,
-  onAnswer,
-}: {
+type FrameViewProps = {
   adapter: Adapter;
   script: Script;
   frame: Frame;
   choice: string | null;
   onAnswer: (choice: string) => void;
-}) {
+};
+
+export function FrameView({ adapter, script, frame, choice, onAnswer }: FrameViewProps) {
   const { view } = frame;
 
   switch (view.kind) {
@@ -38,6 +34,7 @@ export function FrameView({
     case "answer": {
       const replies = view.request.replies;
       const reply = replies[choice ?? ""] ?? Object.values(replies)[0] ?? null;
+
       return <Permission request={view.request} reply={reply} onAnswer={onAnswer} />;
     }
     case "stages":

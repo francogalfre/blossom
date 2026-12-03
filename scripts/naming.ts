@@ -21,6 +21,7 @@ const mandatedFileNames = new Set([
   "lefthook.yml",
   "commitlint.config.ts",
   "next.config.ts",
+  "not-found.tsx",
   "README.md",
   "LICENSE",
   "CLAUDE.md",

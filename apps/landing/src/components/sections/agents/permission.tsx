@@ -7,15 +7,13 @@ const buttons = [
   "bg-notch-raised text-notch-ink hover:bg-notch-line",
 ];
 
-export function Permission({
-  request,
-  reply,
-  onAnswer,
-}: {
+type PermissionProps = {
   request: Request;
   reply: string | null;
   onAnswer: (choice: string) => void;
-}) {
+};
+
+export function Permission({ request, reply, onAnswer }: PermissionProps) {
   const choices = Object.keys(request.replies);
 
   return (
@@ -40,7 +38,7 @@ export function Permission({
                   key={choice}
                   type="button"
                   onClick={() => onAnswer(choice)}
-                  className={`h-9 flex-1 rounded-lg text-button-small focus-visible:outline-notch-ink active:scale-97 ${buttons[choiceIndex] ?? ""}`}
+                  className={`relative h-9 flex-1 rounded-lg after:absolute after:inset-x-0 after:-inset-y-1 text-button-small focus-visible:outline-notch-ink active:scale-97 ${buttons[choiceIndex] ?? ""}`}
                 >
                   {choice}
                 </button>
