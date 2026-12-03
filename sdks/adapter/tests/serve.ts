@@ -47,20 +47,23 @@ describe("stopping", () => {
   });
 });
 
-test("an adapter that declares cancel with nothing to cancel with does not start", async () => {
-  const manifest = {
-    displayName: "Probe",
-    agents: [
-      {
-        agentId: "aurora",
-        displayName: "Aurora Code",
-        colors: { background: "#d97757", foreground: "#ffffff" },
-        capabilities: { start: true, cancel: true },
-      },
-    ],
-  };
+test.each([{ start: true, cancel: true }, { cancel: true }, { start: true }])(
+  "an adapter that declares %o with nothing to cancel with does not start",
+  async (capabilities) => {
+    const manifest = {
+      displayName: "Probe",
+      agents: [
+        {
+          agentId: "aurora",
+          displayName: "Aurora Code",
+          colors: { background: "#d97757", foreground: "#ffffff" },
+          capabilities,
+        },
+      ],
+    };
 
-  await expect(serve(manifest, () => {}, {})).rejects.toThrow(
-    "cancel is declared for aurora, and the handlers have neither cancelTurn nor prompt",
-  );
-});
+    await expect(serve(manifest, () => {}, {})).rejects.toThrow(
+      "start or cancel is declared for aurora, and the handlers have neither cancelTurn nor prompt",
+    );
+  },
+);

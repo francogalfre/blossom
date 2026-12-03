@@ -40,11 +40,13 @@ export async function serve(
 }
 
 function refuseACancelItCannotKeep(manifest: AdapterManifest, handlers: Handlers): void {
-  const cancelling = manifest.agents.filter((agent) => agent.capabilities?.cancel === true);
+  const cancelling = manifest.agents.filter(
+    (agent) => agent.capabilities?.cancel === true || agent.capabilities?.start === true,
+  );
   if (cancelling.length > 0 && handlers.cancelTurn === undefined && handlers.prompt === undefined) {
     const agentIdentifiers = cancelling.map((agent) => agent.agentId).join(", ");
     throw new Error(
-      `cancel is declared for ${agentIdentifiers}, and the handlers have neither cancelTurn nor prompt`,
+      `start or cancel is declared for ${agentIdentifiers}, and the handlers have neither cancelTurn nor prompt`,
     );
   }
 }
