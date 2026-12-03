@@ -50,26 +50,31 @@ struct AlertWindowTests {
     )
 
     model.show(snapshot(in: .idle))
-    try await Task.sleep(for: .milliseconds(300))
+    try await Eventually.wait { (regions.last ?? nil) != nil }
     model.show(snapshot(in: .toast(toast: toast)))
-    try await Task.sleep(for: .milliseconds(700))
+    let contentView = try #require(window.contentView)
+    let lettered: () -> Bool = {
+      guard let region = toastRegions.last ?? nil,
+        let bitmap = contentView.bitmapImageRepForCachingDisplay(in: contentView.bounds)
+      else { return false }
+      contentView.cacheDisplay(in: contentView.bounds, to: bitmap)
+      return hasLetters(in: region.insetBy(dx: 0, dy: model.notchSize.height), of: bitmap)
+    }
+    try await Eventually.wait(every: Eventually.drawing) { lettered() }
 
     let drawn: CGRect? = toastRegions.last ?? nil
     let region = try #require(drawn)
     #expect(region.width == ThemeSizes.toastWidth)
     #expect(region.height > model.notchSize.height * 2)
     #expect((regions.last ?? nil) == nil)
-    let contentView = try #require(window.contentView)
-    let bitmap = try #require(contentView.bitmapImageRepForCachingDisplay(in: contentView.bounds))
-    contentView.cacheDisplay(in: contentView.bounds, to: bitmap)
-    #expect(hasLetters(in: region.insetBy(dx: 0, dy: model.notchSize.height), of: bitmap))
+    #expect(lettered())
 
     let inside = CGPoint(x: region.midX, y: canvas.height - region.midY)
     for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
       window.sendEvent(try #require(click(type, at: inside, in: window)))
     }
     window.sendEvent(try #require(press(kReturn: "\r", in: window)))
-    try await Task.sleep(for: .milliseconds(1500))
+    try await Eventually.wait { reported.contains(.toastElapsed(toastIdentifier: 3)) }
 
     #expect(sent.isEmpty)
     #expect(!window.isKeyWindow)
@@ -112,27 +117,20 @@ struct AlertWindowTests {
     )
     window.orderBack(nil)
     defer { window.orderOut(nil) }
-    try await Task.sleep(for: .milliseconds(300))
 
     #expect(!model.isGranted(alerts, of: focus))
-    let column = size.width - ThemeSpacing.rowEdge - ThemeSizes.switchTrack.width / 2
-    var height: CGFloat = 0
-    while height < size.height && sent.isEmpty {
-      for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-        window.sendEvent(try #require(click(type, at: CGPoint(x: column, y: height), in: window)))
-      }
-      try await Task.sleep(for: .milliseconds(20))
-      if sent.isEmpty {
-        height += 4
-      }
-    }
+    let clicked = try await Eventually.click(
+      in: window, within: { CGRect(origin: .zero, size: size) },
+      along: {
+        Eventually.up(size.width - ThemeSpacing.rowEdge - ThemeSizes.switchTrack.width / 2, of: $0)
+      },
+      until: { !sent.isEmpty }
+    )
     #expect(sent == [.managePlugin(intent: .grant(pluginIdentifier: "focus", capability: .alerts))])
     #expect(model.isGranted(alerts, of: focus))
 
-    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-      window.sendEvent(try #require(click(type, at: CGPoint(x: column, y: height), in: window)))
-    }
-    try await Task.sleep(for: .milliseconds(100))
+    Eventually.click(in: window, at: try #require(clicked))
+    try await Eventually.wait { sent.count > 1 }
 
     #expect(
       sent.last == .managePlugin(intent: .revoke(pluginIdentifier: "focus", capability: .alerts)))

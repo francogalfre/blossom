@@ -102,43 +102,27 @@ struct PlanLimitTests {
     defer { window.orderOut(nil) }
 
     model.show(snapshot(in: .idle))
-    try await Task.sleep(for: .milliseconds(300))
+    try await Eventually.wait { (regions.last ?? nil) != nil }
     model.show(snapshot(in: .panel(panel: .peek(peek: Self.peek(limits: [])))))
-    try await Task.sleep(for: .milliseconds(900))
+    try await Eventually.wait { (regions.last ?? nil)?.width == ThemeSizes.panelWidth }
     let reportedWithout: CGRect? = regions.last ?? nil
     let without = try #require(reportedWithout)
     model.show(
       snapshot(in: .panel(panel: .peek(peek: Self.peek(limits: [Self.fiveHours, Self.week])))))
-    try await Task.sleep(for: .milliseconds(900))
+    try await Eventually.wait { ((regions.last ?? nil)?.height ?? 0) > without.height }
     let reportedWith: CGRect? = regions.last ?? nil
     let with = try #require(reportedWith)
     let opens = Intent.openSession(sessionIdentifier: "row")
 
-    var depth = with.maxY - 1
-    while depth > with.minY, !opened.contains(opens) {
-      for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-        let press = try #require(
-          NSEvent.mouseEvent(
-            with: type,
-            location: CGPoint(x: canvas.midX, y: canvas.height - depth),
-            modifierFlags: [],
-            timestamp: ProcessInfo.processInfo.systemUptime,
-            windowNumber: window.windowNumber,
-            context: nil,
-            eventNumber: 0,
-            clickCount: 1,
-            pressure: 1
-          )
-        )
-        window.sendEvent(press)
-      }
-      try await Task.sleep(for: .milliseconds(20))
-      depth -= 4
-    }
+    let clicked = try await Eventually.click(
+      in: window, within: { regions.last ?? nil },
+      along: { Eventually.up(canvas.midX, of: $0) },
+      until: { opened.contains(opens) }
+    )
 
     #expect(with.height > without.height)
     #expect(opened == [opens])
-    #expect(with.contains(CGPoint(x: canvas.midX, y: depth)))
+    #expect(with.contains(CGPoint(x: canvas.midX, y: canvas.height - (clicked?.y ?? 0))))
   }
 
   @Test func theRowsOfPlanLimitsSendTheirPreferences() async throws {
@@ -163,33 +147,17 @@ struct PlanLimitTests {
         .frame(width: size.width, height: size.height))
     window.orderBack(nil)
     defer { window.orderOut(nil) }
-    try await Task.sleep(for: .milliseconds(300))
     let allows = Intent.changePreference(
       change: .asksCommandLinesForLimits(asksCommandLinesForLimits: true))
     let warns = Intent.changePreference(change: .limitThreshold(limitThreshold: .ninetyFive))
 
-    var height: CGFloat = 1
-    while height < size.height, !(sent.contains(allows) && sent.contains(warns)) {
-      for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-        let press = try #require(
-          NSEvent.mouseEvent(
-            with: type,
-            location: CGPoint(
-              x: size.width - ThemeSpacing.paneEdge - ThemeSpacing.rowEdge - 12, y: height),
-            modifierFlags: [],
-            timestamp: ProcessInfo.processInfo.systemUptime,
-            windowNumber: window.windowNumber,
-            context: nil,
-            eventNumber: 0,
-            clickCount: 1,
-            pressure: 1
-          )
-        )
-        window.sendEvent(press)
-      }
-      try await Task.sleep(for: .milliseconds(10))
-      height += 4
-    }
+    try await Eventually.click(
+      in: window, within: { CGRect(origin: .zero, size: size) },
+      along: {
+        Eventually.up(size.width - ThemeSpacing.paneEdge - ThemeSpacing.rowEdge - 12, of: $0)
+      },
+      until: { sent.contains(allows) && sent.contains(warns) }
+    )
 
     #expect(sent.contains(allows))
     #expect(sent.contains(warns))
