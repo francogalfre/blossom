@@ -13,6 +13,7 @@ mod ear;
 mod error;
 #[cfg(test)]
 mod fixture;
+mod fresh;
 mod intent;
 mod keys;
 mod mode;

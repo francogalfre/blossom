@@ -8,6 +8,7 @@ pub use source::AdapterSource;
 
 use std::collections::BTreeMap;
 
+use crate::acting::Folder;
 use crate::catalog::CatalogRecord;
 use crate::plugin::{PluginIdentifier, PluginRecord, PluginSettings};
 use crate::preferences::Preferences;
@@ -22,4 +23,5 @@ pub struct Configuration {
     pub plugin_records: BTreeMap<PluginIdentifier, PluginRecord>,
     pub catalog: CatalogRecord,
     pub introduction: Option<IntroductionStep>,
+    pub folders: Vec<Folder>,
 }

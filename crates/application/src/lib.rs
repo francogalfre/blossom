@@ -10,6 +10,7 @@ pub mod configuration;
 pub mod connection;
 pub mod diagnostic;
 pub mod event;
+pub mod fresh;
 #[cfg(test)]
 mod grouping;
 mod inbox;

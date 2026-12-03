@@ -58,6 +58,7 @@ struct CommandResultView: View {
     case .openSession: result.title ?? String(localized: "Untitled session")
     case .toggleProject: result.project.map { ProjectWords.spoken(of: $0) } ?? result.title ?? ""
     case .openPluginPanel: String(localized: "Open its panel")
+    case .newSession: String(localized: "New session")
     case .dismissFinishedSessions: String(localized: "Dismiss finished sessions")
     case .openSettings: String(localized: "Settings")
     case .hideUntilNeeded: String(localized: "Hide until something needs you")
@@ -90,6 +91,7 @@ struct CommandResultView: View {
     case .showRequest, .openSession, .toggleProject, .askPlugin, .openPluginPanel: nil
     case .openInbox: ThemeSymbols.inbox
     case .openSettings: ThemeSymbols.general
+    case .newSession: ThemeSymbols.newSession
     case .dismissFinishedSessions: ThemeSymbols.dismissal
     case .hideUntilNeeded: ThemeSymbols.hiding
     case .quit: ThemeSymbols.quitting

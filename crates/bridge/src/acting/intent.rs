@@ -30,6 +30,9 @@ pub enum ActingIntent {
     Close {
         session_identifier: String,
     },
+    Forget {
+        folder: String,
+    },
 }
 
 impl From<ActingIntent> for acting::ActingIntent {
@@ -73,6 +76,7 @@ impl From<ActingIntent> for acting::ActingIntent {
             ActingIntent::Close { session_identifier } => {
                 Self::Close(SessionIdentifier(session_identifier))
             }
+            ActingIntent::Forget { folder } => Self::Forget(folder),
         }
     }
 }
