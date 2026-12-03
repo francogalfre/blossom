@@ -1,3 +1,5 @@
+import type { SessionTerminal } from "@blossom/adapter";
+
 export interface HookEvent {
   sessionIdentifier: string;
   name: string;
@@ -5,4 +7,5 @@ export interface HookEvent {
   status: string | undefined;
   folder: string | undefined;
   processIdentifier: number | undefined;
+  terminal: SessionTerminal | undefined;
 }
