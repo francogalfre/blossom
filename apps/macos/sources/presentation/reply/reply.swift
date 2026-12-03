@@ -5,6 +5,7 @@ struct ReplyPanelView: View {
   let model: NotchModel
   let reply: ShownReply
   @State private var draft = ""
+  @State private var draftVersion = 0
   @State private var refusal: String?
 
   var body: some View {
@@ -42,7 +43,7 @@ struct ReplyPanelView: View {
     }
     .onChange(of: reply.failedPrompt) { _, failedPrompt in
       if let failedPrompt, draft.isEmpty {
-        draft = failedPrompt
+        replace(with: failedPrompt)
       }
     }
     .task(id: model.isStopAsked(in: reply)) {
@@ -59,6 +60,7 @@ struct ReplyPanelView: View {
         reply: reply,
         accent: model.accent,
         text: draft,
+        version: draftVersion,
         change: { text in
           draft = text
           refusal = nil
@@ -78,7 +80,7 @@ struct ReplyPanelView: View {
         )
       } else {
         ReplySuggestionsView { suggestion in
-          draft = draft.isEmpty ? suggestion : draft + "\n" + suggestion
+          replace(with: draft.isEmpty ? suggestion : draft + "\n" + suggestion)
           refusal = nil
         }
         Text("Continues this session in the background. Its requests come here.")
@@ -117,9 +119,14 @@ struct ReplyPanelView: View {
     follow(model.interrupt(with: draft, in: reply))
   }
 
+  private func replace(with text: String) {
+    draft = text
+    draftVersion += 1
+  }
+
   private func follow(_ outcome: ReplyOutcome) {
     if outcome == .sent {
-      draft = ""
+      replace(with: "")
       model.forgetStop()
     }
     if outcome != .paused {
