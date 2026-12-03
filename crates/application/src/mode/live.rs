@@ -9,7 +9,7 @@ use crate::state::NotchState;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LiveSession {
     pub agent: AgentIdentity,
-    pub activity: Option<String>,
+    pub spoken_activity: Option<String>,
     pub progress: Option<Progress>,
     pub since: EpochMilliseconds,
     pub stage: Option<CurrentStage>,
@@ -31,19 +31,30 @@ impl LiveSession {
             .iter()
             .filter(|session| !is_run(session) || !does_an_agent_need_you(state))
             .min_by_key(|session| (is_run(session), session.since.0))?;
-        let activity = session.activity.as_ref();
 
         Some(Self {
             agent: state.agent_of(session)?.clone(),
-            activity: activity
-                .map(|activity| activity.description.clone())
-                .or_else(|| session.name()),
-            progress: activity.and_then(|activity| activity.progress),
+            spoken_activity: spoken_activity(session),
+            progress: session
+                .activity
+                .as_ref()
+                .and_then(|activity| activity.progress),
             since: session.since,
             stage: CurrentStage::of(session),
             others_working: working_sessions.len() - 1,
         })
     }
+}
+
+fn spoken_activity(session: &Session) -> Option<String> {
+    if is_run(session) {
+        return None;
+    }
+    session
+        .activity
+        .as_ref()
+        .map(|activity| activity.description.clone())
+        .or_else(|| session.name())
 }
 
 fn is_run(session: &Session) -> bool {

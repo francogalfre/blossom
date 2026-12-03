@@ -63,7 +63,7 @@ fn the_session_working_longest_is_live_and_says_how_many_more_work() {
 }
 
 #[test]
-fn live_says_what_the_session_does_or_else_its_title() {
+fn live_speaks_what_the_session_does_or_else_its_title() {
     let first = SessionIdentifier("first".to_owned());
     let titled = apply([
         started("first", "aurora"),
@@ -75,7 +75,10 @@ fn live_says_what_the_session_does_or_else_its_title() {
     let Mode::Live(by_title) = Mode::from(&titled) else {
         panic!("the session is not live");
     };
-    assert_eq!(by_title.activity, Some("Refactor the reducer".to_owned()));
+    assert_eq!(
+        by_title.spoken_activity,
+        Some("Refactor the reducer".to_owned())
+    );
     assert_eq!(by_title.progress, None);
 
     let acting = after(
@@ -91,7 +94,10 @@ fn live_says_what_the_session_does_or_else_its_title() {
     let Mode::Live(by_activity) = Mode::from(&acting) else {
         panic!("the session is not live");
     };
-    assert_eq!(by_activity.activity, Some("Running the tests".to_owned()));
+    assert_eq!(
+        by_activity.spoken_activity,
+        Some("Running the tests".to_owned())
+    );
     assert_eq!(by_activity.progress, Progress::new(118, 240));
 
     let peeking = after(acting.clone(), [intent(Intent::RestPointer)]);
@@ -114,7 +120,7 @@ fn live_says_what_the_session_does_or_else_its_title() {
         panic!("the session is not live");
     };
     assert_eq!(
-        by_title_again.activity,
+        by_title_again.spoken_activity,
         Some("Refactor the reducer".to_owned())
     );
     assert_eq!(by_title_again.progress, None);
@@ -2325,7 +2331,7 @@ fn live(agent_identifier: &str) -> Mode {
 fn live_beside(agent_identifier: &str, others_working: usize) -> Mode {
     Mode::Live(LiveSession {
         agent: agent(agent_identifier),
-        activity: None,
+        spoken_activity: None,
         progress: None,
         since: EpochMilliseconds(0),
         stage: None,

@@ -6,7 +6,7 @@ public struct ShellView: View {
   private let onToastRegionChange: (CGRect?) -> Void
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var measure = ShapeMeasure(form: .ear, kind: .ear, frame: .zero)
-  @State private var liveLeading: CGFloat?
+  @State private var liveExtent: CGRect?
 
   public init(
     model: NotchModel,
@@ -54,9 +54,9 @@ public struct ShellView: View {
       .onChange(of: regionReport(of: measure), initial: true) { _, report in
         self.report(report)
       }
-      .onPreferenceChange(LiveLeadingKey.self) { leading in
+      .onPreferenceChange(LiveExtentKey.self) { extent in
         withAnimation(shape(.ear, isArriving: true)) {
-          liveLeading = leading
+          liveExtent = extent
         }
       }
   }
@@ -216,13 +216,14 @@ public struct ShellView: View {
   }
 
   private func drawn(_ measure: ShapeMeasure) -> CGRect {
-    guard measure.form == .live, let liveLeading, liveLeading > measure.frame.minX else {
-      return measure.frame
-    }
+    guard measure.form == .live, let liveExtent else { return measure.frame }
+    let leading = max(liveExtent.minX, measure.frame.minX)
+    let trailing = min(liveExtent.maxX, measure.frame.maxX)
+    guard leading < trailing else { return measure.frame }
     return CGRect(
-      x: liveLeading,
+      x: leading,
       y: measure.frame.minY,
-      width: measure.frame.maxX - liveLeading,
+      width: trailing - leading,
       height: measure.frame.height
     )
   }

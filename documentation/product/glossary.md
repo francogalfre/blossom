@@ -24,7 +24,7 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Inbox** | The panel that lists, in one place and in the order of attention, everything that needs the user: pending requests, sessions that wait for them, and sessions or runs that finished or failed and were not seen. It opens by itself in place of the request panel when two or more things are listed, and answers a short request in its row. The user sees it as "Needs you". |
 | **Seen** | Said of a session that finished or failed once its detail opened or it was put aside with later in the inbox; it leaves the inbox until its state changes again. |
 | **Detail** | The panel of one session: its header, its context, the steps of its turn and its output, or the stages of a run. |
-| **Live** | The mode that shows a working session on both sides of the notch: what it is doing and for how long, and how many more work when there are several. |
+| **Live** | The mode that shows a working session on both sides of the notch: its agent, for how long it has worked, and how many more work when there are several. |
 | **Toast** | A short message under the notch when a session is done, fails or needs you. It leaves by itself after the time the core gives its kind, stays while the pointer is over it, and takes neither the mouse nor the keys. |
 | **Context menu** | The menu of the ear: Settings, Dismiss finished sessions, Hide until something needs you and Quit Blossom. |
 | **Introduction** | What Blossom shows the first time it starts without a configuration: a panel of three steps, welcome, agents and keyboard, which comes back at its step if Blossom quit before it ended. "First launch" names the occasion, the introduction what is shown. |

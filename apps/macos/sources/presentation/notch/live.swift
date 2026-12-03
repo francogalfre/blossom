@@ -9,46 +9,34 @@ struct LiveView: View {
 
   var body: some View {
     SidesLayout(notchWidth: notchSize.width, sideLimit: sideLimit) {
-      HStack(spacing: ThemeSpacing.earItem) {
-        TileView(tile: session.agent, size: .regular)
-        if session.othersWorking > 0 {
-          let count = Int(session.othersWorking)
-          OverflowView(count: count, label: "\(count) more sessions working")
+      reportingItsExtent(
+        HStack(spacing: ThemeSpacing.earItem) {
+          TileView(tile: session.agent, size: .regular)
+          if session.othersWorking > 0 {
+            let count = Int(session.othersWorking)
+            OverflowView(count: count, label: "\(count) more sessions working")
+          }
         }
-      }
-      .padding(.leading, ThemeSpacing.earTrailing)
-      .padding(.trailing, ThemeSpacing.earLeading)
-      .background {
-        GeometryReader { geometry in
-          Color.clear.preference(key: LiveLeadingKey.self, value: geometry.frame(in: .global).minX)
-        }
-      }
-      HStack(spacing: ThemeSpacing.earItem) {
-        if let activity = what {
-          Text(verbatim: activity)
-            .font(ThemeTypography.live)
-            .foregroundStyle(ThemeColors.text)
+        .padding(.leading, ThemeSpacing.earTrailing)
+        .padding(.trailing, ThemeSpacing.earLeading)
+      )
+      reportingItsExtent(
+        HStack(spacing: ThemeSpacing.earItem) {
+          measure
+            .font(ThemeTypography.liveMeasure)
+            .foregroundStyle(ThemeColors.textSecondary)
             .lineLimit(1)
-            .truncationMode(.tail)
+          if let badge {
+            BadgeView(badge: badge)
+          }
         }
-        measure
-          .font(ThemeTypography.liveMeasure)
-          .foregroundStyle(ThemeColors.textSecondary)
-          .lineLimit(1)
-          .layoutPriority(1)
-        if let badge {
-          BadgeView(badge: badge)
-        }
-      }
-      .padding(.leading, ThemeSpacing.earLeading)
-      .padding(.trailing, ThemeSpacing.earTrailing)
+        .padding(.leading, ThemeSpacing.earLeading)
+        .padding(.trailing, ThemeSpacing.earTrailing)
+      )
     }
     .frame(height: notchSize.height)
     .accessibilityElement(children: .combine)
-  }
-
-  private var what: String? {
-    session.stage == nil ? session.activity : nil
+    .accessibilityValue(Text(verbatim: session.spokenActivity ?? ""))
   }
 
   @ViewBuilder private var measure: some View {
@@ -63,10 +51,22 @@ struct LiveView: View {
           .frame(width: ThemeSizes.liveRing, height: ThemeSizes.liveRing)
       }
     } else {
-      ElapsedView(
-        beginning: Date(epochMilliseconds: session.sinceEpochMilliseconds),
-        rollsOnlyMinutes: true
-      )
+      ZStack(alignment: .trailing) {
+        Text(verbatim: ElapsedView.widestBeforeAnHour)
+          .hidden()
+        ElapsedView(
+          beginning: Date(epochMilliseconds: session.sinceEpochMilliseconds),
+          rollsOnlyMinutes: true
+        )
+      }
+    }
+  }
+
+  private func reportingItsExtent(_ side: some View) -> some View {
+    side.background {
+      GeometryReader { geometry in
+        Color.clear.preference(key: LiveExtentKey.self, value: geometry.frame(in: .global))
+      }
     }
   }
 }
