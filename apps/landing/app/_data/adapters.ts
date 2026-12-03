@@ -43,6 +43,8 @@ const identities: Readonly<Record<string, Identity>> = {
   codebuddy: agent("codebuddy", { background: "#6c4dff", foreground: "#ffffff" }),
   droid: agent(undefined),
   opencode: agent("opencode"),
+  codewhale: agent(undefined),
+  hermes: agent(undefined),
   actions: {
     kind: "Pipelines",
     logo: "actions",
