@@ -31,8 +31,8 @@ Step 2 of the order is built: the foundations, with no agent and no screen.
 | The folder | The core takes an absolute path below `/`, with no `.` or `..`, 1024 bytes at most; the adapter host sends it after resolving its links, only when it is an existing folder that is not the home folder |
 | Limits | A prompt of 64 KiB at most; four sessions Blossom started, counting the ones starting; no reply repeats by itself |
 | The setting | Per agent, off by default, kept in `configuration.json` under `acting` of the adapter's entry; turning it off drops what was queued |
-| The SDK | `serve` takes the handlers `newSession`, `prompt` and `closeSession`, a cancellation as an `AbortSignal` of the prompt, and `SessionRefusal` for the errors |
-| The mock | Aurora declares all three and starts sessions that work, ask a permission on their first turn, end, take more prompts and can be cancelled and closed; Borealis declares `prompt` and refuses it as held by its terminal. A test runs the real mock against the real adapter host over stdio |
+| The SDK | `serve` takes the handlers `newSession`, `prompt`, `cancelTurn` and `closeSession`, a cancellation as an `AbortSignal` of the prompt, and `SessionRefusal` for the errors. `cancelTurn` takes every cancel, so a turn Blossom did not send, such as one the user started in a terminal, can be stopped too; at first a cancel only aborted the signal of a prompt of Blossom in flight, and an adapter could not declare `cancel` honestly. `stop` gives an adapter one second to end what it started when the host closes its input, where `serve` used to exit at once |
+| The mock | Aurora declares all three and starts sessions that work, ask a permission on their first turn, end, take more prompts and can be cancelled and closed; a cancel also stops a turn the mock plays by itself, and stopping closes the sessions it started. Borealis declares `prompt` and refuses it as held by its terminal. A test runs the real mock against the real adapter host over stdio, and cancels a turn that no prompt of Blossom started |
 
 No adapter of a real agent declares a capability yet; steps 3 and on are next.
 

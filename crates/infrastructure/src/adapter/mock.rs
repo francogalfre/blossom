@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use blossom_application::acting::{
     ActionAnswer, ActionIdentifier, Approval, Capabilities, Folder, Prompt, Refusal, SessionCall,
@@ -23,6 +23,8 @@ use crate::temporary::TemporaryFolder;
 const PATIENCE: Duration = Duration::from_secs(20);
 const LAUNCH: LaunchNumber = LaunchNumber(1);
 const OWNED: &str = "aurora-owned-1";
+const OBSERVED: &str = "aurora-session";
+const LONGEST_SCRIPTED_TURN: Duration = Duration::from_millis(4_500);
 
 #[test]
 fn the_mock_adapter_starts_continues_cancels_and_closes_a_session_blossom_owns() {
@@ -119,6 +121,48 @@ fn the_mock_adapter_starts_continues_cancels_and_closes_a_session_blossom_owns()
     host.shut_down();
 }
 
+#[test]
+fn the_mock_adapter_stops_a_turn_it_plays_by_itself_with_no_prompt_of_blossom_in_flight() {
+    let host = StdioAdapterHost::new(
+        PathBuf::from("."),
+        Arc::new(PackageFolders::new(nowhere(), nowhere())),
+    );
+    let events = launch(&host);
+    until(
+        &events,
+        |event| matches!(event, Event::SessionStarted(session) if session.identifier == observed()),
+    );
+
+    host.act(
+        LAUNCH,
+        SessionCall::Cancel {
+            session_identifier: OBSERVED.to_owned(),
+        },
+    );
+    let stopped = gathered(&events, |event| {
+        matches!(
+            event,
+            Event::SessionUpdated { session_identifier, status: SessionStatus::Completed, .. }
+                if *session_identifier == observed()
+        )
+    });
+    assert!(!stopped.iter().any(|event| matches!(
+        event,
+        Event::SessionPlanned { session_identifier, entries, .. }
+            if *session_identifier == observed()
+                && entries.iter().any(|entry| entry.status == StepStatus::Failed)
+    )));
+
+    let afterwards = received_for(&events, LONGEST_SCRIPTED_TURN);
+    assert!(!afterwards.iter().any(|event| matches!(
+        event,
+        Event::SessionPlanned { session_identifier, .. }
+            | Event::SessionPrinted { session_identifier, .. }
+            if *session_identifier == observed()
+    )));
+    host.shut_down();
+}
+
 fn launch(host: &StdioAdapterHost) -> Receiver<Event> {
     let mock = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../adapters/mock/source/main.ts");
     let (sender, events) = mpsc::channel();
@@ -156,6 +200,15 @@ fn gathered(events: &Receiver<Event>, last: impl Fn(&Event) -> bool) -> Vec<Even
             return gathered;
         }
     }
+}
+
+fn received_for(events: &Receiver<Event>, span: Duration) -> Vec<Event> {
+    let deadline = Instant::now() + span;
+    let mut received = Vec::new();
+    while let Ok(event) = events.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
+        received.push(event);
+    }
+    received
 }
 
 fn until(events: &Receiver<Event>, wanted: impl Fn(&Event) -> bool) -> Event {
@@ -200,6 +253,10 @@ fn answered(action_identifier: u64, answer: ActionAnswer) -> Event {
 
 fn owned() -> SessionIdentifier {
     SessionIdentifier(OWNED.to_owned())
+}
+
+fn observed() -> SessionIdentifier {
+    SessionIdentifier(OBSERVED.to_owned())
 }
 
 fn nowhere() -> &'static Path {
