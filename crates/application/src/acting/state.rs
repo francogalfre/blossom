@@ -3,6 +3,7 @@ use std::collections::{HashMap, HashSet};
 use blossom_domain::agent::AgentIdentifier;
 use blossom_domain::session::SessionIdentifier;
 
+use super::limits::MOST_QUEUED_PROMPTS;
 use super::{ActingFailure, Action, ActionRequest, Capabilities, Prompt};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -43,5 +44,22 @@ impl ActingState {
             .get(session_identifier)
             .map(Vec::as_slice)
             .unwrap_or_default()
+    }
+
+    pub fn has_room_in_the_queue_of(&self, session_identifier: &SessionIdentifier) -> bool {
+        self.queued(session_identifier).len() < MOST_QUEUED_PROMPTS
+    }
+
+    pub fn failure_of(&self, session_identifier: &SessionIdentifier) -> Option<&ActingFailure> {
+        self.failure
+            .as_ref()
+            .filter(|failure| match &failure.request {
+                ActionRequest::Prompt {
+                    session_identifier: failed,
+                    ..
+                }
+                | ActionRequest::Close(failed) => failed == session_identifier,
+                ActionRequest::Start { .. } => false,
+            })
     }
 }

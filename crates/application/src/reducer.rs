@@ -751,6 +751,14 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
             }
         }
         Event::IntentReceived(Intent::StepBack) => step_back(&mut state),
+        Event::IntentReceived(Intent::OpenReply(session_identifier)) => {
+            open_reply(&mut state, session_identifier);
+        }
+        Event::IntentReceived(Intent::CloseReply) => {
+            if matches!(state.panel, Some(PanelForm::Reply(_))) {
+                close_to_the_waiting_request(&mut state);
+            }
+        }
         Event::IntentReceived(Intent::SearchCommands(query)) => {
             if let Some(PanelForm::Command(search)) = &mut state.panel {
                 search.query = query;
@@ -958,6 +966,9 @@ fn step_back(state: &mut NotchState) {
     }
     match state.panel.clone() {
         Some(PanelForm::Detail(session_identifier)) => show_sessions(state, session_identifier),
+        Some(PanelForm::Reply(session_identifier)) => {
+            state.panel = Some(PanelForm::Detail(session_identifier));
+        }
         Some(PanelForm::Request) => leave_the_request(state),
         Some(PanelForm::Inbox) => state.panel = None,
         Some(PanelForm::Plugin(_)) => {
@@ -1034,6 +1045,25 @@ fn open_session(state: &mut NotchState, session_identifier: SessionIdentifier) {
             state.panel = Some(PanelForm::Detail(session_identifier));
         }
     }
+    state.has_panel_opened_by_itself = false;
+}
+
+fn open_reply(state: &mut NotchState, session_identifier: SessionIdentifier) {
+    let is_offered = match Mode::from(&*state) {
+        Mode::Toast(toast) => toast.reply.as_ref() == Some(&session_identifier),
+        Mode::Panel(Panel::Detail(detail)) => {
+            detail.row.identifier == session_identifier && detail.can_reply
+        }
+        _ => false,
+    };
+    if !is_offered {
+        return;
+    }
+    let subject = ToastSubject::Session(session_identifier.clone());
+    state.toasts.retain(|toast| toast.subject != subject);
+    remember_put_aside(state, &session_identifier);
+    state.acting.failure = None;
+    state.panel = Some(PanelForm::Reply(session_identifier));
     state.has_panel_opened_by_itself = false;
 }
 
@@ -1293,7 +1323,7 @@ fn settle(mut state: NotchState) -> NotchState {
         _ if is_concealed && !state.has_panel_opened_from_the_command_bar => None,
         PanelForm::Request => state.shown_request.is_some().then_some(form),
         PanelForm::Inbox => inbox::stays_open(&state).then_some(form),
-        PanelForm::Detail(ref session_identifier)
+        PanelForm::Detail(ref session_identifier) | PanelForm::Reply(ref session_identifier)
             if state.session(session_identifier).is_some() =>
         {
             Some(form)
@@ -1303,7 +1333,9 @@ fn settle(mut state: NotchState) -> NotchState {
             .plugins
             .shows_the_panel_of(plugin_identifier)
             .then_some(form),
-        PanelForm::Peek | PanelForm::Detail(_) => has_an_ear.then_some(PanelForm::Peek),
+        PanelForm::Peek | PanelForm::Detail(_) | PanelForm::Reply(_) => {
+            has_an_ear.then_some(PanelForm::Peek)
+        }
     });
     let shows_the_open_plugin_panel = matches!(
         &state.panel,
@@ -1341,7 +1373,11 @@ fn settle(mut state: NotchState) -> NotchState {
         is_under_another_panel && pending.iter().any(|request| &request.identifier == waiting)
     });
     let is_peeking = state.panel == Some(PanelForm::Peek);
-    let keeps_open_projects = is_peeking || matches!(state.panel, Some(PanelForm::Detail(_)));
+    let keeps_open_projects = is_peeking
+        || matches!(
+            state.panel,
+            Some(PanelForm::Detail(_) | PanelForm::Reply(_))
+        );
     let open_projects = std::mem::take(&mut state.open_projects);
     state.open_projects = open_projects
         .into_iter()

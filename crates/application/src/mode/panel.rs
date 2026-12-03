@@ -1,4 +1,6 @@
-use super::{Inbox, Introduction, Menu, Peek, SessionDetail, ShownPluginPanel, ShownRequest};
+use super::{
+    Inbox, Introduction, Menu, Peek, SessionDetail, ShownPluginPanel, ShownReply, ShownRequest,
+};
 use crate::state::{NotchState, PanelForm};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -10,6 +12,7 @@ pub enum Panel {
     Menu(Menu),
     Introduction(Introduction),
     Plugin(Box<ShownPluginPanel>),
+    Reply(Box<ShownReply>),
 }
 
 impl Panel {
@@ -33,6 +36,8 @@ impl Panel {
                 ShownPluginPanel::project(state, plugin_identifier)
                     .map(|panel| Self::Plugin(Box::new(panel)))
             }
+            PanelForm::Reply(session_identifier) => ShownReply::project(state, session_identifier)
+                .map(|reply| Self::Reply(Box::new(reply))),
         }
     }
 }

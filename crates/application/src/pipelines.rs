@@ -448,6 +448,7 @@ fn toast(kind: ToastKind, stage: Option<&str>) -> Mode {
             is_run: true,
             worked: None,
         },
+        reply: None,
     })
 }
 
