@@ -60,7 +60,7 @@ struct SessionRowView: View {
   }
 
   private var isTall: Bool {
-    isRun || row.reason != nil
+    isRun || row.reason != nil || row.activity != nil
   }
 
   private var isRaised: Bool {
@@ -88,14 +88,22 @@ struct SessionRowView: View {
         Text(verbatim: Self.secondLine(of: row) ?? "")
           .accessibilityHidden(Self.secondLine(of: row) == nil)
       }
-    } else if let reason = Self.secondLine(of: row) {
-      Text(verbatim: reason)
+    } else if isTall {
+      let line = Self.secondLine(of: row)
+      Text(verbatim: line ?? " ")
+        .accessibilityHidden(line == nil)
+        .transaction(value: line) { transaction in
+          transaction.animation = nil
+        }
     }
   }
 
   static func secondLine(of row: SessionRow) -> String? {
     if !row.stages.isEmpty, row.badge == .failed, let stage = row.stage {
       return String(localized: "Stopped at \(stage.name)")
+    }
+    if case .known(let description) = row.activity {
+      return description
     }
     return row.reason
   }

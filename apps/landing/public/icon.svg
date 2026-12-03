@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 8 184 184">
+  <defs>
+    <radialGradient id="ground" cx="50%" cy="30%" r="85%">
+      <stop offset="0" stop-color="#FFC2E8"/>
+      <stop offset="0.55" stop-color="#F488CB"/>
+      <stop offset="1" stop-color="#E05CB0"/>
+    </radialGradient>
+    <radialGradient id="petal" cx="50%" cy="92%" r="95%">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.5" stop-color="#FFF3FA"/>
+      <stop offset="1" stop-color="#FBC4E4"/>
+    </radialGradient>
+    <path id="shape" d="M100 106C83 94 69 66 78 42C82 31 93 36 100 36C107 36 118 31 122 42C131 66 117 94 100 106Z"/>
+  </defs>
+  <rect x="8" y="8" width="184" height="184" rx="42" fill="url(#ground)"/>
+  <g fill="url(#petal)" transform="translate(100 100) scale(1.12) translate(-100 -100) rotate(36 100 100)">
+    <use href="#shape"/>
+    <use href="#shape" transform="rotate(72 100 100)"/>
+    <use href="#shape" transform="rotate(144 100 100)"/>
+    <use href="#shape" transform="rotate(216 100 100)"/>
+    <use href="#shape" transform="rotate(288 100 100)"/>
+  </g>
+  <circle cx="100" cy="100" r="13" fill="#F59BD2" opacity="0.7"/>
+</svg>

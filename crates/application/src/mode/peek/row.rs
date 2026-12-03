@@ -2,6 +2,7 @@ use blossom_domain::priority::Priority;
 use blossom_domain::session::{Progress, Session, SessionIdentifier, Stage};
 use blossom_domain::time::EpochMilliseconds;
 
+use super::ActivityLine;
 use crate::mode::CurrentStage;
 use crate::state::{NotchState, PeekSelection, PendingRequest};
 
@@ -12,6 +13,7 @@ pub struct SessionRow {
     pub branch: Option<String>,
     pub priority: Priority,
     pub reason: Option<String>,
+    pub activity: Option<ActivityLine>,
     pub since: EpochMilliseconds,
     pub progress: Option<Progress>,
     pub subagents: Option<u32>,
@@ -36,6 +38,7 @@ impl SessionRow {
             branch: session.branch.clone(),
             priority,
             reason: reason.filter(|_| matches!(priority, Priority::NeedsYou | Priority::Failed)),
+            activity: ActivityLine::of(session, priority),
             since: session.since,
             progress: session
                 .activity

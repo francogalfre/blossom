@@ -29,8 +29,8 @@ pub use live::LiveSession;
 pub use menu::Menu;
 pub use panel::Panel;
 pub use peek::{
-    Peek, PeekEntry, PeekGroup, PeekLimits, PeekListing, PeekProject, ProjectMember, ProjectRow,
-    SessionRow, ShownRenaming,
+    ActivityLine, Peek, PeekEntry, PeekGroup, PeekLimits, PeekListing, PeekProject, ProjectMember,
+    ProjectRow, SessionRow, ShownRenaming,
 };
 pub use plugin::ShownPluginPanel;
 pub use reply::ShownReply;
