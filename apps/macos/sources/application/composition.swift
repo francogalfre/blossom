@@ -94,6 +94,7 @@ final class Composition {
       }
     }
     answeringPanel = panel
+    model.folderChooser = FolderPanel()
     panel.onKeyboardLost = {
       model.keyboardLost()
     }

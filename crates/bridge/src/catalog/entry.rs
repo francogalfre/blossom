@@ -20,6 +20,7 @@ pub struct CatalogPlugin {
     pub folders: Vec<String>,
     pub settings: Vec<String>,
     pub hidden: Vec<String>,
+    pub asks_for_alerts: bool,
     pub has_indicator: bool,
     pub commands: Vec<String>,
     pub has_panel: bool,
@@ -52,6 +53,7 @@ impl CatalogPlugin {
                 .collect(),
             settings: entry.settings.iter().map(|key| key.0.clone()).collect(),
             hidden: entry.hidden.clone(),
+            asks_for_alerts: entry.asks_for_alerts == Some(true),
             has_indicator: entry.contributions.has_indicator,
             commands: entry
                 .contributions

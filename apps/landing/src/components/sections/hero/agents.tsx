@@ -16,7 +16,12 @@ export function NamedAgents() {
       <Fragment key={adapter.identifier}>
         {index === 0 ? null : " "}
         <span className="inline-flex items-center gap-[0.3em] align-bottom whitespace-nowrap">
-          <Logo name={adapter.logo} colors={adapter.colors} className="size-[1.1em] rounded" />
+          <Logo
+            name={adapter.name}
+            logo={adapter.logo}
+            colors={adapter.colors}
+            className="size-[1.1em] rounded"
+          />
           {adapter.name},
         </span>
       </Fragment>

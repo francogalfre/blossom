@@ -1,6 +1,6 @@
 {
   "name": "@blossom/adapter",
-  "version": "0.8.0",
+  "version": "0.12.0",
   "description": "SDK to write external adapters for Blossom.",
   "license": "MIT",
   "bin": {
@@ -21,6 +21,6 @@
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit false",
     "lint": "tsc --project tsconfig.json && tsc --project tests/tsconfig.json && tsc --project tools/tsconfig.json",
-    "test": "bun test ./tests/connection.ts ./tests/repository.ts ./tests/names.ts ./tests/tool.ts ./tests/acting.ts ./tests/limits.ts ./tests/content.ts ./tests/terminal.ts ./tests/places.ts ./tests/dialect.ts"
+    "test": "bun test ./tests/connection.ts ./tests/repository.ts ./tests/names.ts ./tests/tool.ts ./tests/acting.ts ./tests/serve.ts ./tests/limits.ts ./tests/content.ts ./tests/terminal.ts ./tests/places.ts ./tests/dialect.ts ./tests/listener.ts ./tests/extension.ts"
   }
 }

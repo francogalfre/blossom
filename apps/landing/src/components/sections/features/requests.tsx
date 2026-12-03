@@ -59,7 +59,7 @@ export function RequestsDemo() {
     >
       <Notch>
         <NotchHeader label={`Request ${position + 1} of ${requests.length}`} />
-        <div className="h-44 overflow-hidden px-4 pt-2 sm:px-5">
+        <div className="h-48 overflow-hidden px-4 pt-2 sm:px-5">
           <AnimatePresence mode="wait" initial={false}>
             {answer === null ? (
               <RequestPrompt key={`request-${position}`} request={request} onAnswer={choose} />

@@ -1,3 +1,4 @@
+import type { OpencodeSessions } from "../acting/sessions.ts";
 import type { SessionTracker } from "../session/tracker.ts";
 import { ServiceClient } from "./client.ts";
 import { readServiceEvent, typesOfTheEventsRead } from "./payload.ts";
@@ -7,6 +8,7 @@ export interface Watching {
   registrationPath: string;
   millisecondsBetweenAttempts: number;
   track: (client: ServiceClient) => SessionTracker;
+  sessions: OpencodeSessions;
   report: (problem: string) => void;
 }
 
@@ -27,12 +29,16 @@ export async function watchService(watching: Watching, stopped: AbortSignal): Pr
         const event = readServiceEvent(value);
         return event === undefined
           ? Promise.resolve()
-          : tracker.observe(event).catch((error: unknown) => {
-              report(`an event could not be handled. ${String(error)}`);
-            });
+          : tracker
+              .observe(event)
+              .catch((error: unknown) => {
+                report(`an event could not be handled. ${String(error)}`);
+              })
+              .finally(() => watching.sessions.observe(event));
       };
       try {
         const events = await client.subscribe(typesOfTheEventsRead, stopped);
+        watching.sessions.connect({ client, tracker });
         for (const sessionIdentifier of await client.activeSessions()) {
           await observe({
             type: "session.execution.started",
@@ -47,6 +53,7 @@ export async function watchService(watching: Watching, stopped: AbortSignal): Pr
           report(`the stream of the service ended. ${String(error)}`);
         }
       } finally {
+        watching.sessions.disconnect();
         tracker.forgetEverything();
       }
     }

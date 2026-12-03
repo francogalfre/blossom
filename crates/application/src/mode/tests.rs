@@ -63,7 +63,7 @@ fn the_session_working_longest_is_live_and_says_how_many_more_work() {
 }
 
 #[test]
-fn live_says_what_the_session_does_or_else_its_title() {
+fn live_speaks_what_the_session_does_or_else_its_title() {
     let first = SessionIdentifier("first".to_owned());
     let titled = apply([
         started("first", "aurora"),
@@ -75,7 +75,10 @@ fn live_says_what_the_session_does_or_else_its_title() {
     let Mode::Live(by_title) = Mode::from(&titled) else {
         panic!("the session is not live");
     };
-    assert_eq!(by_title.activity, Some("Refactor the reducer".to_owned()));
+    assert_eq!(
+        by_title.spoken_activity,
+        Some("Refactor the reducer".to_owned())
+    );
     assert_eq!(by_title.progress, None);
 
     let acting = after(
@@ -91,7 +94,10 @@ fn live_says_what_the_session_does_or_else_its_title() {
     let Mode::Live(by_activity) = Mode::from(&acting) else {
         panic!("the session is not live");
     };
-    assert_eq!(by_activity.activity, Some("Running the tests".to_owned()));
+    assert_eq!(
+        by_activity.spoken_activity,
+        Some("Running the tests".to_owned())
+    );
     assert_eq!(by_activity.progress, Progress::new(118, 240));
 
     let peeking = after(acting.clone(), [intent(Intent::RestPointer)]);
@@ -114,7 +120,7 @@ fn live_says_what_the_session_does_or_else_its_title() {
         panic!("the session is not live");
     };
     assert_eq!(
-        by_title_again.activity,
+        by_title_again.spoken_activity,
         Some("Refactor the reducer".to_owned())
     );
     assert_eq!(by_title_again.progress, None);
@@ -2028,7 +2034,17 @@ fn the_introduction_lists_the_included_agents_and_teaches_the_shortcut_the_user_
             "ZCode",
             "Devin CLI",
             "CodeBuddy Code",
-            "Droid"
+            "Droid",
+            "Codewhale",
+            "Hermes Agent",
+            "Trae",
+            "QoderWork",
+            "QwenWork",
+            "Pi",
+            "Oh My Pi",
+            "Gajae-Code",
+            "Amp",
+            "MiMoCode"
         ]
     );
     assert!(shown.agents.iter().all(|agent| !agent.is_marked));
@@ -2315,7 +2331,7 @@ fn live(agent_identifier: &str) -> Mode {
 fn live_beside(agent_identifier: &str, others_working: usize) -> Mode {
     Mode::Live(LiveSession {
         agent: agent(agent_identifier),
-        activity: None,
+        spoken_activity: None,
         progress: None,
         since: EpochMilliseconds(0),
         stage: None,
@@ -2401,6 +2417,7 @@ fn detail_of(session_identifier: SessionIdentifier) -> Mode {
         can_be_dismissed: false,
         web_address: None,
         can_jump_to_terminal: false,
+        agent_application: None,
         context: Vec::new(),
         steps: Vec::new(),
         output: Vec::new(),

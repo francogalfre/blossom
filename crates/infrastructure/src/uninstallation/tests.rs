@@ -220,6 +220,101 @@ fn the_hooks_file_of_vibe_with_the_entries_of_blossom_alone_is_left_empty() {
 }
 
 #[test]
+fn the_configuration_of_codewhale_loses_the_entries_of_blossom_and_keeps_the_switch() {
+    let home = TemporaryFolder::new("uninstallation-codewhale");
+    let folder = data(&home.0, "Blossom");
+    let hooks = home.0.join(".codewhale/config.toml");
+    let theirs = "model = \"deepseek-v4-pro\"\n";
+    write(
+        &hooks,
+        &format!(
+            "{theirs}\n{}",
+            include_str!("../../../../adapters/codewhale/hooks.toml")
+        ),
+    );
+    write(&folder.join("configuration.json"), "{}");
+
+    let plan = Uninstallation::plan(&home.0, &folder, false).unwrap();
+
+    assert_eq!(plan.hooks.len(), 1);
+    assert_eq!(plan.hooks[0].adapter, IncludedAdapter::Codewhale);
+    assert_eq!(plan.hooks[0].path, hooks);
+    assert!(plan.carry_out().is_empty());
+    assert_eq!(
+        fs::read_to_string(&hooks).unwrap(),
+        format!("{theirs}\n[hooks]\nenabled = true\n")
+    );
+}
+
+#[test]
+fn the_configuration_of_hermes_loses_the_entries_of_blossom_and_keeps_those_of_the_user() {
+    let home = TemporaryFolder::new("uninstallation-hermes");
+    let folder = data(&home.0, "Blossom");
+    let hooks = home.0.join(".hermes/config.yaml");
+    let theirs = "model:\n  default: x\nhooks_auto_accept: false\n";
+    write(
+        &hooks,
+        &format!(
+            "{theirs}{}",
+            include_str!("../../../../adapters/hermes/hooks.yaml")
+        ),
+    );
+    write(&folder.join("configuration.json"), "{}");
+
+    let plan = Uninstallation::plan(&home.0, &folder, false).unwrap();
+
+    assert_eq!(plan.hooks.len(), 1);
+    assert_eq!(plan.hooks[0].adapter, IncludedAdapter::Hermes);
+    assert_eq!(plan.hooks[0].path, hooks);
+    assert!(plan.carry_out().is_empty());
+    assert_eq!(fs::read_to_string(&hooks).unwrap(), theirs);
+}
+
+#[test]
+fn the_modules_of_blossom_are_deleted_and_those_of_the_user_stay() {
+    let home = TemporaryFolder::new("uninstallation-modules");
+    let folder = data(&home.0, "Blossom");
+    write(&folder.join("configuration.json"), "{}");
+    let mut modules = Vec::new();
+    for (adapter, extensions) in [
+        (IncludedAdapter::Pi, ".pi/agent/extensions"),
+        (IncludedAdapter::Omp, ".omp/agent/extensions"),
+        (IncludedAdapter::Gjc, ".gjc/agent/extensions"),
+        (IncludedAdapter::Amp, ".config/amp/plugins"),
+        (IncludedAdapter::Mimo, ".config/mimocode/plugins"),
+    ] {
+        let module = home.0.join(extensions).join("blossom.ts");
+        write(
+            &module,
+            &format!(
+                "const socketPath = `${{process.env.HOME}}/Library/Application Support/Blossom/{}/socket`;\n",
+                adapter.name()
+            ),
+        );
+        write(
+            &home.0.join(extensions).join("theirs.ts"),
+            "export default () => {};\n",
+        );
+        modules.push((adapter, module));
+    }
+
+    let plan = Uninstallation::plan(&home.0, &folder, false).unwrap();
+
+    assert_eq!(
+        plan.hooks
+            .iter()
+            .map(|removal| (removal.adapter, removal.path.clone()))
+            .collect::<Vec<_>>(),
+        modules
+    );
+    assert!(plan.carry_out().is_empty());
+    for (_, module) in &modules {
+        assert!(!module.exists());
+        assert!(module.with_file_name("theirs.ts").exists());
+    }
+}
+
+#[test]
 fn the_settings_of_the_agents_that_copied_claude_code_lose_the_hooks_of_blossom_alone() {
     for (adapter, target) in [
         (IncludedAdapter::Qoder, ".qoder/settings.json"),
@@ -227,6 +322,9 @@ fn the_settings_of_the_agents_that_copied_claude_code_lose_the_hooks_of_blossom_
         (IncludedAdapter::Devin, ".config/devin/config.json"),
         (IncludedAdapter::CodeBuddy, ".codebuddy/settings.json"),
         (IncludedAdapter::Droid, ".factory/settings.local.json"),
+        (IncludedAdapter::Trae, ".trae/hooks.json"),
+        (IncludedAdapter::QoderWork, ".qoderwork/settings.json"),
+        (IncludedAdapter::QwenWork, ".qwenwork/settings.json"),
     ] {
         let home = TemporaryFolder::new(&format!("uninstallation-{}", adapter.name()));
         let folder = data(&home.0, "Blossom");

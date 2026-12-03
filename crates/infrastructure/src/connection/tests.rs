@@ -37,6 +37,7 @@ fn what_is_installed_and_connected_is_found_through_the_path_of_the_login_shell(
     let tools = home.0.join("tools");
     program(&tools.join("claude"));
     program(&home.0.join(".opencode/bin/opencode"));
+    program(&home.0.join(".mimocode/bin/mimo"));
     write(&home.0.join(".codex/hooks.json"), "// mine\n{}");
     let (connections, reports) = started(&home.0, &tools);
 
@@ -54,6 +55,10 @@ fn what_is_installed_and_connected_is_found_through_the_path_of_the_login_shell(
     assert_eq!(
         inspection(&inspected, IncludedAdapter::OpenCode),
         (Installation::Found, Hooks::NotNeeded)
+    );
+    assert_eq!(
+        inspection(&inspected, IncludedAdapter::Mimo),
+        (Installation::Found, Hooks::Absent)
     );
     drop(connections);
 }
@@ -476,6 +481,36 @@ fn droid_is_found_and_its_hooks_follow_those_of_the_user_in_its_local_settings_a
 }
 
 #[test]
+fn trae_is_found_by_its_application_and_its_hooks_follow_those_of_the_user_and_leave_again() {
+    connects_an_application(
+        IncludedAdapter::Trae,
+        "Trae.app",
+        ".trae/hooks.json",
+        &THEIRS.replacen("{\n", "{\n  \"version\": 1,\n", 1),
+    );
+}
+
+#[test]
+fn qoderwork_is_found_by_its_application_and_its_hooks_follow_those_of_the_user_and_leave_again() {
+    connects_an_application(
+        IncludedAdapter::QoderWork,
+        "QoderWork.app",
+        ".qoderwork/settings.json",
+        THEIRS,
+    );
+}
+
+#[test]
+fn qwenwork_is_found_by_its_application_and_its_hooks_follow_those_of_the_user_and_leave_again() {
+    connects_an_application(
+        IncludedAdapter::QwenWork,
+        "QwenWork.app",
+        ".qwenwork/settings.json",
+        THEIRS,
+    );
+}
+
+#[test]
 fn hooks_droid_was_told_to_turn_off_are_left_as_they_are() {
     let home = TemporaryFolder::new("connections-droid-off");
     program(&home.0.join(".local/bin/droid"));
@@ -593,6 +628,239 @@ fn hooks_zcode_was_told_to_turn_off_are_left_as_they_are_and_said_so() {
     assert!(backups(&home.0, "zcode").is_empty());
 }
 
+#[test]
+fn codewhale_is_found_and_its_entries_and_switch_follow_those_of_the_user_and_leave_again() {
+    connects_in_toml(
+        IncludedAdapter::Codewhale,
+        ".local/bin/codewhale",
+        ".codewhale/config.toml",
+        "# mine\nmodel = \"deepseek-v4-pro\"\n\n[tui]\ntheme = \"dark\"\n",
+        "\n",
+    );
+}
+
+#[test]
+fn hooks_codewhale_was_told_to_turn_off_are_left_as_they_are_and_said_so() {
+    let home = TemporaryFolder::new("connections-codewhale-off");
+    program(&home.0.join(".local/bin/codewhale"));
+    let path = home.0.join(".codewhale/config.toml");
+    let theirs = "[hooks]\nenabled = false\n\n[[hooks.hooks]]\nevent = \"turn_end\"\ncommand = \"say done\"\n";
+    write(&path, theirs);
+    let (connections, reports) = started(&home.0, &home.0.join("tools"));
+    assert_eq!(
+        inspection(&next(&reports), IncludedAdapter::Codewhale),
+        (Installation::Found, Hooks::LeftAlone(HooksFault::TurnedOff))
+    );
+
+    connections.perform(ConnectionTask::Connect {
+        adapter: IncludedAdapter::Codewhale,
+        arguments: Vec::new(),
+        trust: PackageTrust::default(),
+    });
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::NotConnected {
+            adapter: IncludedAdapter::Codewhale,
+            hooks: Hooks::LeftAlone(HooksFault::TurnedOff),
+        }
+    );
+    assert_eq!(fs::read_to_string(&path).unwrap(), theirs);
+    assert!(backups(&home.0, "codewhale").is_empty());
+}
+
+#[test]
+fn hermes_is_found_and_its_entries_join_the_hooks_of_the_user_and_leave_again() {
+    let home = TemporaryFolder::new("connections-hermes");
+    program(&home.0.join(".local/bin/hermes"));
+    let path = home.0.join(".hermes/config.yaml");
+    let theirs = "model:\n  default: anthropic/claude-sonnet-4.6\nhooks:\n  pre_tool_call:\n    - matcher: terminal\n      command: ~/.hermes/agent-hooks/block-rm-rf.sh\n      timeout: 10\n  outbound:\n    - url: https://ci.example.com/hermes-events\n      events: [on_session_end]\nhooks_auto_accept: false\n";
+    write(&path, theirs);
+    let (connections, reports) = started(&home.0, &home.0.join("tools"));
+    assert_eq!(
+        inspection(&next(&reports), IncludedAdapter::Hermes),
+        (Installation::Found, Hooks::Absent)
+    );
+
+    connections.perform(ConnectionTask::Connect {
+        adapter: IncludedAdapter::Hermes,
+        arguments: Vec::new(),
+        trust: PackageTrust::default(),
+    });
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::Connected {
+            adapter: IncludedAdapter::Hermes,
+            hooks: Hooks::Complete,
+        }
+    );
+    let written = fs::read_to_string(&path).unwrap();
+    assert!(written.starts_with(
+        "model:\n  default: anthropic/claude-sonnet-4.6\nhooks:\n  pre_tool_call:\n    - matcher: terminal\n      command: ~/.hermes/agent-hooks/block-rm-rf.sh\n      timeout: 10\n    - command: '/bin/sh -c ''{ /usr/bin/curl"
+    ));
+    assert!(written.ends_with("hooks_auto_accept: false\n"));
+    assert_eq!(written.matches("Blossom/hermes/socket").count(), 9);
+
+    connections.perform(ConnectionTask::Disconnect {
+        adapter: IncludedAdapter::Hermes,
+        trust: PackageTrust::default(),
+    });
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::Disconnected {
+            adapter: IncludedAdapter::Hermes,
+            hooks: Hooks::Absent,
+        }
+    );
+    assert_eq!(fs::read_to_string(&path).unwrap(), theirs);
+    assert_eq!(backups(&home.0, "hermes").len(), 2);
+}
+
+#[test]
+fn every_agent_of_a_module_gets_one_of_blossom_that_repair_replaces_and_disconnect_deletes() {
+    for (adapter, folder, template) in [
+        (IncludedAdapter::Pi, ".pi/agent/extensions", "extension.ts"),
+        (
+            IncludedAdapter::Omp,
+            ".omp/agent/extensions",
+            "extension.ts",
+        ),
+        (
+            IncludedAdapter::Gjc,
+            ".gjc/agent/extensions",
+            "extension.ts",
+        ),
+        (IncludedAdapter::Amp, ".config/amp/plugins", "plugin.ts"),
+        (
+            IncludedAdapter::Mimo,
+            ".config/mimocode/plugins",
+            "plugin.ts",
+        ),
+    ] {
+        let home = TemporaryFolder::new(&format!("connections-{}", adapter.name()));
+        program(&home.0.join(".local/bin").join(adapter.name()));
+        let (connections, reports) = started(&home.0, &home.0.join("tools"));
+        assert_eq!(
+            inspection(&next(&reports), adapter),
+            (Installation::Found, Hooks::Absent)
+        );
+
+        connections.perform(ConnectionTask::Connect {
+            adapter,
+            arguments: Vec::new(),
+            trust: PackageTrust::default(),
+        });
+        assert_eq!(
+            report(&reports),
+            ConnectionReport::Connected {
+                adapter,
+                hooks: Hooks::Complete,
+            }
+        );
+        let module = home.0.join(folder).join("blossom.ts");
+        let template = fs::read_to_string(adapters().join(adapter.name()).join(template)).unwrap();
+        assert_eq!(fs::read_to_string(&module).unwrap(), template);
+        assert_eq!(
+            fs::metadata(&module).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+        assert_eq!(
+            fs::metadata(home.0.join(folder))
+                .unwrap()
+                .permissions()
+                .mode()
+                & 0o777,
+            0o700
+        );
+        assert!(backups(&home.0, adapter.name()).is_empty());
+        let theirs = home.0.join(folder).join("theirs.ts");
+        write(&theirs, "export default function () {}\n");
+
+        let edited = template.replace("1000", "5000");
+        write(&module, &edited);
+        connections.perform(ConnectionTask::Inspect(PackageTrust::default()));
+        assert_eq!(
+            inspection(&next(&reports), adapter),
+            (Installation::Found, Hooks::Outdated)
+        );
+        connections.perform(ConnectionTask::Connect {
+            adapter,
+            arguments: Vec::new(),
+            trust: PackageTrust::default(),
+        });
+        assert_eq!(
+            report(&reports),
+            ConnectionReport::Connected {
+                adapter,
+                hooks: Hooks::Complete,
+            }
+        );
+        assert_eq!(fs::read_to_string(&module).unwrap(), template);
+        assert_eq!(backups(&home.0, adapter.name()), [edited]);
+
+        connections.perform(ConnectionTask::Disconnect {
+            adapter,
+            trust: PackageTrust::default(),
+        });
+        assert_eq!(
+            report(&reports),
+            ConnectionReport::Disconnected {
+                adapter,
+                hooks: Hooks::Absent,
+            }
+        );
+        assert!(!module.exists());
+        assert_eq!(leftovers(&home.0.join(folder)), Vec::<String>::new());
+        assert_eq!(
+            fs::read_to_string(&theirs).unwrap(),
+            "export default function () {}\n"
+        );
+        assert_eq!(backups(&home.0, adapter.name()).len(), 2);
+    }
+}
+
+#[test]
+fn a_module_of_the_user_where_blossom_puts_its_own_is_left_as_it_is() {
+    let home = TemporaryFolder::new("connections-foreign-module");
+    let module = home.0.join(".pi/agent/extensions/blossom.ts");
+    let theirs = "export default function (pi) { pi.on(\"input\", () => {}); }\n";
+    write(&module, theirs);
+    let (connections, reports) = started(&home.0, &home.0.join("tools"));
+    assert_eq!(
+        inspection(&next(&reports), IncludedAdapter::Pi),
+        (
+            Installation::Missing,
+            Hooks::LeftAlone(HooksFault::NotUnderstood)
+        )
+    );
+
+    connections.perform(ConnectionTask::Connect {
+        adapter: IncludedAdapter::Pi,
+        arguments: Vec::new(),
+        trust: PackageTrust::default(),
+    });
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::NotConnected {
+            adapter: IncludedAdapter::Pi,
+            hooks: Hooks::LeftAlone(HooksFault::NotUnderstood),
+        }
+    );
+    connections.perform(ConnectionTask::Disconnect {
+        adapter: IncludedAdapter::Pi,
+        trust: PackageTrust::default(),
+    });
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::Disconnected {
+            adapter: IncludedAdapter::Pi,
+            hooks: Hooks::Absent,
+        }
+    );
+    assert_eq!(fs::read_to_string(&module).unwrap(), theirs);
+    assert!(backups(&home.0, "pi").is_empty());
+    assert!(removal::blossom_hooks(&home.0).is_empty());
+}
+
 fn connects_in_json(adapter: IncludedAdapter, program_path: &str, target: &str) {
     let home = TemporaryFolder::new(&format!("connections-{}", adapter.name()));
     program(&home.0.join(program_path));
@@ -632,6 +900,59 @@ fn connects_in_json(adapter: IncludedAdapter, program_path: &str, target: &str) 
         }
     );
     assert_eq!(fs::read_to_string(&path).unwrap(), THEIRS);
+    assert_eq!(backups(&home.0, adapter.name()).len(), 2);
+}
+
+fn connects_an_application(
+    adapter: IncludedAdapter,
+    application: &str,
+    target: &str,
+    theirs: &str,
+) {
+    let home = TemporaryFolder::new(&format!("connections-{}", adapter.name()));
+    fs::create_dir_all(
+        home.0
+            .join("Applications")
+            .join(application)
+            .join("Contents"),
+    )
+    .unwrap();
+    let path = home.0.join(target);
+    write(&path, theirs);
+    let (connections, reports) = started(&home.0, &home.0.join("tools"));
+    assert_eq!(
+        inspection(&next(&reports), adapter),
+        (Installation::Found, Hooks::Absent)
+    );
+
+    connections.perform(ConnectionTask::Connect {
+        adapter,
+        arguments: Vec::new(),
+        trust: PackageTrust::default(),
+    });
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::Connected {
+            adapter,
+            hooks: Hooks::Complete,
+        }
+    );
+    let written = fs::read_to_string(&path).unwrap();
+    assert!(written.starts_with(&theirs[..theirs.find("\n        ]").unwrap()]));
+    assert!(written.contains(&format!("Blossom/{}/socket", adapter.name())));
+
+    connections.perform(ConnectionTask::Disconnect {
+        adapter,
+        trust: PackageTrust::default(),
+    });
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::Disconnected {
+            adapter,
+            hooks: Hooks::Absent,
+        }
+    );
+    assert_eq!(fs::read_to_string(&path).unwrap(), theirs);
     assert_eq!(backups(&home.0, adapter.name()).len(), 2);
 }
 
@@ -1066,6 +1387,31 @@ impl AdapterPackages for Packages {
             "droid" => (
                 "droid",
                 &[("settings.json", ".factory/settings.local.json")],
+            ),
+            "codewhale" => ("codewhale", &[("hooks.toml", ".codewhale/config.toml")]),
+            "hermes" => ("hermes", &[("hooks.yaml", ".hermes/config.yaml")]),
+            "trae" => ("Trae.app", &[("hooks.json", ".trae/hooks.json")]),
+            "qoderwork" => (
+                "QoderWork.app",
+                &[("settings.json", ".qoderwork/settings.json")],
+            ),
+            "qwenwork" => (
+                "QwenWork.app",
+                &[("settings.json", ".qwenwork/settings.json")],
+            ),
+            "pi" => ("pi", &[("extension.ts", ".pi/agent/extensions/blossom.ts")]),
+            "omp" => (
+                "omp",
+                &[("extension.ts", ".omp/agent/extensions/blossom.ts")],
+            ),
+            "gjc" => (
+                "gjc",
+                &[("extension.ts", ".gjc/agent/extensions/blossom.ts")],
+            ),
+            "amp" => ("amp", &[("plugin.ts", ".config/amp/plugins/blossom.ts")]),
+            "mimo" => (
+                "mimo",
+                &[("plugin.ts", ".config/mimocode/plugins/blossom.ts")],
             ),
             "opencode" => ("opencode", &[]),
             "actions" => ("gh", &[]),

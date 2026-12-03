@@ -144,6 +144,7 @@ impl LoadedPlugin {
                 contract_version: self.description.contract_version,
                 is_alerting: *lock(&self.is_alerting),
                 kept: self.kept(),
+                links: self.description.opens(access),
             },
         });
         loop {

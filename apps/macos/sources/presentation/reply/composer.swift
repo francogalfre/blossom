@@ -5,6 +5,7 @@ struct ReplyComposerView: View {
   let reply: ShownReply
   let accent: Accent
   let text: String
+  let version: Int
   let change: (String) -> Void
   let submit: () -> Void
   let interrupt: () -> Void
@@ -21,12 +22,13 @@ struct ReplyComposerView: View {
         .accessibilityHidden(true)
       LinesFieldView(
         text: text,
+        version: version,
         label: label,
         change: change,
-        submit: submit,
-        interrupt: interrupt,
-        stop: stop,
-        close: close
+        pressReturn: submit,
+        pressCommandReturn: interrupt,
+        pressCommandPeriod: stop,
+        pressEscape: close
       )
       .overlay(alignment: .topLeading) {
         if text.isEmpty {

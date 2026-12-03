@@ -1,5 +1,6 @@
 mod command;
 mod detail;
+mod fresh;
 mod inbox;
 mod introduction;
 mod limit;

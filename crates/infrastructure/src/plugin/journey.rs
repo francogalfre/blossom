@@ -657,6 +657,7 @@ fn entry(identifier: &str, module: &[u8], left_out: &[&str]) -> CatalogEntry {
             .map(|setting| setting.key.0.clone())
             .collect(),
         hidden: Vec::new(),
+        alerts: None,
         indicator: description.contributions.has_indicator,
         commands: description
             .contributions

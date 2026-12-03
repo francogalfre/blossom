@@ -17,6 +17,7 @@ pub use row::SessionRow;
 pub use shared::PeekProject;
 
 use super::{ProjectSummary, ShownLimit};
+use crate::fresh::changes::is_offered;
 use crate::preferences::PeekGrouping;
 use crate::project::Listing;
 use crate::state::{NotchState, PeekSelection, PendingRequest};
@@ -27,6 +28,7 @@ pub struct Peek {
     pub session_count: usize,
     pub renaming: Option<ShownRenaming>,
     pub has_opened_by_itself: bool,
+    pub offers_a_new_session: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -58,6 +60,7 @@ impl Peek {
                 .count(),
             renaming: ShownRenaming::project(state),
             has_opened_by_itself: state.has_panel_opened_by_itself,
+            offers_a_new_session: is_offered(state),
         }
     }
 

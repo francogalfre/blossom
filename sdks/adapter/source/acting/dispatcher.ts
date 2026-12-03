@@ -9,11 +9,17 @@ import { isRecord } from "../value/record.ts";
 export class Dispatcher {
   readonly #transport: Pick<StdioTransport, "send">;
   readonly #handlers: Handlers;
+  readonly #report: (problem: string) => void;
   readonly #prompts = new Map<string, AbortController>();
 
-  constructor(transport: Pick<StdioTransport, "send">, handlers: Handlers) {
+  constructor(
+    transport: Pick<StdioTransport, "send">,
+    handlers: Handlers,
+    report: (problem: string) => void,
+  ) {
     this.#transport = transport;
     this.#handlers = handlers;
+    this.#report = report;
   }
 
   receive(message: Message): Promise<void> {
@@ -27,8 +33,7 @@ export class Dispatcher {
       case "limits/read":
         return this.#answer(message.id, () => this.#readLimits(message.params));
       case "session/cancel":
-        this.#prompts.get((message.params as SessionTarget).sessionId)?.abort();
-        return Promise.resolve();
+        return this.#cancel(message.params as SessionTarget);
       default:
         return Promise.resolve();
     }
@@ -60,6 +65,21 @@ export class Dispatcher {
       if (this.#prompts.get(sessionId) === cancellation) {
         this.#prompts.delete(sessionId);
       }
+    }
+  }
+
+  async #cancel(target: SessionTarget): Promise<void> {
+    const { sessionId } = target;
+    const prompt = this.#prompts.get(sessionId);
+    prompt?.abort();
+    const cancelTurn = this.#handlers.cancelTurn?.bind(this.#handlers);
+    if (cancelTurn === undefined) {
+      return;
+    }
+    try {
+      await cancelTurn({ sessionId, isPromptAborted: prompt !== undefined });
+    } catch (thrown) {
+      this.#report(`the turn of ${sessionId} could not be cancelled. ${String(thrown)}`);
     }
   }
 

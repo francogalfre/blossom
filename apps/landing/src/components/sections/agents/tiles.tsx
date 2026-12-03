@@ -9,10 +9,19 @@ type AgentTilesProps = {
   onSelect: (identifier: string) => void;
 };
 
+const pageSize = 7;
+
+function pageAround(identifier: string) {
+  const index = adapters.findIndex((adapter) => adapter.identifier === identifier);
+  const start = Math.min(index - (index % pageSize), adapters.length - pageSize);
+
+  return adapters.slice(start, start + pageSize);
+}
+
 export function AgentTiles({ activeIdentifier, dot, onSelect }: AgentTilesProps) {
   return (
     <ul className="flex justify-between px-3 pt-4 pb-3 sm:px-4">
-      {adapters.map((candidate, index) => {
+      {pageAround(activeIdentifier).map((candidate, index) => {
         const isActive = candidate.identifier === activeIdentifier;
 
         return (
@@ -32,7 +41,8 @@ export function AgentTiles({ activeIdentifier, dot, onSelect }: AgentTilesProps)
               className={`relative block rounded-lg p-0.5 after:absolute after:-inset-x-0.5 after:-inset-y-1.5 hover:-translate-y-0.5 hover:opacity-100 focus-visible:outline-notch-ink ${isActive ? "opacity-100" : "opacity-50"}`}
             >
               <Logo
-                name={candidate.logo}
+                name={candidate.name}
+                logo={candidate.logo}
                 colors={candidate.colors}
                 className="size-6 rounded-md sm:size-7"
               />

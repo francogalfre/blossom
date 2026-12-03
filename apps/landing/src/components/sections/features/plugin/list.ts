@@ -7,11 +7,6 @@ export type Plugin = {
 
 export const plugins: readonly Plugin[] = [
   { name: "Releases", initial: "R", hosts: ["api.github.com"], grant: "Network, to these hosts" },
-  {
-    name: "Status",
-    initial: "S",
-    hosts: ["status.claude.com", "status.openai.com", "www.githubstatus.com"],
-    grant: "Network, to these hosts",
-  },
-  { name: "Tally", initial: "T", hosts: [], grant: "Asks for nothing" },
+  { name: "Focus", initial: "F", hosts: [], grant: "Alerts · 18:42 left" },
+  { name: "Breaks", initial: "B", hosts: [], grant: "Alerts · next break in 42:10" },
 ];

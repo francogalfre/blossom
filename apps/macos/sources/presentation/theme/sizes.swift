@@ -79,4 +79,6 @@ public enum ThemeSizes {
   static let steerField: CGFloat = 52
   static let replyStepsLimit: CGFloat = 84
   static let replyQueueLimit: CGFloat = 76
+  static let newSessionFoldersLimit: CGFloat = 138
+  static let newSessionFoldersLeast: CGFloat = 44
 }

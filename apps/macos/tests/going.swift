@@ -48,22 +48,67 @@ struct GoingToTheTerminalTests {
     defer { window.orderOut(nil) }
 
     model.show(snapshot(in: .idle))
-    try await Task.sleep(for: .milliseconds(300))
+    try await Eventually.wait { (regions.last ?? nil) != nil }
     model.show(snapshot(in: .panel(panel: .detail(detail: detail(canJump: canJump)))))
-    try await Task.sleep(for: .milliseconds(900))
+    try await Eventually.wait { (regions.last ?? nil)?.width == ThemeSizes.panelWidth }
 
-    let reported: CGRect? = regions.last ?? nil
-    let region = try #require(reported)
-    let control = CGPoint(
-      x: region.maxX - ThemeSpacing.panelEdge - 6,
-      y: canvas.height - region.maxY + ThemeSpacing.panelEdge + 4)
-    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-      window.sendEvent(try #require(click(type, at: control, in: window)))
-    }
-    try await Task.sleep(for: .milliseconds(100))
+    try await Eventually.click(
+      in: window, within: { regions.last ?? nil },
+      along: { region in
+        [
+          CGPoint(
+            x: region.maxX - ThemeSpacing.panelEdge - 6,
+            y: region.maxY - ThemeSpacing.panelEdge - 4)
+        ]
+      },
+      until: { !sent.isEmpty }
+    )
 
     #expect(sent.contains(.jumpToTerminal(sessionIdentifier: "aurora-session")) == canJump)
     #expect(sent.count == 1)
+  }
+
+  @Test func theDetailShowsTheAgentApplicationOnlyWhenTheCoreNamesOne() async throws {
+    var regions: [CGRect?] = []
+    let model = NotchModel(
+      isArmed: { _ in true },
+      canAnswer: { _ in true },
+      canBeChosen: { _ in true },
+      send: { _ in },
+      report: { _ in },
+      play: { _ in },
+      showSettings: {},
+      bringOwnAgent: {},
+      useAnotherShortcut: {},
+      terminate: {}
+    )
+    model.notchSize = CGSize(width: 185, height: 32)
+    let window = NSWindow(
+      contentRect: canvas, styleMask: [.borderless], backing: .buffered, defer: false)
+    window.contentView = NSHostingView(
+      rootView: ShellView(model: model) { region in
+        regions.append(region?.frame)
+      } onToastRegionChange: { _ in
+      }
+    )
+    window.orderBack(nil)
+    defer { window.orderOut(nil) }
+
+    model.show(snapshot(in: .idle))
+    try await Eventually.wait { (regions.last ?? nil) != nil }
+    model.show(snapshot(in: .panel(panel: .detail(detail: detail(canJump: true)))))
+    try await Eventually.wait { (regions.last ?? nil)?.width == ThemeSizes.panelWidth }
+    let withoutApplication = try #require(regions.last ?? nil)
+
+    var inOrca = detail(canJump: true)
+    inOrca.agentApplication = .orca
+    model.show(snapshot(in: .panel(panel: .detail(detail: inOrca))))
+    try await Eventually.wait {
+      ((regions.last ?? nil)?.height ?? 0) > withoutApplication.height
+    }
+
+    model.show(snapshot(in: .panel(panel: .detail(detail: detail(canJump: true)))))
+    try await Eventually.wait { (regions.last ?? nil)?.height == withoutApplication.height }
   }
 
   private func detail(canJump: Bool) -> SessionDetail {
@@ -89,22 +134,6 @@ struct GoingToTheTerminalTests {
       steps: [],
       output: [],
       limits: []
-    )
-  }
-
-  private func click(_ type: NSEvent.EventType, at location: CGPoint, in window: NSWindow)
-    -> NSEvent?
-  {
-    NSEvent.mouseEvent(
-      with: type,
-      location: location,
-      modifierFlags: [],
-      timestamp: ProcessInfo.processInfo.systemUptime,
-      windowNumber: window.windowNumber,
-      context: nil,
-      eventNumber: 0,
-      clickCount: 1,
-      pressure: 1
     )
   }
 

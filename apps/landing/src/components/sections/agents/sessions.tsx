@@ -16,7 +16,12 @@ export function Sessions({ adapter, sessions }: SessionsProps) {
           key={session.title}
           className="flex items-center gap-2.5 rounded-xl bg-notch-raised px-3 py-3"
         >
-          <Logo name={adapter.logo} colors={adapter.colors} className="size-6 rounded-md" />
+          <Logo
+            name={adapter.name}
+            logo={adapter.logo}
+            colors={adapter.colors}
+            className="size-6 rounded-md"
+          />
           <span className="min-w-0 flex-1 truncate">{session.title}</span>
           <span
             className={`rounded-md border px-1.5 text-eyebrow-small transition-colors duration-300 ${statuses[session.status].badge}`}

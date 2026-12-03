@@ -5,7 +5,7 @@ use blossom_application::connection::{HooksFault, IncludedAdapter};
 
 use super::backup::Backups;
 use super::file;
-use super::hooks::{Layout, Template, removed};
+use super::hooks::{Format, Layout, Template, removed};
 use super::location::Location;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -66,12 +66,12 @@ pub(super) fn take_out(
 ) -> Result<(), HooksFault> {
     let contents = file::read(path, layout.format)?;
     if let Some(text) = removed(contents.text(), layout, template)? {
-        file::write(
-            path,
-            &contents,
-            &text,
-            &Backups::of(home, name, layout.format.extension()),
-        )?;
+        let backups = Backups::of(home, name, layout.format.extension());
+        if layout.format == Format::Module {
+            file::delete(path, &contents, &backups)?;
+        } else {
+            file::write(path, &contents, &text, &backups)?;
+        }
     }
     Ok(())
 }

@@ -45,8 +45,23 @@ Read the rest when the task touches it.
 | [roadmap/devin.md](roadmap/devin.md) | How does Devin CLI connect through hooks with a payload and an answer of their own, how are its permission prompts answered from the notch, and what of it rests on its documentation alone? Answered: built from its hooks, not yet run against a real Devin CLI |
 | [roadmap/codebuddy.md](roadmap/codebuddy.md) | How does CodeBuddy Code connect through hooks in the format of Claude Code, and why are its permissions answered in it, and what of it rests on its documentation alone? Answered: built from its hooks, observing, not yet run against a real CodeBuddy Code |
 | [roadmap/droid.md](roadmap/droid.md) | How does Droid connect through hooks in the format of Claude Code, which of its files takes them, and why are its permissions answered in it, and what of it rests on its documentation alone? Answered: built from its hooks, observing, not yet run against a real Droid |
+| [roadmap/codewhale.md](roadmap/codewhale.md) | How does Codewhale connect through its hooks in TOML, how does the context its variables carry reach Blossom without the shell reading it, and what of it rests on its documentation and its source alone? Answered: built from its hooks, observing, not yet run against a real Codewhale |
+| [roadmap/hermes.md](roadmap/hermes.md) | How does Hermes Agent connect through its shell hooks in YAML, run without a shell and allowed by the user one by one, and what of it rests on its documentation and its source alone? Answered: built from its hooks, observing, not yet run against a real Hermes Agent |
+| [roadmap/trae.md](roadmap/trae.md) | How does Trae connect through hooks in the format of Claude Code, why must its hooks run outside its sandbox, why are its permissions answered in it, and what of it rests on its documentation alone? Answered: built from its hooks, observing, not yet run against a real Trae |
+| [roadmap/qoderwork.md](roadmap/qoderwork.md) | How does QoderWork connect through hooks in the format of Claude Code, why is its permission request observed and not answered, and what of it rests on its documentation alone? Answered: built from its hooks, observing, not yet run against a real QoderWork |
+| [roadmap/qwenwork.md](roadmap/qwenwork.md) | How does QwenWork connect through the hooks QoderWork documents too, why does it have an adapter of its own, and what of it rests on its documentation alone? Answered: built from its hooks, observing, not yet run against a real QwenWork |
 | [roadmap/signin.md](roadmap/signin.md) | Can a plugin sign in to GitHub, GitLab, Linear, Sentry, Vercel or Jira instead of taking a pasted token, and does the OAuth of their MCP servers help? |
 | [roadmap/acting.md](roadmap/acting.md) | Can Blossom reply to, start, queue, interrupt and stop agent sessions from the notch, and what happens to a session the terminal still holds? |
+| [roadmap/pi.md](roadmap/pi.md) | How does Pi, which has no hooks of the shell, connect through a module of Blossom's own loaded in its process, and what of it rests on its documentation and its source alone? Answered: built from its extensions, observing, not yet run against a real Pi |
+| [roadmap/omp.md](roadmap/omp.md) | How does Oh My Pi connect through the same kind of module, how are its plan reviews answered from the notch, and what of it rests on its documentation and its source alone? Answered: built from its extensions, not yet run against a real Oh My Pi |
+| [roadmap/gjc.md](roadmap/gjc.md) | How does Gajae-Code, a fork of Oh My Pi, connect through the module of Blossom in its folder of extensions rather than its folder of hooks, and what of it rests on its documentation and its source alone? Answered: built from its extensions, observing, not yet run against a real Gajae-Code |
+| [roadmap/amp.md](roadmap/amp.md) | How does Amp, which is closed, connect through a plugin of Blossom's own, why does it show no steps, and what of it rests on its documentation alone? Answered: built from its plugins, observing turns only, not yet run against a real Amp |
+| [roadmap/mimo.md](roadmap/mimo.md) | How does MiMoCode, a fork of OpenCode 1, connect through a plugin of Blossom's own rather than as a client of its server, and what of it rests on its source alone? Answered: built from its plugins, observing, not yet run against a real MiMoCode |
+| [roadmap/dsh.md](roadmap/dsh.md) | Can DeepSeek Harness connect through a module or through its bridge of hooks of Claude Code, and what would it take? Answered: not built; both need a row in a patch list every profile reads, and the bridge is experimental |
+| [roadmap/t3.md](roadmap/t3.md) | Do the sessions T3 Code runs show in Blossom, can a session say it runs in T3 Code, and where does a jump go? Answered: they show through the hooks of Claude Code and Codex, detail says "In T3 Code", and the jump brings the app forward; not tried with a real T3 Code |
+| [roadmap/orca.md](roadmap/orca.md) | Do the sessions Orca runs show in Blossom, can a session say it runs in Orca, and can a jump reach its terminal inside Orca? Answered: they show through the hooks of the agents, detail says "In Orca", the jump brings the app forward, and `orca terminal switch` waits for one more variable in the shared capture; not tried with a real Orca |
+| [roadmap/fx.md](roadmap/fx.md) | Can Blossom observe fx, or start its sessions through `fx acp`, and how far is Blossom's protocol from ACP? Answered: not built; its hooks are experimental and undocumented, and a client of ACP in the SDK is recommended |
+| [roadmap/remote.md](roadmap/remote.md) | Can Blossom show and answer the sessions of agents on another machine reached with SSH, without a server of its own, and what could a hostile machine do through it? |
 | [roadmap/waiting.md](roadmap/waiting.md) | Can the transcript of the Cursor CLI tell that a session waits for an approval or a question? |
 | [roadmap/typescript.md](roadmap/typescript.md) | Can a plugin be written in TypeScript, and what would the host have to accept? Answered: in AssemblyScript, and in JavaScript run by an engine Blossom brings. |
 | [contributing.md](contributing.md) | How do I set up, work, commit and hand off? |
@@ -60,7 +75,7 @@ Read the rest when the task touches it.
 | [forks.md](forks.md) | What may a fork do with the name and the icon of Blossom, and what must it change? |
 | [trademarks.md](trademarks.md) | Whose are the logos Blossom ships, where does each shape come from, and how does a holder ask for one to be taken out? |
 | [media/README.md](media/README.md) | Where do the images of the README come from, and how are they made again? |
-| [`../adapters/claude/README.md`](../adapters/claude/README.md) | How do I show Claude Code in the notch, and install or remove its hooks? |
+| [`../adapters/claude/README.md`](../adapters/claude/README.md) | How do I show Claude Code in the notch, install or remove its hooks, and start sessions of it from the notch? |
 | [`../adapters/codex/README.md`](../adapters/codex/README.md) | How do I show Codex in the notch, and install, trust or remove its hooks? |
 | [`../adapters/gemini/README.md`](../adapters/gemini/README.md) | How do I show Gemini CLI in the notch, and install or remove its hooks? |
 | [`../adapters/cursor/README.md`](../adapters/cursor/README.md) | How do I show the Cursor CLI in the notch, and install or remove its hooks? |
@@ -76,6 +91,16 @@ Read the rest when the task touches it.
 | [`../adapters/devin/README.md`](../adapters/devin/README.md) | How do I show Devin CLI in the notch, answer its permission prompts, and install or remove its hooks? |
 | [`../adapters/codebuddy/README.md`](../adapters/codebuddy/README.md) | How do I show CodeBuddy Code in the notch, and install or remove its hooks? |
 | [`../adapters/droid/README.md`](../adapters/droid/README.md) | How do I show Droid in the notch, and install or remove its hooks? |
+| [`../adapters/codewhale/README.md`](../adapters/codewhale/README.md) | How do I show Codewhale in the notch, what its switch of hooks means, and install or remove its hooks? |
+| [`../adapters/hermes/README.md`](../adapters/hermes/README.md) | How do I show Hermes Agent in the notch, allow its hooks, and install or remove them? |
+| [`../adapters/trae/README.md`](../adapters/trae/README.md) | How do I show Trae in the notch, let its hooks reach Blossom, and install or remove them? |
+| [`../adapters/qoderwork/README.md`](../adapters/qoderwork/README.md) | How do I show QoderWork in the notch, and install or remove its hooks? |
+| [`../adapters/qwenwork/README.md`](../adapters/qwenwork/README.md) | How do I show QwenWork in the notch, and install or remove its hooks? |
+| [`../adapters/pi/README.md`](../adapters/pi/README.md) | How do I show Pi in the notch, and install or remove the module of Blossom? |
+| [`../adapters/omp/README.md`](../adapters/omp/README.md) | How do I show Oh My Pi in the notch, answer its plan reviews, and install or remove the module of Blossom? |
+| [`../adapters/gjc/README.md`](../adapters/gjc/README.md) | How do I show Gajae-Code in the notch, and install or remove the module of Blossom? |
+| [`../adapters/amp/README.md`](../adapters/amp/README.md) | How do I show Amp in the notch, why does it show no steps, and how do I install or remove the plugin of Blossom? |
+| [`../adapters/mimo/README.md`](../adapters/mimo/README.md) | How do I show MiMoCode in the notch, and install or remove the plugin of Blossom? |
 | [`../adapters/opencode/README.md`](../adapters/opencode/README.md) | How do I show OpenCode in the notch? |
 | [`../adapters/actions/README.md`](../adapters/actions/README.md) | How do I show the runs of my GitHub repositories in the notch? |
 

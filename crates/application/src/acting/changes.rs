@@ -3,12 +3,13 @@ use std::collections::HashSet;
 use blossom_domain::agent::AgentIdentifier;
 use blossom_domain::session::SessionIdentifier;
 
-use super::limits::{MOST_OWNED_SESSIONS, MOST_QUEUED_PROMPTS};
+use super::limits::{MOST_OWNED_SESSIONS, MOST_QUEUED_PROMPTS, MOST_REMEMBERED_FOLDERS};
 use super::{
     ActingAgent, ActingFailure, ActingIntent, Action, ActionAnswer, ActionIdentifier,
     ActionRequest, Approval, Capabilities, Folder, Prompt, Refusal,
 };
 use crate::adapter::{Adapter, AdapterIdentifier, AdapterStatus};
+use crate::fresh;
 use crate::state::NotchState;
 
 pub(crate) fn act(state: &mut NotchState, intent: ActingIntent) {
@@ -24,9 +25,11 @@ pub(crate) fn act(state: &mut NotchState, intent: ActingIntent) {
             approval,
             prompt,
         } => {
-            if let (Some(folder), Some(prompt)) = (Folder::chosen(&folder), Prompt::typed(&prompt))
-            {
-                start(state, agent_identifier, folder, approval, prompt);
+            if let Some(prompt) = Prompt::typed(&prompt) {
+                let started = Folder::chosen(&folder)
+                    .ok_or(Refusal::UnusableFolder)
+                    .and_then(|folder| start(state, agent_identifier, folder, approval, prompt));
+                fresh::changes::follow_the_start(state, started);
             }
         }
         ActingIntent::Reply {
@@ -43,6 +46,7 @@ pub(crate) fn act(state: &mut NotchState, intent: ActingIntent) {
         } => unqueue(state, &session_identifier, &prompt),
         ActingIntent::Cancel(session_identifier) => cancel(state, session_identifier),
         ActingIntent::Close(session_identifier) => close(state, &session_identifier),
+        ActingIntent::Forget(path) => state.acting.folders.retain(|folder| folder.path() != path),
     }
 }
 
@@ -51,7 +55,10 @@ pub(crate) fn can_reply(state: &NotchState, session_identifier: &SessionIdentifi
 }
 
 pub(crate) fn can_interrupt(state: &NotchState, session_identifier: &SessionIdentifier) -> bool {
-    reachable(state, session_identifier).is_some_and(|(_, capabilities)| capabilities.can_cancel)
+    let is_owned = state.acting.is_owned(session_identifier);
+    reachable(state, session_identifier).is_some_and(|(_, capabilities)| {
+        capabilities.can_cancel || (is_owned && capabilities.can_start)
+    })
 }
 
 pub(crate) fn acting_agents(state: &NotchState, adapter: &Adapter) -> Vec<ActingAgent> {
@@ -119,6 +126,7 @@ pub(crate) fn answer(
         (
             ActionRequest::Start {
                 agent_identifier,
+                folder,
                 prompt,
                 ..
             },
@@ -131,7 +139,11 @@ pub(crate) fn answer(
                 });
                 return;
             }
-            state.acting.owned.insert(session_identifier.clone());
+            remember(state, &folder);
+            state
+                .acting
+                .owned
+                .insert(session_identifier.clone(), folder);
             if is_allowed(state, &agent_identifier) {
                 mint(
                     state,
@@ -175,7 +187,10 @@ pub(crate) fn follow(state: &mut NotchState) {
         .chain(&state.dismissed_sessions)
         .map(|session| session.identifier.clone())
         .collect();
-    state.acting.owned.retain(|session| known.contains(session));
+    state
+        .acting
+        .owned
+        .retain(|session, _| known.contains(session));
     lose_what_its_adapter_left(state);
 
     let still_busy: HashSet<SessionIdentifier> = state
@@ -227,12 +242,12 @@ fn start(
     folder: Folder,
     approval: Approval,
     prompt: Prompt,
-) {
+) -> Result<ActionIdentifier, Refusal> {
     let Some(adapter) = state.adapters.iter().find(|adapter| {
         adapter.status == AdapterStatus::Running
             && adapter.agent_identifiers.contains(&agent_identifier)
     }) else {
-        return;
+        return Err(Refusal::Unable);
     };
     let starting = state
         .acting
@@ -241,14 +256,16 @@ fn start(
         .filter(|action| matches!(action.request, ActionRequest::Start { .. }))
         .count();
     let has_room = state.acting.owned.len() + starting < MOST_OWNED_SESSIONS;
-    if !has_room
-        || !is_allowed(state, &agent_identifier)
+    if !is_allowed(state, &agent_identifier)
         || !state.acting.capabilities_of(&agent_identifier).can_start
     {
-        return;
+        return Err(Refusal::Unable);
+    }
+    if !has_room {
+        return Err(Refusal::Crowded);
     }
     let (adapter_identifier, generation) = (adapter.identifier.clone(), adapter.generation);
-    mint(
+    Ok(mint(
         state,
         adapter_identifier,
         generation,
@@ -258,7 +275,14 @@ fn start(
             approval,
             prompt,
         },
-    );
+    ))
+}
+
+fn remember(state: &mut NotchState, folder: &Folder) {
+    let folders = &mut state.acting.folders;
+    folders.retain(|remembered| remembered != folder);
+    folders.insert(0, folder.clone());
+    folders.truncate(MOST_REMEMBERED_FOLDERS);
 }
 
 fn reply(state: &mut NotchState, session_identifier: SessionIdentifier, prompt: Prompt) {
@@ -285,9 +309,10 @@ fn cancel(state: &mut NotchState, session_identifier: SessionIdentifier) {
         || state
             .session(&session_identifier)
             .is_some_and(|session| !session.status.is_finished());
-    let can_cancel = reachable(state, &session_identifier)
-        .is_some_and(|(_, capabilities)| capabilities.can_cancel);
-    if !is_busy || !can_cancel || state.acting.cancelling.contains(&session_identifier) {
+    if !is_busy
+        || !can_interrupt(state, &session_identifier)
+        || state.acting.cancelling.contains(&session_identifier)
+    {
         return;
     }
     state
@@ -414,12 +439,14 @@ fn mint(
     adapter_identifier: AdapterIdentifier,
     generation: u64,
     request: ActionRequest,
-) {
+) -> ActionIdentifier {
     state.acting.minted_action_count += 1;
+    let identifier = ActionIdentifier(state.acting.minted_action_count);
     state.acting.awaited.push(Action {
-        identifier: ActionIdentifier(state.acting.minted_action_count),
+        identifier,
         adapter_identifier,
         generation,
         request,
     });
+    identifier
 }

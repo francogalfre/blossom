@@ -1,0 +1,30 @@
+{
+  "name": "@blossom/omp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shows the sessions of Oh My Pi: its status, the tool in use, its folder and its steps, and answers its plan reviews.",
+  "type": "module",
+  "scripts": {
+    "build": "blossom-adapter",
+    "lint": "tsc --project tsconfig.json",
+    "test": "bun test --timeout 60000 ./tests/module.ts"
+  },
+  "dependencies": {
+    "@blossom/adapter": "workspace:*"
+  },
+  "blossom": {
+    "adapter": {
+      "displayName": "Oh My Pi",
+      "tool": {
+        "displayName": "Oh My Pi",
+        "program": "omp"
+      },
+      "hooks": [
+        {
+          "template": "extension.ts",
+          "target": ".omp/agent/extensions/blossom.ts"
+        }
+      ]
+    }
+  }
+}

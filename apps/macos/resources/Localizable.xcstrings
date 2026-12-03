@@ -129,6 +129,29 @@
         }
       }
     },
+    "%lld sessions now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld session now"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sessions now"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld sessions work without you. Peek lists them." : {
       "extractionState" : "manual"
     },
@@ -166,6 +189,9 @@
       "extractionState" : "manual"
     },
     "Asking gh for your repositories." : {
+      "extractionState" : "manual"
+    },
+    "Asks you before" : {
       "extractionState" : "manual"
     },
     "Blossom could not find the files of this adapter." : {
@@ -243,6 +269,9 @@
     "Choose a folder inside your home folder." : {
       "extractionState" : "manual"
     },
+    "Choose a folder…" : {
+      "extractionState" : "manual"
+    },
     "Choose the agents Blossom connects" : {
       "extractionState" : "manual"
     },
@@ -277,6 +306,9 @@
       "extractionState" : "manual"
     },
     "Codex runs these hooks once you trust them: open /hooks in Codex." : {
+      "extractionState" : "manual"
+    },
+    "Commands" : {
       "extractionState" : "manual"
     },
     "Commit this" : {
@@ -356,6 +388,9 @@
     "done yesterday" : {
       "extractionState" : "manual"
     },
+    "Every edit" : {
+      "extractionState" : "manual"
+    },
     "Failed after %@" : {
       "extractionState" : "manual"
     },
@@ -365,7 +400,13 @@
     "Forget" : {
       "extractionState" : "manual"
     },
+    "Forget %@" : {
+      "extractionState" : "manual"
+    },
     "Forget the folder %@ of %@" : {
+      "extractionState" : "manual"
+    },
+    "Forget this folder" : {
       "extractionState" : "manual"
     },
     "From the catalog" : {
@@ -383,10 +424,16 @@
     "Gemini CLI runs its hooks only in folders you trusted in it." : {
       "extractionState" : "manual"
     },
+    "Hermes asks once before it runs each of these hooks: start hermes chat in a terminal and allow them." : {
+      "extractionState" : "manual"
+    },
     "group" : {
       "extractionState" : "manual"
     },
     "Grouped by" : {
+      "extractionState" : "manual"
+    },
+    "In Trae, open Settings > Hooks, turn its global hooks on and choose Run Automatically Locally: in its sandbox they may not reach Blossom." : {
       "extractionState" : "manual"
     },
     "Interrupt" : {
@@ -410,6 +457,9 @@
     "Needs you · %lld" : {
       "extractionState" : "manual"
     },
+    "New session" : {
+      "extractionState" : "manual"
+    },
     "No project" : {
       "extractionState" : "manual"
     },
@@ -429,6 +479,30 @@
       "extractionState" : "manual"
     },
     "Not sent: write something, 64 KiB at most." : {
+      "extractionState" : "manual"
+    },
+    "Not started: %@ cannot start a session now." : {
+      "extractionState" : "manual"
+    },
+    "Not started: %@ named a session Blossom does not know." : {
+      "extractionState" : "manual"
+    },
+    "Not started: %@ refused it." : {
+      "extractionState" : "manual"
+    },
+    "Not started: Blossom already started 4 sessions that are still open." : {
+      "extractionState" : "manual"
+    },
+    "Not started: choose a folder first." : {
+      "extractionState" : "manual"
+    },
+    "Not started: no agent can start a session now." : {
+      "extractionState" : "manual"
+    },
+    "Not started: the adapter stopped before it answered. Nothing is sent again." : {
+      "extractionState" : "manual"
+    },
+    "Not started: write what it should do, 64 KiB at most." : {
       "extractionState" : "manual"
     },
     "now" : {
@@ -458,6 +532,9 @@
     "Puts it in the field. Return sends it." : {
       "extractionState" : "manual"
     },
+    "QoderWork reads its hooks only when it starts: quit it and open it again." : {
+      "extractionState" : "manual"
+    },
     "Queue" : {
       "extractionState" : "manual"
     },
@@ -465,6 +542,9 @@
       "extractionState" : "manual"
     },
     "Queue the next instruction, or interrupt with it" : {
+      "extractionState" : "manual"
+    },
+    "QwenWork reads its hooks only when it starts: quit it and open it again." : {
       "extractionState" : "manual"
     },
     "R" : {
@@ -483,6 +563,9 @@
       "extractionState" : "manual"
     },
     "Run the tests" : {
+      "extractionState" : "manual"
+    },
+    "Runs in the background. Its requests come to the notch." : {
       "extractionState" : "manual"
     },
     "save" : {
@@ -506,7 +589,13 @@
     "Show what needs you" : {
       "extractionState" : "manual"
     },
+    "start" : {
+      "extractionState" : "manual"
+    },
     "Start command lines to read limits" : {
+      "extractionState" : "manual"
+    },
+    "Starting…" : {
       "extractionState" : "manual"
     },
     "Stop" : {
@@ -920,10 +1009,16 @@
     "Welcome" : {
       "extractionState" : "manual"
     },
+    "What should it do" : {
+      "extractionState" : "manual"
+    },
     "What should it do next?" : {
       "extractionState" : "manual"
     },
     "What you granted, and the plugins that hold it." : {
+      "extractionState" : "manual"
+    },
+    "While Blossom is connected, Oh My Pi starts the subagents of a batch only once their call ends." : {
       "extractionState" : "manual"
     },
     "While an agent works, you will see it next to the notch. When one needs you, it says so. The rest of the time this is just your notch." : {
@@ -1897,6 +1992,12 @@
       "extractionState" : "manual"
     },
     "System Settings › Privacy & Security › Automation" : {
+      "extractionState" : "manual"
+    },
+    "In T3 Code" : {
+      "extractionState" : "manual"
+    },
+    "In Orca" : {
       "extractionState" : "manual"
     }
   },

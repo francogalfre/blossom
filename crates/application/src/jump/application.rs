@@ -6,6 +6,8 @@ const GHOSTTY: &str = "com.mitchellh.ghostty";
 const WEZTERM: &str = "com.github.wez.wezterm";
 const KITTY: &str = "net.kovidgoyal.kitty";
 const ZED: &str = "dev.zed.Zed";
+pub(super) const T3_CODE: &str = "com.t3tools.t3code";
+pub(super) const ORCA: &str = "com.stablyai.orca";
 const EDITORS: [&str; 7] = [
     "com.microsoft.VSCode",
     "com.microsoft.VSCodeInsiders",
@@ -15,11 +17,13 @@ const EDITORS: [&str; 7] = [
     ZED,
     "dev.zed.Zed-Preview",
 ];
-const PROGRAMS: [(&str, &str); 4] = [
+const PROGRAMS: [(&str, &str); 6] = [
     ("Apple_Terminal", TERMINAL),
     ("iTerm.app", ITERM),
     ("ghostty", GHOSTTY),
     ("WezTerm", WEZTERM),
+    ("t3code", T3_CODE),
+    ("Orca", ORCA),
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq)]

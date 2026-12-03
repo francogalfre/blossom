@@ -72,10 +72,18 @@ struct SettingsWindowTests {
     window.setFrameOrigin(farFromEveryScreen)
     window.orderFront(nil)
     window.setFrameOrigin(farFromEveryScreen)
-    try await Task.sleep(for: .milliseconds(300))
     let contentView = try #require(window.contentView)
-    let bitmap = try #require(contentView.bitmapImageRepForCachingDisplay(in: contentView.bounds))
-    contentView.cacheDisplay(in: contentView.bounds, to: bitmap)
+    let painted: () -> NSBitmapImageRep? = {
+      guard let bitmap = contentView.bitmapImageRepForCachingDisplay(in: contentView.bounds)
+      else { return nil }
+      contentView.cacheDisplay(in: contentView.bounds, to: bitmap)
+      return bitmap
+    }
+    try await Eventually.wait(every: Eventually.drawing) {
+      painted().map { isOpaque(row: 0, of: $0) && isOpaque(row: $0.pixelsHigh - 1, of: $0) }
+        ?? false
+    }
+    let bitmap = try #require(painted())
     window.orderOut(nil)
 
     #expect(window.frame.size == size)

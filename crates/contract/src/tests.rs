@@ -23,6 +23,27 @@ fn a_manifest_of_the_second_version_asks_for_alerts_and_reads_one_of_the_first()
 }
 
 #[test]
+fn a_manifest_names_the_hosts_it_links_to_apart_from_those_it_reaches() {
+    let linking: PluginManifest = serde_json::from_value(json!({
+        "contractVersion": 2,
+        "displayName": "Reviews",
+        "permissions": {
+            "network": { "hosts": ["api.github.com"] },
+            "links": ["github.com"]
+        }
+    }))
+    .unwrap();
+
+    assert_eq!(linking.permissions.links, ["github.com"]);
+    assert_eq!(
+        linking.permissions.network.map(|network| network.hosts),
+        Some(vec!["api.github.com".to_owned()])
+    );
+    let written = serde_json::to_value(Permissions::default()).unwrap();
+    assert!(written.get("links").is_none());
+}
+
+#[test]
 fn a_timer_counts_down_to_a_moment_or_up_from_one() {
     let indicator: Indicator = serde_json::from_value(json!({
         "label": "Focus",

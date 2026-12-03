@@ -12,7 +12,7 @@ import { PluginRow } from "./plugin/row";
 const revealDurationInSeconds = 0.25;
 
 export function PluginsDemo() {
-  const [enabledNames, setEnabledNames] = useState<readonly string[]>(["Releases"]);
+  const [enabledNames, setEnabledNames] = useState<readonly string[]>(["Releases", "Focus"]);
   const prefersReducedMotion = usePrefersReducedMotion();
 
   function toggle(name: string) {

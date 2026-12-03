@@ -1,3 +1,8 @@
+export type Change = {
+  sign: "+" | "−";
+  text: string;
+};
+
 export type Request = {
   agent: string;
   agentName: string;
@@ -5,6 +10,7 @@ export type Request = {
   detail: string;
   prompt: string;
   isCommand: boolean;
+  changes?: readonly Change[];
   choices: readonly [string, string];
   answers: readonly [string, string];
 };
@@ -16,9 +22,14 @@ export const requests: readonly [Request, Request] = [
     agent: "claude",
     agentName: "Claude Code",
     title: "needs permission",
-    detail: "To run a command in your project",
-    prompt: "Run the test suite",
-    isCommand: true,
+    detail: "To edit a file of your project",
+    prompt: "reducer.rs",
+    isCommand: false,
+    changes: [
+      { sign: "−", text: "let count = 0;" },
+      { sign: "+", text: "let count = sessions.len();" },
+      { sign: "+", text: "badge.update(count);" },
+    ],
     choices: ["Allow", "Reject"],
     answers: ["Allowed", "Rejected"],
   },

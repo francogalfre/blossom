@@ -1,0 +1,19 @@
+hooks:
+  pre_llm_call:
+    - command: '/bin/sh -c ''{ /usr/bin/curl -q --silent --max-time 1 --unix-socket "$HOME/Library/Application Support/Blossom/hermes/socket" --header "Blossom-Process: ${PPID-}" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1'''
+  pre_tool_call:
+    - command: '/bin/sh -c ''{ /usr/bin/curl -q --silent --max-time 1 --unix-socket "$HOME/Library/Application Support/Blossom/hermes/socket" --header "Blossom-Process: ${PPID-}" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1'''
+  post_tool_call:
+    - command: '/bin/sh -c ''{ /usr/bin/curl -q --silent --max-time 1 --unix-socket "$HOME/Library/Application Support/Blossom/hermes/socket" --header "Blossom-Process: ${PPID-}" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1'''
+  on_human_input_request:
+    - command: '/bin/sh -c ''{ /usr/bin/curl -q --silent --max-time 1 --unix-socket "$HOME/Library/Application Support/Blossom/hermes/socket" --header "Blossom-Process: ${PPID-}" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1'''
+  on_human_input_resolved:
+    - command: '/bin/sh -c ''{ /usr/bin/curl -q --silent --max-time 1 --unix-socket "$HOME/Library/Application Support/Blossom/hermes/socket" --header "Blossom-Process: ${PPID-}" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1'''
+  subagent_start:
+    - command: '/bin/sh -c ''{ /usr/bin/curl -q --silent --max-time 1 --unix-socket "$HOME/Library/Application Support/Blossom/hermes/socket" --header "Blossom-Process: ${PPID-}" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1'''
+  subagent_stop:
+    - command: '/bin/sh -c ''{ /usr/bin/curl -q --silent --max-time 1 --unix-socket "$HOME/Library/Application Support/Blossom/hermes/socket" --header "Blossom-Process: ${PPID-}" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1'''
+  on_session_end:
+    - command: '/bin/sh -c ''{ /usr/bin/curl -q --silent --max-time 1 --unix-socket "$HOME/Library/Application Support/Blossom/hermes/socket" --header "Blossom-Process: ${PPID-}" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1'''
+  on_session_finalize:
+    - command: '/bin/sh -c ''{ /usr/bin/curl -q --silent --max-time 1 --unix-socket "$HOME/Library/Application Support/Blossom/hermes/socket" --header "Blossom-Process: ${PPID-}" --json @- http://localhost/ || /usr/bin/true; } >/dev/null 2>&1'''

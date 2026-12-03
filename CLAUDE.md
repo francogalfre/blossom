@@ -16,10 +16,13 @@ Anyone can bring their own agent or harness; nothing is tied to a vendor.
 - **Swift layers are separate targets**: `Bridge` (generated bindings and their wrapper), `Presentation` (SwiftUI views and the theme), `Platform` (AppKit: window, screen, updates) and the `Blossom` app target (entry point and composition root). An illegal import does not compile.
 - **Composition roots.** One per side: `crates/bridge/src/core.rs` wires infrastructure into the application; `apps/macos/sources/application/composition.swift` wires the core, the views and the window.
 - **External adapters** are separate processes that speak versioned JSON-RPC 2.0 over stdio, one message per line. Names and shapes follow the Agent Client Protocol where they overlap. The contract is `crates/protocol`; see `documentation/architecture/protocol.md`.
-- **WASM plugins** run in process inside an Extism sandbox, with network and file access off until the user grants it. The contract is `crates/protocol/src/plugin`; see `documentation/architecture/plugins.md` and the guide in `documentation/plugins.md`.
-- **Plugins in JavaScript** are one ES module run by the QuickJS engine Blossom embeds, pinned by hash in `crates/infrastructure/src/plugin/script/engine.rs`. Plugins can also be written in Rust (`sdks/plugin`) and in AssemblyScript (`sdks/assemblyscript`); see `documentation/decisions/javascript.md`.
-- **Catalog.** Plugins of this repository are published as a signed index (`apps/catalog`, `crates/*/src/catalog`). Blossom trusts only the keys in `crates/infrastructure/src/catalog/keys.rs`; see `documentation/decisions/catalog.md`.
-- **Landing.** `apps/landing` is the website of Blossom, a Next.js app that shares no code with the core or the app. Its code is under `src/`: routes in `src/app`, components in `src/components` (one folder per section in `components/sections`), everything that is not a component in `src/lib`, imported through `@/`. Its visual values are the tokens of `apps/landing/src/styles/globals.css`, and its interactive parts take their behavior from UI SDK; see `documentation/decisions/landing.md`.
+- **Included adapters** (`adapters/`, SDK in `sdks/adapter`) connect an agent in one of three ways: shell hooks merged into a file of the agent in JSON, TOML or YAML, one module of Blossom's own in the agent's folder of extensions, or the agent's own service. An agent whose hooks follow the format of Claude Code is a description of its tools and a template built by `hookTemplate` of the SDK, with a `HookDialect` where it differs; never fork `sdks/adapter/source/format`. See `documentation/decisions/connecting.md` and `documentation/decisions/module.md`. A new adapter adds its row to the table of `README.md` and its tile to `apps/landing/src/lib/data/adapters.ts`.
+- **Acting.** The host starts, prompts, cancels and closes a session only for an agent that declares the capability and that the user turned acting on for; the rules live in `crates/application/src/acting`. An adapter of a real agent declares a capability only after it was tried by hand against that agent. See `documentation/decisions/acting.md`.
+- **WASM plugins** run in process inside an Extism sandbox, with network and file access off until the user grants it. The contract is `crates/protocol/src/plugin` for version 1, which is frozen, and `crates/contract` for version 2; see `documentation/architecture/plugins.md` and the guide in `documentation/plugins.md`.
+- **Plugins in JavaScript** are one ES module run by the QuickJS engine Blossom embeds, pinned by hash in `crates/infrastructure/src/plugin/script/engine.rs`. Plugins can also be written in Rust (`sdks/plugin` for version 1, `sdks/second` for version 2) and in AssemblyScript (`sdks/assemblyscript`); see `documentation/decisions/javascript.md`.
+- **Catalog.** Plugins and adapters of this repository are published as a signed index (`apps/catalog`, `crates/*/src/catalog`) on every merge to `main`. A published version is kept, never rebuilt: a change to the folder of a plugin or of an adapter needs a new version, and a change to a shared piece does not. Blossom trusts only the keys in `crates/infrastructure/src/catalog/keys.rs`; see `documentation/decisions/catalog.md`.
+- **Updates.** The core decides whether a build may update itself (`crates/application/src/updates`); Sparkle only carries it out.
+- **Landing.** `apps/landing` is the website of Blossom, a Next.js app that shares no code with the core or the app. Its code is under `src/`: routes in `src/app`, components in `src/components` (one folder per section in `components/sections`), everything that is not a component in `src/lib`, imported through `@/`. Its visual values are the tokens of `apps/landing/src/styles/globals.css`, and its interactive parts take their behavior from UI SDK. Its agents are listed in `src/lib/data/adapters.ts`, and its build fails when that list, the table of `README.md` and the adapters of `adapters/` disagree; see `documentation/decisions/landing.md`.
 - **Generated code** (`generated/`, `*.xcodeproj`) is never edited or committed. `project.yml` is the source of the Xcode project.
 
 ## Code rules
@@ -31,7 +34,8 @@ Anyone can bring their own agent or harness; nothing is tied to a vendor.
    - Good: `notch/panel/window.swift`, `session/status.rs`, `transport/stdio.ts`.
    - Bad: `NotchPanelWindow.swift`, `session_status.rs`, `stdio-transport.ts`.
    - Types inside files keep their language conventions (`NotchPanelWindow` in Swift, `SessionStatus` in Rust); the folder path carries the context the short file name leaves out.
-   - **Exceptions, only for files whose name is mandated by a tool:** `package.json`, `bun.lock`, `bunfig.toml`, `turbo.json`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `Package.swift`, `project.yml`, `lefthook.yml`, `commitlint.config.ts`, `next.config.ts`, `README.md`, `LICENSE`, `CLAUDE.md`, `AGENTS.md`, `SKILL.md`, `.gitignore`, `.editorconfig`, `.oxlintrc.json`, `.oxfmtrc.json`, `skills-lock.json`, `Localizable.xcstrings`, and files inside `.github/` and `.claude/` that a tool requires. Package or crate names (for example `blossom-domain`) are not file names and may use hyphens.
+   - **Exceptions, only for files whose name is mandated by a tool:** `package.json`, `bun.lock`, `bunfig.toml`, `turbo.json`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `Package.swift`, `project.yml`, `lefthook.yml`, `commitlint.config.ts`, `next.config.ts`, `not-found.tsx`, `README.md`, `LICENSE`, `CLAUDE.md`, `AGENTS.md`, `SKILL.md`, `.gitignore`, `.editorconfig`, `.oxlintrc.json`, `.oxfmtrc.json`, `skills-lock.json`, `Localizable.xcstrings`, and files inside `.github/` and `.claude/` that a tool requires. Package or crate names (for example `blossom-domain`) are not file names and may use hyphens.
+   - Swift file names are unique within a target, not only within a folder.
    - **Exception for folders, only under `apps/landing/src/app`:** a route group in parentheses, which Next.js requires to share a layout without a segment in the URL: `(marketing)`, and one leading underscore, which keeps a folder out of the routes. The rest of the name is still one lowercase word.
 3. One primary type per file. If a file grows a second important type, give it its own file in the same folder.
 
@@ -51,6 +55,15 @@ Anyone can bring their own agent or harness; nothing is tied to a vendor.
 6. **Dependencies are a cost.** Add a third-party dependency only when it saves substantial work and is maintained; prefer the standard library and platform frameworks. Every dependency added is justified in the commit body.
 7. These rules are enforced by tooling (see Commands). A change that fails the unused-code or naming checks is not done.
 
+### Privacy and safety
+1. Where a session is listed, only three things of it are shown: the first line of its first prompt, the short description of a command and the name of a file without its folder. See `documentation/privacy.md`.
+2. What a request would do (a diff, a command, a plan) lives only in the pending request, in memory, and reaches only the request panel and the row of that request in the inbox. Never log it, persist it or show it anywhere else.
+3. A prompt leaves, and a session starts, only on an explicit gesture of the user. Nothing an adapter, a plugin or a session sends can fill a field or send it.
+4. A hook command prints nothing, exits 0 and names every variable but `HOME` with a default (`${VAR-}`). A module inside an agent never awaits, imports only what the agent's runtime guarantees and swallows every error.
+5. A value that comes from a hook or an agent never enters the text of a script or of a shell: scripts take parameters, programs take argv.
+6. Blossom asks macOS for Automation only to go to the tab of a session. Accessibility stays rejected.
+7. Never read or write the real files of the person who runs the repository to test something: tests use temporary folders and doubles, and no real agent is run.
+
 ### General
 - Prefer clarity over cleverness. Small functions with one purpose.
 - Quality bar for now is **minimal**: code must compile, format and lint cleanly. Add a few smoke tests for the core reducer; no snapshot tests yet.
@@ -62,6 +75,9 @@ Anyone can bring their own agent or harness; nothing is tied to a vendor.
 - No glow and no shadows. State color lives only in badges, chips and borders.
 - Agent identity color is never used for state.
 - **Focus rule.** A panel that opens by itself never takes keyboard focus (`NSPanel` with `.nonactivatingPanel`). Single-letter shortcuts only work after an explicit interaction: hover, click or a global shortcut.
+- A text field in the notch reuses the fields of `presentation/components/typing` and holds the keyboard through `takesTheKeyboard` in the region, as the command bar does. While it is typed in, no key answers.
+- The order of what asks for attention is `Attention` in the core; every list reuses it.
+- Times shown to the user are written with the words of the String Catalog, never with the relative formatters of the system.
 - Respect Reduce Motion.
 - Every interactive element is reachable by keyboard and labeled for VoiceOver.
 - The app ships in English only, and every user-facing string goes through the String Catalog.
@@ -75,7 +91,7 @@ Anyone can bring their own agent or harness; nothing is tied to a vendor.
 
 ## Commands
 
-Everything runs through `bun run` scripts. They call `turbo`, except the two that start and list plugins. Never use npm, npx, pnpm or yarn.
+Everything runs through `bun run` scripts. They call `turbo`, except the ones that start a plugin, write the index of plugins and run the catalog tool. Never use npm, npx, pnpm or yarn.
 
 | Command | What it does |
 |---|---|
@@ -88,8 +104,9 @@ Everything runs through `bun run` scripts. They call `turbo`, except the two tha
 | `bun run dev` | Runs the app with the mock adapter. A Debug build has its own identity, Blossom Development; see `documentation/contributing.md` |
 | `bun run landing` | Runs the landing page of `apps/landing` at `localhost:3000` |
 | `bun run plugin <name> [assemblyscript \| javascript]` | Starts a plugin in `plugins/<name>` from the template of that language, Rust by default |
-| `bun run index` | Writes `plugins/index.json` and the table of `plugins/README.md` from the manifests |
-| `bun run catalog build\|sign --key <path>\|verify\|key --private <path>` | Builds, signs and checks the catalog of plugins in `apps/catalog`; signing is the maintainer's, on their Mac |
+| `bun run index [-- --check]` | Writes `plugins/index.json` and the table of `plugins/README.md` from the manifests, or checks them without writing |
+| `bun run catalog build\|check\|verify\|key --private <path>` | Builds, checks and verifies the catalog in `apps/catalog` against the one published; signing is the job `sign` of the workflow, on every merge to `main` |
+| `bun scripts/release.ts check [<tag>] --sparkle <version>\|pack <app> <folder> [<tag>]` | Checks that a release can be made and packs it; the release workflow runs both on a tag |
 | `Blossom.app/Contents/MacOS/Blossom --selftest` | Checks a built app without opening a window; exits 0 or 1 |
 | `Blossom.app/Contents/MacOS/Blossom --uninstall [--remove-backups]` | Lists what Blossom put on the Mac and removes it after "yes" |
 
@@ -108,7 +125,8 @@ Checked by commitlint in the `commit-msg` hook.
 - Types: `feat`, `fix`, `refactor`, `perf`, `style`, `docs`, `test`, `build`, `ci`, `chore`, `revert`.
 - Scopes: `macos`, `domain`, `application`, `infrastructure`, `protocol`, `bridge`, `adapter`, `plugin`, `mock`, `claude`, `actions`, `codex`, `gemini`, `cursor`, `opencode`, `copilot`, `landing`, `theme`, `documentation`, `repo`, `ci`. Optional for repository-wide changes.
 - Header of 72 characters at most, no trailing period, imperative mood (`add`, not `added`), ASCII letters only.
-- **Never credit a co-author.** No `Co-Authored-By` trailer, for people or for agents.
+- **Never credit a co-author.** No `Co-Authored-By` trailer, for people or for agents, and no line that credits a tool in a commit or in a pull request.
+- Merge, do not rebase, and never force-push. A merge commit needs a conventional message too: `chore(repo): merge main into <branch>`.
 - The body justifies every dependency the commit adds.
 
 Valid: `feat(macos): add non-activating notch panel`, `fix(protocol): reject unknown protocol versions`.
@@ -148,3 +166,5 @@ A change is done when all of this holds:
 5. It adds no hardcoded design value outside the theme.
 6. The documentation it made untrue is updated in the same change.
 7. A change a user would notice adds a line under Unreleased in `documentation/changelog.md`.
+8. A change to the interface is checked in a real window, not only in a render: a window test that clicks and types, and the running app where it can be seen. Window tests wait for a condition and move the injected clock; they never sleep a fixed time.
+9. A change that touches `bun.lock` passes the lint of every TypeScript workspace, not only its own.

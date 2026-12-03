@@ -36,7 +36,12 @@ export function AgentHeading({
           transition={{ duration: 0.18 }}
           className="flex min-w-0 flex-1 items-center gap-3"
         >
-          <Logo name={adapter.logo} colors={adapter.colors} className="size-9 rounded-xl" />
+          <Logo
+            name={adapter.name}
+            logo={adapter.logo}
+            colors={adapter.colors}
+            className="size-9 rounded-xl"
+          />
           <div className="min-w-0">
             <p className="truncate text-button-small">{title}</p>
             <p className="truncate text-eyebrow text-notch-ink-muted">

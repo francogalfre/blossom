@@ -3,19 +3,22 @@ import SwiftUI
 
 struct LinesFieldView: NSViewRepresentable {
   let text: String
+  var version = 0
   let label: String
   let change: (String) -> Void
-  let submit: () -> Void
-  let interrupt: () -> Void
-  let stop: () -> Void
-  let close: () -> Void
+  let pressReturn: (() -> Void)?
+  let pressCommandReturn: () -> Void
+  let pressCommandPeriod: (() -> Void)?
+  let pressEscape: () -> Void
 
   @MainActor
   final class Coordinator: NSObject, NSTextViewDelegate {
     var field: LinesFieldView
+    var appliedVersion: Int
 
     init(field: LinesFieldView) {
       self.field = field
+      appliedVersion = field.version
     }
 
     func textDidChange(_ notification: Notification) {
@@ -61,16 +64,17 @@ struct LinesFieldView: NSViewRepresentable {
     context.coordinator.field = self
     guard let textView = scrollView.documentView as? LinesTextView else { return }
     connect(textView)
-    guard textView.string != text, !textView.hasMarkedText() else { return }
+    guard context.coordinator.appliedVersion != version, !textView.hasMarkedText() else { return }
+    context.coordinator.appliedVersion = version
     textView.string = text
     textView.setSelectedRange(NSRange(location: (text as NSString).length, length: 0))
     textView.window?.makeFirstResponder(textView)
   }
 
   private func connect(_ textView: LinesTextView) {
-    textView.submit = submit
-    textView.interrupt = interrupt
-    textView.stop = stop
-    textView.close = close
+    textView.pressReturn = pressReturn
+    textView.pressCommandReturn = pressCommandReturn
+    textView.pressCommandPeriod = pressCommandPeriod
+    textView.pressEscape = pressEscape
   }
 }

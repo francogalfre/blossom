@@ -33,7 +33,9 @@ const captured: Captured[] = [
   { header: "Cmux-Surface", variable: "CMUX_SURFACE_ID" },
   { header: "Zed", variable: "ZED_TERM" },
 ];
-const walked = ["Terminal-Device", "Terminal-Processes"];
+const deviceHeader = "Terminal-Device";
+const processesHeader = "Terminal-Processes";
+const walked = [deviceHeader, processesHeader];
 
 export const terminalCapture = [
   "blossom_keep() { case ${1-} in *[!A-Za-z0-9._:/%@,+=_-]*) blossom_kept=;; *) case ${#1} in ?|??|1??|2[0-4]?|25[0-6]) blossom_kept=${1-};; *) blossom_kept=;; esac;; esac; };",
@@ -56,16 +58,37 @@ export const terminalHeaders = [...walked, ...captured.map(({ header }) => heade
   .join(" ");
 
 export function terminalOf(headers: Headers): SessionTerminal | undefined {
-  const read = (header: string): string | undefined =>
-    headers.get(`${prefixOfTheHeaders}${header}`)?.trim() || undefined;
+  return terminalRead(
+    (header) => headers.get(`${prefixOfTheHeaders}${header}`)?.trim() || undefined,
+  );
+}
+
+export function terminalOfEnvironment(
+  variables: Record<string, unknown>,
+  processes: readonly number[],
+  terminalDevice: string | undefined,
+): SessionTerminal | undefined {
+  const variableOf = new Map(captured.map(({ header, variable }) => [header, variable]));
+  const walkedValues = new Map([
+    [deviceHeader, terminalDevice],
+    [processesHeader, processes.join(" ")],
+  ]);
+  return terminalRead((header) => {
+    const variable = variableOf.get(header);
+    const value = variable === undefined ? walkedValues.get(header) : variables[variable];
+    return typeof value === "string" ? value.trim() || undefined : undefined;
+  });
+}
+
+function terminalRead(read: (header: string) => string | undefined): SessionTerminal | undefined {
   const kept = (header: string, pattern: RegExp): string | undefined => {
     const value = read(header);
     return value !== undefined && pattern.test(value) ? value : undefined;
   };
   const isInZellij = read("Zellij") !== undefined;
   const terminal: { [Field in keyof SessionTerminal]-?: SessionTerminal[Field] | undefined } = {
-    device: deviceOf(kept("Terminal-Device", device)),
-    processes: processesOf(read("Terminal-Processes")),
+    device: deviceOf(kept(deviceHeader, device)),
+    processes: processesOf(read(processesHeader)),
     program: kept("Terminal-Program", identifier),
     bundleIdentifier: kept("Terminal-Bundle", bundleIdentifier),
     itermSession: kept("Iterm-Session", identifier),

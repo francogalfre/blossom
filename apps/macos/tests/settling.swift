@@ -9,7 +9,8 @@ struct ScreenChangesTests {
 
   @Test func severalChangesInARowSettleOnce() async throws {
     var settledCount = 0
-    let changes = ScreenChanges(notificationCenter: notificationCenter) {
+    let changes = ScreenChanges(notificationCenter: notificationCenter, settlingDelay: .seconds(1))
+    {
       settledCount += 1
     }
 
@@ -21,7 +22,7 @@ struct ScreenChangesTests {
 
     #expect(settledCount == 0)
 
-    try await Task.sleep(for: .milliseconds(300))
+    try await Eventually.wait { settledCount > 0 }
 
     #expect(settledCount == 1)
     withExtendedLifetime(changes) {}
@@ -34,9 +35,9 @@ struct ScreenChangesTests {
     }
 
     notificationCenter.post(name: NSApplication.didChangeScreenParametersNotification, object: nil)
-    try await Task.sleep(for: .milliseconds(300))
+    try await Eventually.wait { settledCount == 1 }
     notificationCenter.post(name: NSApplication.didChangeScreenParametersNotification, object: nil)
-    try await Task.sleep(for: .milliseconds(300))
+    try await Eventually.wait { settledCount == 2 }
 
     #expect(settledCount == 2)
     withExtendedLifetime(changes) {}

@@ -1,6 +1,7 @@
 import { afterAll, afterEach, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { OpencodeSessions } from "../source/acting/sessions.ts";
 import { watchService } from "../source/service/watch.ts";
 import { SessionTracker } from "../source/session/tracker.ts";
 import { envelope } from "./events.ts";
@@ -110,6 +111,7 @@ function watching(registrationPath: string): { host: RecordingHost; problems: st
       registrationPath,
       millisecondsBetweenAttempts: 20,
       track: (client) => new SessionTracker(host, "opencode", client),
+      sessions: new OpencodeSessions(),
       report: (problem) => problems.push(problem),
     },
     stopped.signal,

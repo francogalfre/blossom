@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 
 use thiserror::Error;
 
+use crate::acting::Folder;
 use crate::catalog::CatalogRecord;
 use crate::configuration::{Configuration, ConfiguredAdapter};
 use crate::plugin::{PluginIdentifier, PluginRecord, PluginSettings};
@@ -28,6 +29,8 @@ pub trait ConfigurationStore: Send + Sync {
     ) -> Result<(), NotSaved>;
 
     fn save_introduction(&self, introduction: Option<IntroductionStep>) -> Result<(), NotSaved>;
+
+    fn save_folders(&self, folders: &[Folder]) -> Result<(), NotSaved>;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

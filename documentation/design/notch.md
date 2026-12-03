@@ -20,9 +20,10 @@ Every other shape is centered on the notch: toasts, panels and the command bar g
 One session, promoted. The notch grows to both sides, each as wide as what it holds, and stays as tall as the menu bar, so it covers no window.
 
 - Left of the hardware: the agent's tile at 20, against the notch. While other sessions work too, `+N` follows the tile, as the overflow of the ear, in secondary at label size, with digits that roll.
-- Right of the hardware: what it is doing at live size, then the elapsed time in secondary with tabular figures. When the agent reports a measurable step, the progress as `118 / 240` and a ring replace the time.
+- Right of the hardware: the elapsed time in secondary with tabular figures, then the badge. When the agent reports a measurable step, the progress as `118 / 240` and a ring replace the time. What the session is doing is not drawn: a long activity took most of the side, and the maintainer rejected it. VoiceOver still reads it; peek shows the name of the session and detail the steps of its turn.
+- The time is as wide as `59:59` from its first second, aligned to the badge, so it does not grow at ten minutes; past an hour it grows once.
 
-The side that needs more room sets the width of both. The text truncates with an ellipsis. Neither side grows past a third of the space beside the notch.
+The content is laid out evenly around the notch, as wide as the side that needs more room, and the shape is cut at the outer edge of each side, so each side is as wide as what it holds. Neither side grows past a third of the space beside the notch.
 
 ## Toast
 

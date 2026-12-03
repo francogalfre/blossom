@@ -6,7 +6,7 @@ public struct ShellView: View {
   private let onToastRegionChange: (CGRect?) -> Void
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var measure = ShapeMeasure(form: .ear, kind: .ear, frame: .zero)
-  @State private var liveLeading: CGFloat?
+  @State private var liveExtent: CGRect?
 
   public init(
     model: NotchModel,
@@ -31,6 +31,9 @@ public struct ShellView: View {
       .animation(shape(.peek, isArriving: model.shownDetail != nil), value: model.shownDetail)
       .animation(shape(.peek, isArriving: model.shownReply != nil), value: model.shownReply)
       .animation(
+        shape(.peek, isArriving: model.shownNewSession != nil), value: model.shownNewSession
+      )
+      .animation(
         shape(.peek, isArriving: model.shownPluginPanel != nil),
         value: model.shownPluginPanel
       )
@@ -51,9 +54,9 @@ public struct ShellView: View {
       .onChange(of: regionReport(of: measure), initial: true) { _, report in
         self.report(report)
       }
-      .onPreferenceChange(LiveLeadingKey.self) { leading in
+      .onPreferenceChange(LiveExtentKey.self) { extent in
         withAnimation(shape(.ear, isArriving: true)) {
-          liveLeading = leading
+          liveExtent = extent
         }
       }
   }
@@ -144,6 +147,10 @@ public struct ShellView: View {
         .id(reply.detail.row.identifier)
         .transition(ThemeMotion.content(of: .peek, reduceMotion: reduceMotion))
     }
+    if let form = model.shownNewSession {
+      NewSessionPanelView(model: model, form: form)
+        .transition(ThemeMotion.content(of: .peek, reduceMotion: reduceMotion))
+    }
     if let plugin = model.shownPluginPanel {
       PluginPanelView(model: model, panel: plugin)
         .id(plugin.pluginIdentifier)
@@ -209,13 +216,14 @@ public struct ShellView: View {
   }
 
   private func drawn(_ measure: ShapeMeasure) -> CGRect {
-    guard measure.form == .live, let liveLeading, liveLeading > measure.frame.minX else {
-      return measure.frame
-    }
+    guard measure.form == .live, let liveExtent else { return measure.frame }
+    let leading = max(liveExtent.minX, measure.frame.minX)
+    let trailing = min(liveExtent.maxX, measure.frame.maxX)
+    guard leading < trailing else { return measure.frame }
     return CGRect(
-      x: liveLeading,
+      x: leading,
       y: measure.frame.minY,
-      width: measure.frame.maxX - liveLeading,
+      width: trailing - leading,
       height: measure.frame.height
     )
   }
@@ -268,14 +276,15 @@ public struct ShellView: View {
       frame: model.form == .ear || model.form == .menu ? earFrame : drawn(measure),
       canTakeKeys: isOpen,
       takesTheKeyboard: model.form == .command || model.isRenaming || model.isTypingAnAnswer
-        || model.isWritingAReply,
+        || model.isWritingAReply || model.isWritingANewSession,
       hasOpenedWithoutAClick: request?.hasOpenedByItself ?? model.shownInbox?.hasOpenedByItself
         ?? model.shownPeek?.hasOpenedByItself ?? model.shownPluginPanel?.hasOpenedByItself
         ?? (introduction != nil),
       keepsTheKeysWhereItWas: model.keepsTheKeysWhereThePanelWas,
       subject: request?.request.identifier ?? model.inboxSubject ?? model.shownDetail?.row
         .identifier
-        ?? model.replySubject ?? model.pluginPanelSubject ?? model.introductionSubject
+        ?? model.replySubject ?? model.newSessionSubject ?? model.pluginPanelSubject
+        ?? model.introductionSubject
     )
   }
 }

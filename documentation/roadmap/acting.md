@@ -22,7 +22,7 @@ Step 2 of the order is built: the foundations, with no agent and no screen.
 
 | Specified | Built as |
 |---|---|
-| `capabilities` of each agent in the manifest | `start`, `prompt` and `cancel`, three booleans. `start` also covers prompting and closing the sessions it started; `prompt` is continuing a session Blossom did not start, whether it finished or works; closing needs no capability of its own, since only a session Blossom started is ever closed |
+| `capabilities` of each agent in the manifest | `start`, `prompt` and `cancel`, three booleans. `start` also covers prompting, cancelling the turn of and closing the sessions it started; `prompt` is continuing a session Blossom did not start, whether it finished or works; `cancel` is stopping the turn of any session of the agent, also one Blossom did not start; closing needs no capability of its own, since only a session Blossom started is ever closed. At first only `cancel` let Blossom stop a turn, so an adapter that can stop the sessions it started and not the ones of a terminal had no honest way to say so |
 | `session/new`, `session/prompt`, `session/cancel`, `session/close` | As in the table below, in ACP's names and shapes, within version `1`; the answers carry ACP's results and JSON-RPC errors with three codes: cannot, unknown session, held by another process. See [../architecture/protocol.md](../architecture/protocol.md#acting-on-a-session) |
 | The approval preset | `approval` of `session/new`, `ask_before_commands` or `ask_before_edits`, and nothing that asks nothing |
 | `session/fork` | Not built: it waits for decision 3 |
@@ -31,10 +31,23 @@ Step 2 of the order is built: the foundations, with no agent and no screen.
 | The folder | The core takes an absolute path below `/`, with no `.` or `..`, 1024 bytes at most; the adapter host sends it after resolving its links, only when it is an existing folder that is not the home folder |
 | Limits | A prompt of 64 KiB at most; four sessions Blossom started, counting the ones starting; no reply repeats by itself |
 | The setting | Per agent, off by default, kept in `configuration.json` under `acting` of the adapter's entry; turning it off drops what was queued |
-| The SDK | `serve` takes the handlers `newSession`, `prompt` and `closeSession`, a cancellation as an `AbortSignal` of the prompt, and `SessionRefusal` for the errors |
-| The mock | Aurora declares all three and starts sessions that work, ask a permission on their first turn, end, take more prompts and can be cancelled and closed; Borealis declares `prompt` and refuses it as held by its terminal. A test runs the real mock against the real adapter host over stdio |
+| The SDK | `serve` takes the handlers `newSession`, `prompt`, `cancelTurn` and `closeSession`, a cancellation as an `AbortSignal` of the prompt, and `SessionRefusal` for the errors. `cancelTurn` takes every cancel, so a turn Blossom did not send, such as one the user started in a terminal, can be stopped too; at first a cancel only aborted the signal of a prompt of Blossom in flight, and an adapter could not declare `cancel` honestly. `stop` gives an adapter one second to end what it started when the host closes its input, where `serve` used to exit at once. An agent that declares `start` or `cancel` needs `cancelTurn` or `prompt`, or `serve` does not start |
+| The mock | Aurora declares all three and starts sessions that work, ask a permission on their first turn, end, take more prompts and can be cancelled and closed; a cancel also stops a turn the mock plays by itself, and stopping closes the sessions it started. Borealis declares `prompt` and refuses it as held by its terminal. With `--without-cancel` Aurora declares `start` and `prompt` alone, so Stop shows only on the sessions Blossom started. A test runs the real mock against the real adapter host over stdio, and cancels a turn that no prompt of Blossom started |
 
-No adapter of a real agent declares a capability yet; steps 3 and on are next.
+Step 3 is built for OpenCode: its adapter declares `start`, `prompt` and `cancel` and maps them onto the service, as [opencode.md](opencode.md#acting-on-sessions) says. A new session gets rules of its own that ask before commands, or before commands and edits, over those of the user's default agent, keeping what the user denies; a prompt goes through the service the terminal shares, also to a session open in the terminal; a cancel interrupts the turn of any session, whoever started it; closing interrupts and archives; when Blossom quits, the sessions it started are interrupted and left in OpenCode. It was tested against a server that speaks what the source of 2.4.3 says. The maintainer tried it by hand against a real OpenCode on 3 December 2026, and it worked; checks 14 to 25 of the adapter's guide, which cover checks 12 and 13 below, are the list to run again when OpenCode or the adapter changes. A session it started runs in OpenCode's service and outlives Blossom, interrupted, rather than ending with it as decision 4 says. No adapter of a real agent other than OpenCode's and Claude Code's declares a capability.
+
+For Claude Code, step 3 and its part of step 4 are built: its adapter declares `start`. The maintainer tried it by hand against a real Claude Code on 3 December 2026, and it worked: a new session started, asked its permissions in the notch, and could be continued and stopped. Checks 23 to 37 of [the adapter's guide](../../adapters/claude/README.md#checks-by-hand) are the list to run again when Claude Code or the adapter changes. Read again on 3 December 2026, the documentation settles what the recommendation left open, and changes it in two places; [adapter.md](adapter.md#acting) says what is documented and what is supposed, and [../decisions/acting.md](../decisions/acting.md#claude-code-starts-sessions-and-continues-only-its-own) the choices.
+
+| Recommended | Built as |
+|---|---|
+| A reply to a session whose process is gone, with `claude -p --resume` | Not built for the sessions of the terminal: one leaves the notch within five seconds of its process ending, so the adapter declares no `prompt`, and refuses such a session as held. A session Blossom started whose process died is continued with `--resume` |
+| "Continue as a copy" while the terminal holds it | Not built: it waits for decision 3 and `session/fork` |
+| A new session, `claude -p` with JSON lines in and out | `start`: one `claude --print --verbose --input-format stream-json --output-format stream-json --permission-prompt-tool stdio --permission-mode <mode> --setting-sources=user --session-id=<uuid>` per session, without a shell, kept open between turns, four at most |
+| The approval presets | Every edit is `default`, commands is `acceptEdits`, which also lets `mkdir`, `touch`, `rm`, `rmdir`, `mv`, `cp` and `sed` in the folder through |
+| Permissions as `can_use_tool` | As recommended, shown and answered as the requests of the hook, questions and plans included; the hook installed does not change |
+| Steer an owned session: queue, `interrupt`, stop | Queue, Interrupt and Stop for the sessions Blossom started, which the core of `main` now stops under `start`: the control request `interrupt`, once per turn. No `cancel`, since the core would send it to sessions of the terminal too, where nothing documented stops a turn |
+| The settings of the folder | Not read: `-p` runs the hooks and the MCP servers of a folder never trusted, so the adapter passes `--setting-sources=user` |
+| The account source on the screen | Not built: the core has no place for it; the guide, [../privacy.md](../privacy.md) and [../permissions.md](../permissions.md) say that each prompt draws on the user's plan or key |
 
 The screens of replying and steering are built over the mock, screens 1 and 3 of the design without what needs data Blossom does not have; see [../product/notch.md](../product/notch.md#reply) and [../design/panels.md](../design/panels.md#reply).
 
@@ -47,7 +60,26 @@ The screens of replying and steering are built over the mock, screens 1 and 3 of
 | What changed, open the diff, open in the editor | Not built. Blossom does not know what a session changed: it needs the adapter or the core to read the state of the repository, which is a decision of privacy of its own, see "Around the turn, for every agent" below |
 | A worktree in "Working · worktree <name>" | The branch: the core does not know whether a folder is a worktree |
 
-Still to build: the adapters of the real agents, step 3 on, starting with OpenCode and Claude Code; screen 2, the new session, whose intent `Start` the core already takes; "What changed", with its decision; and screens 4 and 5.
+Screen 2, the new session, is built over the mock too, from the command bar and with `N` in peek; see [../product/notch.md](../product/notch.md#new-session) and [../decisions/acting.md](../decisions/acting.md#the-new-session-panel).
+
+| Designed | Built as |
+|---|---|
+| "What should it do" | The field of the reply, three lines; `⌘↩` starts and `↩` breaks the line |
+| "Agent" | A button per agent that can start: its adapter runs, it declares `start`, acting is on for it. With none, neither the command bar nor peek offers the panel |
+| "Project" with its folder, branch and sessions | The folders the user started a session in from the panel, eight at most, kept in `state.json`, with "N sessions now" for the sessions Blossom started there, and "Choose a folder…", the folder panel of macOS. No branch: the core reads nothing in the folder |
+| "Works in: the folder / a new worktree" | The folder only; no control is drawn |
+| "Asks you before: commands / every edit" | Both, Every edit chosen when it opens, where the design chooses Commands |
+| "Runs in the background. Its requests come to the notch." | The last line of the content; the footer has `⌘↩` start and `esc` close |
+| What fails | Said under the panel, which stays open with everything typed and chosen |
+
+What screen 2 still lacks, each needing a decision or data first:
+
+- **A new worktree.** Decision 7 says the core makes it with `git worktree add`, the same for every agent, and leaves open where. To build it: where it goes (next to the repository, under `.git`, or in Blossom's folder), which branch it takes (a new one named after the prompt, or the current one detached), and who removes it and when (with the session, by hand, or never), with what happens to work left in it. Blossom would then run `git` in the user's repository and write there, which needs its own line in [../privacy.md](../privacy.md).
+- **Projects with their folder.** Peek by project and the list of the panel would name the folder of every project, not only the ones the user started a session in, if an adapter sent the folder of each session. The protocol carries `project`, a name, and `cwd` only from the host in `session/new`; an adapter would need to send the folder of a session it observes, a field of `session_info_update` within version `1`, with its own line in [../privacy.md](../privacy.md). Until then, `N` in peek chooses a folder only for a project Blossom started a session of.
+- **The branch of a folder.** The design writes `~/Documents/ideas/blossom · main`. The core would read `HEAD` of the folder, as the adapters already do for names.
+- **Real agents.** The adapters of OpenCode and Claude Code declare `start`; the panel assumes nothing of the mock and offers any agent that declares it.
+
+Still to build: the adapters of the other real agents, Codex, Gemini CLI, Copilot CLI and the Cursor CLI, in the order of step 4; for Claude Code, a place for the account source, in the core; "What changed", with its decision; and screens 4 and 5.
 
 Phase 25 built what the plan with an approval and the reply to a request need, with no screen: a permission request may carry what it would do, so the plan of `ExitPlanMode` reaches the notch as Markdown, and an option may take a note, so "Keep planning" tells the agent why; a question may hold up to four questions and take typed answers; and a session may say which terminal it runs in, so the notch can take the user there. The Claude Code adapter answers its plans and its questions this way, through the hook of `PermissionRequest`. See [../decisions/content.md](../decisions/content.md) and [../decisions/place.md](../decisions/place.md).
 

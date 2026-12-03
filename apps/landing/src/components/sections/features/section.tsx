@@ -1,9 +1,11 @@
 import { Reveal } from "@/components/ui/reveal";
+import { AttentionDemo } from "./attention";
 import { FeatureCard } from "./card";
 import { CommandDemo } from "./command";
 import { PipelinesDemo } from "./pipelines";
 import { PluginsDemo } from "./plugins";
 import { RequestsDemo } from "./requests";
+import { SessionsDemo } from "./sessions";
 
 export function FeaturesSection() {
   return (
@@ -12,8 +14,8 @@ export function FeaturesSection() {
         <Reveal className="flex flex-col gap-6 px-2 sm:px-0 md:flex-row md:items-end md:justify-between">
           <h2 className="max-w-md text-h3">Everything that needs you, in one place.</h2>
           <p className="max-w-xs text-body-base text-ink-muted">
-            Requests, pipelines, plugins and a command bar, all in the notch. Nothing else asks for
-            your attention.
+            Requests, sessions, pipelines, plugins and a command bar, all in the notch. Nothing else
+            asks for your attention.
           </p>
         </Reveal>
         <div className="mt-10 grid grid-cols-1 gap-4 sm:mt-16 md:grid-cols-2 lg:gap-6">
@@ -21,7 +23,7 @@ export function FeaturesSection() {
             identifier="requests"
             size="short"
             title="Answer from the notch"
-            body="A request opens without taking your keyboard. Click Allow and keep typing."
+            body="See the diff, command or plan, click Allow and keep typing."
             tone="bloom"
             seed={1}
             delay={0}
@@ -40,10 +42,32 @@ export function FeaturesSection() {
             <PipelinesDemo />
           </FeatureCard>
           <FeatureCard
+            identifier="sessions"
+            size="short"
+            title="Every session at a glance"
+            body="Grouped by agent or project, with plan limits and a way to its terminal."
+            tone="sun"
+            seed={5}
+            delay={0}
+          >
+            <SessionsDemo />
+          </FeatureCard>
+          <FeatureCard
+            identifier="attention"
+            size="short"
+            title="One list of what needs you"
+            body="When two or more things wait, they gather in one list, in order."
+            tone="rose"
+            seed={6}
+            delay={0.08}
+          >
+            <AttentionDemo />
+          </FeatureCard>
+          <FeatureCard
             identifier="plugins"
             size="tall"
             title="Plugins, sandboxed"
-            body="Every plugin runs in a sandbox. Network and files stay off until you say."
+            body="Sandboxed, with alerts of their own. Network and files stay off until you say."
             tone="mint"
             seed={3}
             delay={0}

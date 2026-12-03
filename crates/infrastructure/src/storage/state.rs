@@ -12,4 +12,6 @@ pub(super) struct StateDocument {
     pub introduction: Option<IntroductionDocument>,
     #[serde(default)]
     pub plugins: Map<String, Value>,
+    #[serde(default)]
+    pub folders: Vec<String>,
 }

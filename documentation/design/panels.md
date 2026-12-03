@@ -16,7 +16,7 @@ Sessions grouped by agent. Each group has a header and its rows. An agent that o
 
 Under the first strip, 6 below it and with the side margin of the panel, "Grouped by" at label size in secondary and, at the trailing edge, a segmented control with Agent and Project: the track in the raised fill, the selected item in the primary fill with dark text, as a light button is.
 
-Footer: `↑↓` move, `↩` open, `G` group and `esc` close, and `R` rename after `↩` open while a session row is selected. The hint "Opened by hovering the ear" gave its place to the keys: with `G` the five keys and the hint do not fit the 380 of the panel. While a name is typed: "Typing a name", then `↩` save and `esc` cancel.
+Footer: `↑↓` move, `↩` open, `G` group and `esc` close, and `R` rename after `↩` open while a session row is selected. `N`, which opens the new session, is not in the footer: with `R` the six keys need 391 points and the panel has 380, so it is the one key the footer leaves out; see [../decisions/keys.md](../decisions/keys.md). The hint "Opened by hovering the ear" gave its place to the keys: with `G` the five keys and the hint do not fit the 380 of the panel. While a name is typed: "Typing a name", then `↩` save and `esc` cancel.
 
 ### Peek by project
 
@@ -27,7 +27,7 @@ Built from the approved design "Peek by project". Caption: `3 projects`, not cou
 - **Row:** the row of peek, with the tile of its agent at 20 in place of the status icon, the title of the session alone, its branch in secondary when it is not the one of the project, and the same trailing value: the time, the progress or the stage while it works, or the chip of its state.
 - **Folded project:** a row of 32 that is a button, a chevron in tertiary, the project semibold and `1 session, done yesterday` in secondary. It opens in place like the project row, its chevron turned down, and takes the raised fill and the accent border when selected. Times are written with the words of the catalog: `done 12 min ago`, `done yesterday`, `done 3 days ago`.
 - **No project:** the sessions without a project, under that name, last.
-- The folder of a project, drawn at the trailing edge of its header in the design, is not drawn: the core does not know it. "N new here" in the footer of the design is not built.
+- The folder of a project, drawn at the trailing edge of its header in the design, is not drawn: the core does not know it. "N new here" of the design is the key `N`, which opens the new session, see below; it is not in the footer, as said above.
 
 ### Renaming
 
@@ -136,9 +136,23 @@ Built from the approved designs "Reply to a finished session" and "Steer a sessi
 6. **Steering form, under the field:** one line, 6 apart, each button 28 tall with radius 6, a symbol at caption size and a word at body size, medium, 9 at its sides: Stop on the left, `stop.fill`, its word and symbol in the failed color with the border of the failed chip and no fill, "Press again to stop" after a first press; then at the trailing edge Interrupt, `bolt.fill`, secondary; and Queue, `text.append`, primary.
 7. **Not sent:** a line at caption size in secondary under everything else, wrapping.
 
-Footer, with no hint: `↩` send, `⇧↩` line and `esc` back in the reply form; `↩` queue, `⌘↩` interrupt, `⌘.` stop and `esc` back in the steering form, without the two in the middle for an agent that cannot cancel. `↩` and `esc` are buttons. Without acting, the panel shows its header and what failed, with no field, no buttons and only `esc` back.
+Footer, with no hint: `↩` send, `⇧↩` line and `esc` back in the reply form; `↩` queue, `⌘↩` interrupt, `⌘.` stop and `esc` back in the steering form, without the two in the middle for a session the core cannot cancel. `↩` and `esc` are buttons. Without acting, the panel shows its header and what failed, with no field, no buttons and only `esc` back.
 
 The design's "What changed" block, the files with `+48 −12`, "3 files · not committed" and the two icons to open the diff and the editor, is not built: see [../roadmap/acting.md](../roadmap/acting.md). Neither is the hint "Opened from its toast": the panel opens from the toast and from detail, and the core does not keep which.
+
+## New session
+
+Built from the approved design "Start a session from the notch". The standard frame, 380 wide, where the design is 440: with "Works in" not built, "Asks you before" takes a line of its own and the rest fits. Caption: "New session"; the stack and the badge of the ear on the right, as in every panel. The content has the margins of the frame and 12 between blocks; each block has its label at label size in secondary, 6 above what it names.
+
+1. **What should it do:** the field of the reply form, 68 tall on the raised fill with radius 10 and a border of 1.5 in the accent, the text at body size, scrolling inside once it is longer. No placeholder: the label says what goes in it.
+2. **Agent:** one button per agent, 6 apart, wrapping: the tile at 20, 6, the name at body size medium in the text color; 5 above, below and before, 9 after; the raised fill and radius 6; the chosen one with a border of 1.5 in the accent.
+3. **Project:** one row per folder, 2 apart, then "Choose a folder…" at body size in secondary. A row is a button with 7 above and below and 8 at the sides: the name of the folder at body size medium, and under it, 2 below, its path with `~` for the home folder at caption size in secondary, cut in its middle, followed by "· 2 sessions now" while Blossom started sessions there that are open. The chosen row has the raised fill, radius 6, and a `checkmark` at caption size at its trailing edge. A remembered folder has, last, an `xmark` at caption size in tertiary in a square of 28: "Forget this folder" for the tooltip, "Forget <folder>" for VoiceOver. The list is as tall as its rows up to 138 and then scrolls inside; when the window is short it gives way first, down to 44.
+4. **Asks you before:** on one line, the label on the left and, at the trailing edge, the segmented control of peek's "Grouped by" with Commands and Every edit.
+5. **Under everything:** at caption size, the line of what did not start in the text color, then "Runs in the background. Its requests come to the notch." in secondary, or "Starting…" while the agent has not answered. In the design the sentence sits in the footer as its hint; beside the keys it does not fit 380, so it closes the content, as the line of the reply form does.
+
+Footer, with no hint: `⌘↩` start and `esc` close, both buttons.
+
+Not built: "Works in" with "The folder" and "A new worktree", and the branch beside the path of a folder; see [../roadmap/acting.md](../roadmap/acting.md).
 
 ## Command
 
@@ -181,7 +195,7 @@ Built as drawn. The differences, each listed in [../roadmap/README.md](../roadma
 
 - The keycap on a light button keeps the color of the label, as on the request panel, not the grey of the design.
 - The tile of Gemini CLI takes the colors its adapter announces, `#8E75B2`, not the blue of the design.
-- The agents step has seventeen rows: OpenCode, Copilot CLI, Antigravity CLI, Grok Build, Kiro CLI, Kimi Code, Mistral Vibe, Qoder CLI, Qwen Code, ZCode, Devin CLI, CodeBuddy Code and Droid join the four drawn, and the fourth is named "Cursor", as drawn, for the Cursor CLI.
+- The agents step has twenty-seven rows: OpenCode, Copilot CLI, Antigravity CLI, Grok Build, Kiro CLI, Kimi Code, Mistral Vibe, Qoder CLI, Qwen Code, ZCode, Devin CLI, CodeBuddy Code, Droid, Codewhale, Hermes Agent, Trae, QoderWork, QwenWork, Pi, Oh My Pi, Gajae-Code, Amp and MiMoCode join the four drawn, and the fourth is named "Cursor", as drawn, for the Cursor CLI.
 - Until Blossom has looked, a row says "Looking on this Mac" and cannot be checked.
 - Past eight rows and a half the list scrolls, so the footer stays in the window; a test of the app measures the step with every agent Blossom includes.
 - The ring stands still under Reduce Motion.

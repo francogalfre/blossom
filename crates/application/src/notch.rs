@@ -5,7 +5,7 @@ use blossom_domain::agent::AgentIdentifier;
 use blossom_domain::request::RequestIdentifier;
 use blossom_domain::time::EpochMilliseconds;
 
-use crate::acting::{SessionCall, session_calls};
+use crate::acting::{ActingState, SessionCall, remembered, session_calls};
 use crate::adapter::limits::within_limits;
 use crate::adapter::{
     Adapter, AdapterIdentifier, Launch, LaunchNumber, has_a_process, launches, owned_by,
@@ -138,6 +138,10 @@ impl Notch {
                     installed: configuration.catalog.installed,
                     ..PackageState::default()
                 },
+                acting: ActingState {
+                    folders: remembered(configuration.folders),
+                    ..ActingState::default()
+                },
                 ..NotchState::default()
             }),
             has_news: false,
@@ -263,6 +267,11 @@ impl Shared {
         let have_records_changed = self.state.plugins.records != previous.plugins.records;
         let catalog = record(&self.state);
         let has_catalog_changed = catalog != record(previous);
+        if self.state.acting.folders != previous.acting.folders {
+            let _ = self
+                .configuration_store
+                .save_folders(&self.state.acting.folders);
+        }
         if !have_preferences_changed
             && !have_adapters_changed
             && !have_plugins_changed
@@ -583,6 +592,7 @@ mod tests {
     use crate::adapter::{AdapterActivity, AdapterSummary, StopReason};
     use std::collections::BTreeMap;
 
+    use crate::acting::Folder;
     use crate::configuration::{AdapterCommand, Configuration};
     use crate::connection::{ConnectionReport, Hooks, IncludedAdapter, Installation};
     use crate::limits::LimitsSource;
@@ -670,6 +680,7 @@ mod tests {
                 plugin_records: BTreeMap::new(),
                 catalog: CatalogRecord::default(),
                 introduction: self.introduction,
+                folders: Vec::new(),
             })
         }
 
@@ -715,6 +726,10 @@ mod tests {
             self.saved("introduction")?;
             self.saved_introductions.lock().unwrap().push(introduction);
             Ok(())
+        }
+
+        fn save_folders(&self, _folders: &[Folder]) -> Result<(), NotSaved> {
+            self.saved("folders")
         }
     }
 
@@ -1054,6 +1069,7 @@ mod tests {
                     outcome: Ok(PluginDescription {
                         contract_version: 1,
                         asks_for_alerts: false,
+                        links: Default::default(),
                         display_name: "Weather".to_owned(),
                         logo: None,
                         digest: String::new(),

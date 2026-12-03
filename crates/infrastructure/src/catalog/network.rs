@@ -40,6 +40,7 @@ fn entry() -> CatalogEntry {
         folders: Vec::new(),
         settings: Vec::new(),
         hidden: Vec::new(),
+        alerts: None,
         indicator: true,
         commands: Vec::new(),
         panel: false,

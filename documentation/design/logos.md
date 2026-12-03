@@ -62,12 +62,14 @@ Shapes come from [Simple Icons](https://simpleicons.org), pinned at version 16.3
 | `replit` | Replit Agent | `replit` | `#F26207` |
 | `opencode` | OpenCode | `opencode` | `#F2F2F0` |
 | `warp` | Warp | `warp` | `#01A4FF` |
-| `qwen` | Qwen Code | `qwen` | `#6950EF` |
+| `qwen` | Qwen Code, QwenWork | `qwen` | `#6950EF` |
 | `mistral` | Mistral, Mistral Vibe | `mistralai` | `#FA520F` |
 | `v0` | v0 | `v0` | `#F2F2F0` |
 | `codex` | Codex | OpenAI's official brand assets | `#F2F2F0` |
 | `kimi` | Kimi Code | `kimi` | `#F2F2F0` |
 | `codebuddy` | CodeBuddy Code | `codebuddy` | `#6C4DFF` |
+| `trae` | Trae | `trae` | `#32F08C` |
+| `pi` | Pi | `pi` | `#F2F2F0` |
 
 ### Pipelines
 
@@ -103,7 +105,8 @@ Codex is not in this table: its shape is taken from OpenAI's official brand asse
 
 | Product | Note |
 |---|---|
-| Aider, Goose, Devin, Kiro, Roo Code, Continue, Tabnine, Cody, Bolt, Lovable, Grok, Antigravity, Qoder, Droid | No entry |
+| Aider, Goose, Devin, Kiro, Roo Code, Continue, Tabnine, Cody, Bolt, Lovable, Grok, Antigravity, Qoder, Droid, Codewhale, Gajae-Code, MiMoCode | No entry |
+| Hermes Agent | The entry `hermes` of Simple Icons is the logo of Hermes, the parcel service at myhermes.de, and `#0091CD` is its color. It is not the mark of Hermes Agent or of Nous Research, so it does not ship under that name |
 | ZCode | The entry `zdotai` of Simple Icons is the mark of Z.ai, the company that makes ZCode, not a mark of ZCode, so it does not ship under that name |
 | Amp | The entry `amp` of Simple Icons is the logo of AMP, the web framework at amp.dev, and `#005AF0` is its color. It is not the mark of the Amp agent, so it does not ship under that name |
 | Azure DevOps, AWS CodeBuild | No entry |

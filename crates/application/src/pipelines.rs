@@ -16,6 +16,7 @@ use crate::mode::{
     CurrentStage, LiveSession, Mode, Panel, Peek, PeekEntry, SessionRow, ShownToast, ToastContent,
 };
 use crate::reducer::reduce;
+use crate::signal::Signal;
 use crate::state::{Ear, NotchState, ToastIdentifier, ToastKind};
 
 const STAGE_NAMES: [&str; 4] = ["build", "test", "package", "deploy"];
@@ -45,6 +46,20 @@ fn a_run_advances_through_its_stages() {
     assert_eq!(Mode::from(&testing), live(Some(current("test", 2))));
     assert_eq!(testing.cue, None);
     assert!(testing.toasts.is_empty());
+}
+
+#[test]
+fn live_speaks_the_stage_of_a_run_and_not_its_name() {
+    let titled = apply([
+        started("run", "pipeline"),
+        Event::SessionTitled {
+            session_identifier: identifier("run"),
+            title: "CI".to_owned(),
+        },
+        stages("run", [StageStatus::Working; 4]),
+    ]);
+
+    assert_eq!(Mode::from(&titled), live(Some(current("build", 1))));
 }
 
 #[test]
@@ -311,6 +326,69 @@ fn runs_and_agents_share_the_ear_and_its_priority() {
     assert_eq!(ear.priority, Priority::Failed);
 }
 
+#[test]
+fn an_agent_that_works_is_live_before_a_run_that_worked_longer() {
+    let state = apply([
+        Event::AgentAnnounced(identity("aurora")),
+        started("run", "pipeline"),
+        stages("run", [StageStatus::Working; 4]),
+        Event::SessionStarted(Session {
+            since: EpochMilliseconds(5_000),
+            ..session("session", "aurora")
+        }),
+    ]);
+
+    let Mode::Live(live) = Mode::from(&state) else {
+        panic!("nothing is live");
+    };
+    assert_eq!(live.agent, identity("aurora"));
+    assert_eq!(live.stage, None);
+    assert_eq!(live.others_working, 1);
+}
+
+#[test]
+fn a_run_is_not_live_while_an_agent_waits_for_you() {
+    let state = apply([
+        Event::AgentAnnounced(identity("aurora")),
+        started("run", "pipeline"),
+        stages("run", [StageStatus::Working; 4]),
+        started("session", "aurora"),
+        updated("session", SessionStatus::Waiting),
+        Event::SignalReceived(Signal::ToastElapsed(ToastIdentifier(1))),
+    ]);
+
+    assert_eq!(Mode::from(&state), Mode::Idle);
+    assert_eq!(Ear::from(&state).priority, Priority::NeedsYou);
+}
+
+#[test]
+fn a_run_is_not_live_while_a_request_of_an_agent_is_put_off() {
+    let state = apply([
+        Event::AgentAnnounced(identity("aurora")),
+        started("run", "pipeline"),
+        stages("run", [StageStatus::Working; 4]),
+        started("session", "aurora"),
+        Event::RequestRaised(approval("session")),
+        Event::IntentReceived(Intent::PutOffRequest),
+    ]);
+
+    assert_eq!(Mode::from(&state), Mode::Idle);
+}
+
+#[test]
+fn a_run_is_live_next_to_an_agent_that_finished() {
+    let state = apply([
+        Event::AgentAnnounced(identity("aurora")),
+        started("session", "aurora"),
+        updated("session", SessionStatus::Failed),
+        started("run", "pipeline"),
+        stages("run", [StageStatus::Working; 4]),
+        Event::SignalReceived(Signal::ToastElapsed(ToastIdentifier(1))),
+    ]);
+
+    assert_eq!(Mode::from(&state), live(Some(current("build", 1))));
+}
+
 fn apply(events: impl IntoIterator<Item = Event>) -> NotchState {
     after(
         NotchState::default(),
@@ -426,7 +504,7 @@ fn current(name: &str, position: usize) -> CurrentStage {
 fn live(stage: Option<CurrentStage>) -> Mode {
     Mode::Live(LiveSession {
         agent: service(),
-        activity: None,
+        spoken_activity: None,
         progress: None,
         since: EpochMilliseconds(0),
         stage,

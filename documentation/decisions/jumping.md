@@ -9,7 +9,7 @@
 ## Decision
 
 - **The core decides, the app runs.** From the terminal of a session, `JumpPlan::of` in `crates/application/src/jump/plan.rs` makes a plan of two lists: the steps of the panes, run in order, each whatever the one before did, and the targets, tried in order until one is reached. A multiplexer comes first, tmux before Zellij, then the pane of WezTerm or kitty, then the tab of Terminal, iTerm2 or Ghostty, then the folder of an editor, and last the application. `SessionDetail.canJumpToTerminal` is true when there is a plan. The port `Terminals` takes the plan; the bridge passes it to Swift as `JumpPlan`, and `TerminalJumpRunner` in `apps/macos/sources/platform/terminal/` runs it on a queue of its own, never on the main thread.
-- **Which application.** The bundle identifier the hook read, or, without it, the one `TERM_PROGRAM` names (`Apple_Terminal`, `iTerm.app`, `ghostty`, `WezTerm`), or `ZED_TERM`, `KITTY_WINDOW_ID` or `WEZTERM_PANE`. Without any of them, the first process above the agent that macOS lists as a regular application, which inside tmux or Zellij is their server and leads nowhere, so a multiplexer gets no such target.
+- **Which application.** The bundle identifier the hook read, or, without it, the one `TERM_PROGRAM` names (`Apple_Terminal`, `iTerm.app`, `ghostty`, `WezTerm`, and `t3code` and `Orca`, the terminals of T3 Code and Orca), or `ZED_TERM`, `KITTY_WINDOW_ID` or `WEZTERM_PANE`. Without any of them, the first process above the agent that macOS lists as a regular application, which inside tmux or Zellij is their server and leads nowhere, so a multiplexer gets no such target.
 - **What each terminal reaches.**
 
 | Terminal | How | Reaches |
@@ -22,6 +22,7 @@
 | WezTerm | `wezterm cli activate-pane --pane-id <pane>`, with `WEZTERM_UNIX_SOCKET`, then the application | The pane inside its window; with several windows the window in front may be another |
 | kitty | `kitten @ --to unix:<socket> focus-window --match id:<window>`, only with `allow_remote_control` and `listen_on`, then the application | The window of kitty |
 | VS Code, Cursor, Windsurf, Antigravity, Zed | The working folder of the agent, opened with that application | The window of the folder |
+| T3 Code, Orca | The application. Orca's command to show one of its terminals needs a handle the hook does not capture yet, see [../roadmap/orca.md](../roadmap/orca.md) | The application |
 | Warp, Alacritty, Hyper, cmux and the rest | The application | The application |
 
 - **Apple Events in the process, with arguments.** Each script is a constant text in `TerminalScript`, compiled with `NSAppleScript`, and called by an Apple Event of its own handler, `jump`, whose parameters are a list of texts, `AppleScriptAutomation.call`. A value is a parameter, never a part of the text, so a quote, a line break or `«event»` in it is a string compared with `is`. The scripts name the terms of each terminal by their codes, read from its dictionary, and their application by a variable, so they compile without the application and a test compiles all three anywhere. Each script returns false when its application is not running, and waits five seconds at most. AppleScript is thread-safe since Mac OS X 10.6, its release notes say, `NSAppleScript` included; an older guide lists `NSAppleScript` as main-thread only, so the queue of the jumps runs one at a time.
@@ -52,7 +53,7 @@ What no test holds: the values name things of the user, and a hook can be imitat
 
 ## Consequences
 
-- Terminal, iTerm2, Ghostty 1.4.0 or later and tmux inside those three reach the tab or the pane; Zellij, WezTerm and kitty reach the pane and bring the application forward; the editors reach the window of the folder; the rest only come forward.
+- Terminal, iTerm2, Ghostty 1.4.0 or later and tmux inside those three reach the tab or the pane; Zellij, WezTerm and kitty reach the pane and bring the application forward; the editors reach the window of the folder; the rest, T3 Code and Orca among them, only come forward.
 - The first jump to each terminal shows the dialog of Automation. Without the permission, everything else works, and the jump brings the application forward as before.
 - Ghostty before 1.4.0 has no `tty`, and with `macos-applescript = false` it answers no script: the script fails and the application comes forward. kitty without remote control does the same.
 - A tmux server started in one terminal and attached from another keeps the bundle identifier of the first, so the jump moves the client but may select a tab of the wrong application.

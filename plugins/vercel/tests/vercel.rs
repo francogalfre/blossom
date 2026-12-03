@@ -25,20 +25,19 @@ fn it_reads_the_api_with_a_bearer_token_links_to_the_pages_and_never_sends() {
     let description = vercel.description();
 
     assert_eq!(description.display_name, "Vercel");
-    assert_eq!(
-        description.asks.hosts,
-        BTreeSet::from([HOST.to_owned(), PAGES.to_owned()])
-    );
+    assert_eq!(description.contract_version, 2);
+    assert_eq!(description.asks.hosts, BTreeSet::from([HOST.to_owned()]));
+    assert_eq!(description.links, BTreeSet::from([PAGES.to_owned()]));
     assert!(description.asks.sends.is_empty());
     assert!(description.asks.sends_with_credential.is_empty());
     assert!(description.asks.paths.is_empty());
     assert!(description.folders.is_empty());
     assert_eq!(
         description.credentials,
-        [HOST, PAGES].map(|host| Credential {
-            host: host.to_owned(),
+        [Credential {
+            host: HOST.to_owned(),
             kind: CredentialKind::Bearer,
-        })
+        }]
     );
     assert_eq!(
         description
@@ -507,7 +506,7 @@ fn loaded(answers: &[(&str, u16, &str)]) -> (TemporaryFolder, LoadedPlugin, Arc<
 
 fn trusted() -> Access {
     Access {
-        hosts: BTreeSet::from([HOST.to_owned(), PAGES.to_owned()]),
+        hosts: BTreeSet::from([HOST.to_owned()]),
         credentials: BTreeMap::from([(HOST.to_owned(), CredentialKind::Bearer)]),
         ..Access::default()
     }

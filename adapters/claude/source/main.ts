@@ -2,11 +2,14 @@ import { homedir, userInfo } from "node:os";
 import { join } from "node:path";
 import {
   type AdapterManifest,
+  HookSessionTracker,
   type Host,
   listenForHookEvents,
   processExists,
   serve,
 } from "@blossom/adapter";
+import { OwnedSessions } from "./acting/sessions.ts";
+import { claudeCodeAgent } from "./hook/agent.ts";
 import { UsageProbe } from "./limits/probe.ts";
 import { SessionTracker } from "./session/tracker.ts";
 import { TranscriptReader } from "./transcript/reader.ts";
@@ -30,6 +33,14 @@ const probe = new UsageProbe({
   idleInMilliseconds: 90_000,
 });
 
+const owned = new OwnedSessions({
+  program: "claude",
+  environment: process.env,
+  patienceInMilliseconds: 25_000,
+  graceInMilliseconds: 500,
+  mostRunning: 4,
+});
+
 const manifest: AdapterManifest = {
   displayName: "Claude Code",
   agents: [
@@ -39,6 +50,7 @@ const manifest: AdapterManifest = {
       colors: { background: "#d97757", foreground: "#ffffff" },
       logo: { catalog: "claude" },
       limits: "command",
+      capabilities: { start: true },
     },
   ],
 };
@@ -51,6 +63,16 @@ async function track(host: Host): Promise<void> {
     millisecondsACompletionWaitsAfterASubagent,
     runAfter,
   );
+  owned.connect({
+    tracker: new HookSessionTracker(
+      host,
+      claudeCodeAgent(host, agentIdentifier),
+      () => true,
+      millisecondsACompletionWaitsAfterASubagent,
+      runAfter,
+    ),
+    isObserved: (sessionIdentifier) => tracker.isTracking(sessionIdentifier),
+  });
   try {
     const stopListening = await listenForHookEvents(
       agentIdentifier,
@@ -78,4 +100,14 @@ function runAfter(milliseconds: number, callback: () => void): () => void {
   return () => clearTimeout(timer);
 }
 
-await serve(manifest, (host) => void track(host), { readLimits: () => probe.read() });
+await serve(manifest, (host) => void track(host), {
+  readLimits: () => probe.read(),
+  newSession: (request) => owned.newSession(request),
+  prompt: (prompt, cancellation) => owned.prompt(prompt, cancellation),
+  cancelTurn: (cancellation) => owned.cancelTurn(cancellation),
+  closeSession: (sessionId) => owned.closeSession(sessionId),
+  stop: () => {
+    probe.stop();
+    return owned.stop();
+  },
+});
