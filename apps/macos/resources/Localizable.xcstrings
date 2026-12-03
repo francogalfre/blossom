@@ -383,6 +383,9 @@
     "Gemini CLI runs its hooks only in folders you trusted in it." : {
       "extractionState" : "manual"
     },
+    "Hermes asks once before it runs each of these hooks: start hermes chat in a terminal and allow them." : {
+      "extractionState" : "manual"
+    },
     "group" : {
       "extractionState" : "manual"
     },

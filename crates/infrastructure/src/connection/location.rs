@@ -45,6 +45,8 @@ impl Location {
             IncludedAdapter::Devin => (&[], Some(".config/devin/config.json"), Shape::Grouped),
             IncludedAdapter::CodeBuddy => (&[], Some(".codebuddy/settings.json"), Shape::Grouped),
             IncludedAdapter::Droid => (&[], Some(".factory/settings.local.json"), Shape::Grouped),
+            IncludedAdapter::Codewhale => (&[], Some(".codewhale/config.toml"), Shape::Flat),
+            IncludedAdapter::Hermes => (&[], Some(".hermes/config.yaml"), Shape::Flat),
         };
         Self {
             folders,

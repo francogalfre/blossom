@@ -45,6 +45,8 @@ Read the rest when the task touches it.
 | [roadmap/devin.md](roadmap/devin.md) | How does Devin CLI connect through hooks with a payload and an answer of their own, how are its permission prompts answered from the notch, and what of it rests on its documentation alone? Answered: built from its hooks, not yet run against a real Devin CLI |
 | [roadmap/codebuddy.md](roadmap/codebuddy.md) | How does CodeBuddy Code connect through hooks in the format of Claude Code, and why are its permissions answered in it, and what of it rests on its documentation alone? Answered: built from its hooks, observing, not yet run against a real CodeBuddy Code |
 | [roadmap/droid.md](roadmap/droid.md) | How does Droid connect through hooks in the format of Claude Code, which of its files takes them, and why are its permissions answered in it, and what of it rests on its documentation alone? Answered: built from its hooks, observing, not yet run against a real Droid |
+| [roadmap/codewhale.md](roadmap/codewhale.md) | How does Codewhale connect through its hooks in TOML, how does the context its variables carry reach Blossom without the shell reading it, and what of it rests on its documentation and its source alone? Answered: built from its hooks, observing, not yet run against a real Codewhale |
+| [roadmap/hermes.md](roadmap/hermes.md) | How does Hermes Agent connect through its shell hooks in YAML, run without a shell and allowed by the user one by one, and what of it rests on its documentation and its source alone? Answered: built from its hooks, observing, not yet run against a real Hermes Agent |
 | [roadmap/signin.md](roadmap/signin.md) | Can a plugin sign in to GitHub, GitLab, Linear, Sentry, Vercel or Jira instead of taking a pasted token, and does the OAuth of their MCP servers help? |
 | [roadmap/acting.md](roadmap/acting.md) | Can Blossom reply to, start, queue, interrupt and stop agent sessions from the notch, and what happens to a session the terminal still holds? |
 | [roadmap/waiting.md](roadmap/waiting.md) | Can the transcript of the Cursor CLI tell that a session waits for an approval or a question? |
@@ -76,6 +78,8 @@ Read the rest when the task touches it.
 | [`../adapters/devin/README.md`](../adapters/devin/README.md) | How do I show Devin CLI in the notch, answer its permission prompts, and install or remove its hooks? |
 | [`../adapters/codebuddy/README.md`](../adapters/codebuddy/README.md) | How do I show CodeBuddy Code in the notch, and install or remove its hooks? |
 | [`../adapters/droid/README.md`](../adapters/droid/README.md) | How do I show Droid in the notch, and install or remove its hooks? |
+| [`../adapters/codewhale/README.md`](../adapters/codewhale/README.md) | How do I show Codewhale in the notch, what its switch of hooks means, and install or remove its hooks? |
+| [`../adapters/hermes/README.md`](../adapters/hermes/README.md) | How do I show Hermes Agent in the notch, allow its hooks, and install or remove them? |
 | [`../adapters/opencode/README.md`](../adapters/opencode/README.md) | How do I show OpenCode in the notch? |
 | [`../adapters/actions/README.md`](../adapters/actions/README.md) | How do I show the runs of my GitHub repositories in the notch? |
 

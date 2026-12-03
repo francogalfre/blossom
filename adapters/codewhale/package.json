@@ -1,0 +1,30 @@
+{
+  "name": "@blossom/codewhale",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shows the sessions of Codewhale: its status, the tool in use, its folder, its steps and its subagents.",
+  "type": "module",
+  "scripts": {
+    "build": "blossom-adapter",
+    "lint": "tsc --project tsconfig.json",
+    "test": "bun test --timeout 60000 ./tests/payload.ts ./tests/tracker.ts ./tests/liveness.ts ./tests/server.ts ./tests/hooks.ts"
+  },
+  "dependencies": {
+    "@blossom/adapter": "workspace:*"
+  },
+  "blossom": {
+    "adapter": {
+      "displayName": "Codewhale",
+      "tool": {
+        "displayName": "Codewhale",
+        "program": "codewhale"
+      },
+      "hooks": [
+        {
+          "template": "hooks.toml",
+          "target": ".codewhale/config.toml"
+        }
+      ]
+    }
+  }
+}
