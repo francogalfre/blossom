@@ -92,7 +92,7 @@ Every file is opened without following a link in its last part and without waiti
 
 ## Acting on sessions
 
-The manifest an adapter answers `initialize` with may declare, for each agent, what the adapter can do for it: start a session, continue one, cancel a turn; see [protocol.md](protocol.md#acting-on-a-session). A package is no different from an own adapter there: what it declares is all the host may ask of it, and only after the user turns acting on for that agent. None of the packages of this repository declares a capability yet; the mock adapter does, to build and test against.
+The manifest an adapter answers `initialize` with may declare, for each agent, what the adapter can do for it: start a session, continue one, cancel a turn; see [protocol.md](protocol.md#acting-on-a-session). A package is no different from an own adapter there: what it declares is all the host may ask of it, and only after the user turns acting on for that agent. Of the packages of this repository, only `opencode` declares capabilities, `start` and `prompt`, which it maps onto OpenCode's background service; see [../roadmap/opencode.md](../roadmap/opencode.md#acting-on-sessions). The mock adapter declares all three, to build and test against.
 
 ## Running a package
 

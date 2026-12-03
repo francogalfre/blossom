@@ -34,7 +34,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 7 | Codex | high | The thirteen checks of its guide |
 | 8 | Gemini CLI | high | The thirteen checks of its guide |
 | 9 | Cursor CLI | high | The thirteen checks of its guide, starting with the order of the fields of a payload |
-| 10 | OpenCode | high | The thirteen checks of its guide: the service it finds, a permission and a question answered from Blossom |
+| 10 | OpenCode | high | The twenty checks of its guide: the service it finds, a permission and a question answered from Blossom, and from 14 a session started, continued in the terminal and closed from Blossom |
 | 11 | GitHub Copilot CLI | high | The fifteen checks of its guide, starting with the payload on standard input and the process of a hook; nobody has run them yet |
 | 12 | VoiceOver | high | The pass of [../quality.md](../quality.md) |
 | 13 | Adapters from the catalog | high | Checking, an update tried and kept, one that does not start and goes back, other hooks and Repair, a revocation, keyboard and VoiceOver, a package written by hand |
@@ -274,7 +274,7 @@ Write `~/Library/Application Support/Blossom Development/configuration.json`, th
 
 ### 10. OpenCode
 
-"Checks by hand" in [`../../adapters/opencode/README.md`](../../adapters/opencode/README.md#checks-by-hand), thirteen steps. The adapter has not been run against a real OpenCode; it was tested against a server that speaks what the source of OpenCode 2.4.3 says.
+"Checks by hand" in [`../../adapters/opencode/README.md`](../../adapters/opencode/README.md#checks-by-hand), twenty steps. The adapter has not been run against a real OpenCode; it was tested against a server that speaks what the source of OpenCode 2.4.3 says. Steps 14 to 20 act on OpenCode: with no screen that sends these intents, drive the adapter over its standard input as step 1 of "Acting on sessions" below does for the mock, with acting on for OpenCode and in a scratch folder; they cover checks 12 and 13 of [acting.md](acting.md#not-verified).
 
 ### 11. GitHub Copilot CLI
 
@@ -631,7 +631,7 @@ Build Focus and Breaks with `bun run build` in `plugins/focus` and `plugins/brea
 
 ### 30. Acting on sessions
 
-No screen sends these intents yet, so the checks are of the protocol and of the mock. The checks with real agents are "Not verified" in [acting.md](acting.md#not-verified); run them before the adapter of that agent declares a capability.
+No screen sends these intents yet, so the checks are of the protocol and of the mock. The checks with real agents are "Not verified" in [acting.md](acting.md#not-verified); run them before the adapter of that agent declares a capability. The OpenCode adapter declares `start` and `prompt` before its checks 12 and 13 were run, from its source alone; they are steps 14 to 20 of surface 10, and acting stays off for OpenCode until the user turns it on.
 
 1. **The mock by hand.** From the root of the clone, `bun run adapters/mock/source/main.ts 1`, then type one line at a time: `{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":1}}`; the manifest names `"capabilities":{"start":true,"prompt":true,"cancel":true}` for Aurora. Then `{"jsonrpc":"2.0","id":1,"method":"session/new","params":{"agentId":"aurora","cwd":"/tmp","approval":"ask_before_edits"}}`: a `session/started` for `aurora-owned-1` comes before the answer with its `sessionId`. Then `{"jsonrpc":"2.0","id":2,"method":"session/prompt","params":{"sessionId":"aurora-owned-1","prompt":[{"type":"text","text":"Write the tests"}]}}`: the turn works and asks `Edit README.md`; answer its request with `{"jsonrpc":"2.0","id":<its id>,"result":{"outcome":{"outcome":"selected","optionId":"allow"}}}` and the answer to `2` is `end_turn`. Send another prompt and, while it works, `{"jsonrpc":"2.0","method":"session/cancel","params":{"sessionId":"aurora-owned-1"}}`: its answer is `cancelled`. A prompt to `borealis-session` is refused with `-32010`. End with `ctrl-D`.
 2. **The setting in the file.** With dev, quit, add `"acting": ["aurora"]` to the entry of the mock in `adapters/mock/local.json` and start again; turning an adapter off and on in the Agents pane keeps the line, and the file has no `acting` for an adapter where it is off.
