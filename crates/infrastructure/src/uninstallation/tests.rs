@@ -271,6 +271,47 @@ fn the_configuration_of_hermes_loses_the_entries_of_blossom_and_keeps_those_of_t
 }
 
 #[test]
+fn the_modules_of_blossom_in_pi_and_oh_my_pi_are_deleted_and_those_of_the_user_stay() {
+    let home = TemporaryFolder::new("uninstallation-modules");
+    let folder = data(&home.0, "Blossom");
+    write(&folder.join("configuration.json"), "{}");
+    let mut modules = Vec::new();
+    for (adapter, extensions) in [
+        (IncludedAdapter::Pi, ".pi/agent/extensions"),
+        (IncludedAdapter::Omp, ".omp/agent/extensions"),
+    ] {
+        let module = home.0.join(extensions).join("blossom.ts");
+        write(
+            &module,
+            &format!(
+                "const socketPath = `${{process.env.HOME}}/Library/Application Support/Blossom/{}/socket`;\n",
+                adapter.name()
+            ),
+        );
+        write(
+            &home.0.join(extensions).join("theirs.ts"),
+            "export default () => {};\n",
+        );
+        modules.push((adapter, module));
+    }
+
+    let plan = Uninstallation::plan(&home.0, &folder, false).unwrap();
+
+    assert_eq!(
+        plan.hooks
+            .iter()
+            .map(|removal| (removal.adapter, removal.path.clone()))
+            .collect::<Vec<_>>(),
+        modules
+    );
+    assert!(plan.carry_out().is_empty());
+    for (_, module) in &modules {
+        assert!(!module.exists());
+        assert!(module.with_file_name("theirs.ts").exists());
+    }
+}
+
+#[test]
 fn the_settings_of_the_agents_that_copied_claude_code_lose_the_hooks_of_blossom_alone() {
     for (adapter, target) in [
         (IncludedAdapter::Qoder, ".qoder/settings.json"),

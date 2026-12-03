@@ -45,6 +45,8 @@ The Hermes Agent adapter follows the same rules, with `~/Library/Application Sup
 
 The Trae, QoderWork and QwenWork adapters follow the same rules, with `~/Library/Application Support/Blossom/trae/socket`, `qoderwork/socket` and `qwenwork/socket` there, and the commands built by the same code of the SDK. None has a hook that prints: Trae has no `PermissionRequest`, and the `PermissionRequest` of QoderWork and QwenWork, which document no answer to it, posts with the command of every other event, which the adapter reads as a notification and never holds. Trae runs hooks in a sandbox unless the user chooses to run them locally, and a hook in the sandbox may not reach the socket; it then ends as any hook does with Blossom closed, printing nothing. See [../roadmap/trae.md](../roadmap/trae.md), [../roadmap/qoderwork.md](../roadmap/qoderwork.md) and [../roadmap/qwenwork.md](../roadmap/qwenwork.md).
 
+The Pi and Oh My Pi adapters follow the same rules, with `~/Library/Application Support/Blossom/pi/socket` and `omp/socket`. No hook posts there: a module of Blossom's own, loaded by the agent into its own process, posts with `node:http` one line of JSON per event, a few fields of it, one post at a time, and swallows every error, see [module.md](module.md). Nothing it receives is printed or returned to the agent, except the answer to a plan review of Oh My Pi, which the module checks, `execute`, or `refine` with a note, before it hands it to Oh My Pi. See [../roadmap/pi.md](../roadmap/pi.md) and [../roadmap/omp.md](../roadmap/omp.md).
+
 ## Consequences
 
 - Another user of the Mac can neither reach the socket nor put one in its place.

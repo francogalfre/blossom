@@ -24,6 +24,8 @@ pub enum IncludedAdapter {
     Trae,
     QoderWork,
     QwenWork,
+    Pi,
+    Omp,
     Actions,
 }
 
@@ -52,6 +54,8 @@ impl From<connection::IncludedAdapter> for IncludedAdapter {
             connection::IncludedAdapter::Trae => Self::Trae,
             connection::IncludedAdapter::QoderWork => Self::QoderWork,
             connection::IncludedAdapter::QwenWork => Self::QwenWork,
+            connection::IncludedAdapter::Pi => Self::Pi,
+            connection::IncludedAdapter::Omp => Self::Omp,
             connection::IncludedAdapter::Actions => Self::Actions,
         }
     }
@@ -82,6 +86,8 @@ impl From<IncludedAdapter> for connection::IncludedAdapter {
             IncludedAdapter::Trae => Self::Trae,
             IncludedAdapter::QoderWork => Self::QoderWork,
             IncludedAdapter::QwenWork => Self::QwenWork,
+            IncludedAdapter::Pi => Self::Pi,
+            IncludedAdapter::Omp => Self::Omp,
             IncludedAdapter::Actions => Self::Actions,
         }
     }
