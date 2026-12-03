@@ -83,6 +83,10 @@ export class SessionTracker {
     return decision;
   }
 
+  folderOf(sessionIdentifier: string): string | undefined {
+    return this.#names.folderOf(sessionIdentifier);
+  }
+
   closeSessionsWhoseProcessIsGone(): void {
     for (const [sessionIdentifier, session] of this.#sessions) {
       if (

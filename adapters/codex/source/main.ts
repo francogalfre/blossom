@@ -1,6 +1,12 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { type AdapterManifest, type Host, processExists, serve } from "@blossom/adapter";
+import {
+  type AdapterManifest,
+  type Host,
+  processExists,
+  readChanges,
+  serve,
+} from "@blossom/adapter";
 import { listenForCodexHooks } from "./hook/server.ts";
 import { RolloutLimits } from "./limits/rollout.ts";
 import { SessionTracker } from "./session/tracker.ts";
@@ -21,28 +27,32 @@ const manifest: AdapterManifest = {
       colors: { background: "#f2f2f0", foreground: "#000000" },
       logo: { catalog: "codex" },
       limits: "files",
+      changes: true,
     },
   ],
 };
 
+let tracker: SessionTracker | undefined;
+
 async function track(host: Host): Promise<void> {
-  const tracker = new SessionTracker(
+  const observed = new SessionTracker(
     host,
     agentIdentifier,
     processExists,
     millisecondsAFailureWaits,
     runAfter,
   );
+  tracker = observed;
   try {
     const stopListening = await listenForCodexHooks(
       {
         observe: (event) => {
           limits.remember(event.transcriptPath);
-          tracker.observe(event);
+          observed.observe(event);
         },
         decide: (event, abandoned) => {
           limits.remember(event.transcriptPath);
-          return tracker.decide(event, abandoned);
+          return observed.decide(event, abandoned);
         },
       },
       socketPath,
@@ -54,7 +64,7 @@ async function track(host: Host): Promise<void> {
     process.exit(1);
   }
   setInterval(
-    () => tracker.closeSessionsWhoseProcessIsGone(),
+    () => observed.closeSessionsWhoseProcessIsGone(),
     millisecondsBetweenChecksOfProcesses,
   );
 }
@@ -64,4 +74,7 @@ function runAfter(milliseconds: number, callback: () => void): () => void {
   return () => clearTimeout(timer);
 }
 
-await serve(manifest, (host) => void track(host), { readLimits: () => limits.read() });
+await serve(manifest, (host) => void track(host), {
+  readLimits: () => limits.read(),
+  readChanges: ({ sessionId, since }) => readChanges(tracker?.folderOf(sessionId), since),
+});
