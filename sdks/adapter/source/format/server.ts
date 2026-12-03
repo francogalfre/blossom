@@ -1,5 +1,6 @@
 import { listenForHooks } from "../hook/listener.ts";
 import type { HookDecision } from "./decision.ts";
+import { claudeCodeDialect, type HookDialect } from "./dialect.ts";
 import type { HookEvent } from "./event.ts";
 import { readHookEvent } from "./payload.ts";
 
@@ -13,14 +14,19 @@ export function listenForHookEvents(
   listener: HookListener,
   socketPath: string,
   millisecondsAHookIsHeld: number,
+  dialect: HookDialect = claudeCodeDialect,
 ): Promise<() => void> {
   return listenForHooks(
     {
       adapterName,
-      read: readHookEvent,
+      read: (body, processIdentifier, terminal, folder) =>
+        readHookEvent(body, processIdentifier, terminal, folder, dialect),
       awaitsADecision: (event) => event.name === "PermissionRequest",
       observe: (event) => listener.observe(event),
-      decide: (event, abandoned) => listener.decide(event, abandoned),
+      decide: (event, abandoned) =>
+        listener
+          .decide(event, abandoned)
+          .then((decision) => (decision === undefined ? undefined : dialect.answerOf(decision))),
     },
     socketPath,
     millisecondsAHookIsHeld,

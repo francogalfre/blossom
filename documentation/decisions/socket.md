@@ -37,6 +37,8 @@ The Kimi Code and Mistral Vibe adapters follow the same rules, with `~/Library/A
 
 The Qoder CLI and Qwen Code adapters follow the same rules, with `~/Library/Application Support/Blossom/qoder/socket` and `~/Library/Application Support/Blossom/qwen/socket`, and the commands of Claude Code, built by the same code of the SDK: each hook posts the payload whole, the hook of `PermissionRequest` prints the answer of the adapter with `--fail`, held sixty seconds for Qoder CLI and fifty for Qwen Code, which stops waiting at sixty, and the hook of a prompt also finds the terminal. The hooks of Qoder CLI end before they post when `QODER_CWD` has a value, which the IDE and the plugin of Qoder set. See [../roadmap/qoder.md](../roadmap/qoder.md) and [../roadmap/qwen.md](../roadmap/qwen.md).
 
+The ZCode, Devin CLI, CodeBuddy Code and Droid adapters follow the same rules, with `~/Library/Application Support/Blossom/zcode/socket`, `devin/socket`, `codebuddy/socket` and `droid/socket` there, and the commands built by the same code of the SDK. The hook of `PermissionRequest` of ZCode prints the answer of the adapter, held fifty seconds below the sixty ZCode gives a hook, and that of Devin CLI the answer in its own shape, `approve` or `block`, held sixty seconds. CodeBuddy Code and Droid have no hook that prints. The hooks of Devin CLI also send `DEVIN_PROJECT_DIR` in the header `Blossom-Folder`, only as an absolute path of plain characters. See [../roadmap/zcode.md](../roadmap/zcode.md), [../roadmap/devin.md](../roadmap/devin.md), [../roadmap/codebuddy.md](../roadmap/codebuddy.md) and [../roadmap/droid.md](../roadmap/droid.md).
+
 ## Consequences
 
 - Another user of the Mac can neither reach the socket nor put one in its place.

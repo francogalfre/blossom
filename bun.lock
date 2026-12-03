@@ -38,6 +38,13 @@
         "@blossom/adapter": "workspace:*",
       },
     },
+    "adapters/codebuddy": {
+      "name": "@blossom/codebuddy",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
     "adapters/codex": {
       "name": "@blossom/codex",
       "version": "0.4.0",
@@ -55,6 +62,20 @@
     "adapters/cursor": {
       "name": "@blossom/cursor",
       "version": "0.3.0",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
+    "adapters/devin": {
+      "name": "@blossom/devin",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
+    "adapters/droid": {
+      "name": "@blossom/droid",
+      "version": "0.1.0",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
@@ -121,6 +142,13 @@
         "@blossom/adapter": "workspace:*",
       },
     },
+    "adapters/zcode": {
+      "name": "@blossom/zcode",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
     "apps/catalog": {
       "name": "@blossom/catalog",
       "dependencies": {
@@ -156,9 +184,12 @@
         "@blossom/antigravity": "workspace:*",
         "@blossom/bridge": "workspace:*",
         "@blossom/claude": "workspace:*",
+        "@blossom/codebuddy": "workspace:*",
         "@blossom/codex": "workspace:*",
         "@blossom/copilot": "workspace:*",
         "@blossom/cursor": "workspace:*",
+        "@blossom/devin": "workspace:*",
+        "@blossom/droid": "workspace:*",
         "@blossom/gemini": "workspace:*",
         "@blossom/grok": "workspace:*",
         "@blossom/kimi": "workspace:*",
@@ -167,6 +198,7 @@
         "@blossom/qoder": "workspace:*",
         "@blossom/qwen": "workspace:*",
         "@blossom/vibe": "workspace:*",
+        "@blossom/zcode": "workspace:*",
       },
       "devDependencies": {
         "@blossom/mock": "workspace:*",
@@ -396,7 +428,7 @@
     },
     "sdks/adapter": {
       "name": "@blossom/adapter",
-      "version": "0.7.0",
+      "version": "0.8.0",
       "bin": {
         "blossom-adapter": "tools/package.ts",
       },
@@ -662,6 +694,8 @@
 
     "@blossom/clocks": ["@blossom/clocks@workspace:plugins/clocks"],
 
+    "@blossom/codebuddy": ["@blossom/codebuddy@workspace:adapters/codebuddy"],
+
     "@blossom/codex": ["@blossom/codex@workspace:adapters/codex"],
 
     "@blossom/coins": ["@blossom/coins@workspace:plugins/coins"],
@@ -674,7 +708,11 @@
 
     "@blossom/cursor": ["@blossom/cursor@workspace:adapters/cursor"],
 
+    "@blossom/devin": ["@blossom/devin@workspace:adapters/devin"],
+
     "@blossom/domain": ["@blossom/domain@workspace:crates/domain"],
+
+    "@blossom/droid": ["@blossom/droid@workspace:adapters/droid"],
 
     "@blossom/focus": ["@blossom/focus@workspace:plugins/focus"],
 
@@ -773,6 +811,8 @@
     "@blossom/vibe": ["@blossom/vibe@workspace:adapters/vibe"],
 
     "@blossom/weather": ["@blossom/weather@workspace:plugins/weather"],
+
+    "@blossom/zcode": ["@blossom/zcode@workspace:adapters/zcode"],
 
     "@commitlint/cli": ["@commitlint/cli@21.3.0", "", { "dependencies": { "@commitlint/config-conventional": "^21.3.0", "@commitlint/format": "^21.3.0", "@commitlint/lint": "^21.3.0", "@commitlint/load": "^21.3.0", "@commitlint/read": "^21.3.0", "@commitlint/types": "^21.3.0", "tinyexec": "^1.0.0", "yargs": "^18.0.0" }, "bin": { "commitlint": "cli.js" } }, "sha512-64hJOwbVJJHG22QtHtJyyvksh9cvNN8fS6LhazEayjaR0vY20uug9RL5wMqyA7FV5sqfXC5PunyPMsxHqATRPA=="],
 

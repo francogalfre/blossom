@@ -6,6 +6,7 @@ use super::super::text::{is_blank, line_indent};
 use super::super::verdict::Verdict;
 use super::class::Class;
 use super::document::{Kind, Malformed, Member, Node, parse};
+use super::nest;
 use super::template::{Template, TemplateEvent, TemplateItem};
 
 const DEFAULT_UNIT: &str = "  ";
@@ -24,7 +25,16 @@ pub(crate) fn inspect(text: &str, template: &Template, layout: &Layout) -> Hooks
     if layout.shape == Shape::Listed {
         return inspect_list(text, &hooks.value, template, layout);
     }
-    let Kind::Object(events) = &hooks.value.kind else {
+    let (container, lacks_the_switch) = if layout.shape == Shape::Nested {
+        match nest::events(text, &hooks.value) {
+            Ok(Some(events)) => (events, nest::lacks_the_switch(&hooks.value)),
+            Ok(None) => return Hooks::Absent,
+            Err(fault) => return Hooks::LeftAlone(fault),
+        }
+    } else {
+        (&hooks.value, false)
+    };
+    let Kind::Object(events) = &container.kind else {
         return Hooks::LeftAlone(HooksFault::NotUnderstood);
     };
     let mut has_ours = false;
@@ -69,7 +79,11 @@ pub(crate) fn inspect(text: &str, template: &Template, layout: &Layout) -> Hooks
         .events
         .iter()
         .any(|template_event| !events.iter().any(|event| event.key == template_event.key));
-    match (has_ours, is_exact, is_missing_some || absent_events) {
+    match (
+        has_ours,
+        is_exact,
+        is_missing_some || absent_events || lacks_the_switch,
+    ) {
         (false, _, _) => Hooks::Absent,
         (true, true, false) => Hooks::Complete,
         (true, true, true) => Hooks::Partial,
@@ -117,6 +131,9 @@ fn rewritten(
     template: Option<&Template>,
     layout: &Layout,
 ) -> Result<Option<String>, HooksFault> {
+    if layout.shape == Shape::Nested {
+        return rewritten_nest(text, template, layout);
+    }
     let root = understood(text)?;
     let style = Style::of(text, &root);
     let Kind::Object(members) = &root.kind else {
@@ -188,6 +205,143 @@ fn rewritten(
         }
     };
     Ok(Some(rebuilt))
+}
+
+fn rewritten_nest(
+    text: &str,
+    template: Option<&Template>,
+    layout: &Layout,
+) -> Result<Option<String>, HooksFault> {
+    let root = understood(text)?;
+    let style = Style::of(text, &root);
+    let Kind::Object(members) = &root.kind else {
+        return Err(HooksFault::NotUnderstood);
+    };
+    let root_spans = member_spans(members);
+    let every_member = || {
+        members
+            .iter()
+            .enumerate()
+            .map(|(index, member)| (index, member_text(text, member).to_owned()))
+    };
+    let Some(position) = members
+        .iter()
+        .position(|member| member.key == layout.container())
+    else {
+        let Some(template) = template else {
+            return Ok(None);
+        };
+        let indent = child_indent(text, &root, &root_spans, &style);
+        let added = format!(
+            "\"{}\": {}",
+            layout.container(),
+            fresh_nest(template, &indent, &style)
+        );
+        let rebuilt = rebuild(
+            text,
+            &root,
+            &root_spans,
+            every_member().collect(),
+            vec![added],
+            &style,
+        );
+        return Ok(Some(replaced(text, &root, &rebuilt)));
+    };
+    let hooks = &members[position].value;
+    let Kind::Object(settings) = &hooks.kind else {
+        return Err(HooksFault::NotUnderstood);
+    };
+    if template.is_some() {
+        nest::events(text, hooks)?;
+    }
+    let spans = member_spans(settings);
+    let indent = child_indent(text, hooks, &spans, &style);
+    let mut kept: Vec<(usize, String)> = settings
+        .iter()
+        .enumerate()
+        .map(|(index, member)| (index, member_text(text, member).to_owned()))
+        .collect();
+    let mut appended = Vec::new();
+    let mut is_emptied = false;
+    match settings
+        .iter()
+        .position(|member| member.key == nest::EVENTS)
+    {
+        None => {
+            let Some(template) = template else {
+                return Ok(None);
+            };
+            appended.push(format!(
+                "\"{}\": {}",
+                nest::EVENTS,
+                fresh_object(&template.events, &indent, &style)
+            ));
+        }
+        Some(index) => {
+            let member = &settings[index];
+            let Kind::Object(events) = &member.value.kind else {
+                return Err(HooksFault::NotUnderstood);
+            };
+            match changed_events(text, &member.value, events, template, layout, &style)? {
+                None => {}
+                Some(EventsChange::Rewritten(events_text)) => {
+                    kept[index].1 = format!(
+                        "{}{events_text}",
+                        &text[member.key_start..member.value.start]
+                    );
+                }
+                Some(EventsChange::Emptied) => {
+                    kept.retain(|(kept_index, _)| *kept_index != index);
+                    is_emptied = true;
+                }
+            }
+        }
+    }
+    if template.is_some() && nest::lacks_the_switch(hooks) {
+        appended.insert(0, nest::SWITCH_ON.to_owned());
+    }
+    let is_unchanged = !is_emptied
+        && appended.is_empty()
+        && kept
+            .iter()
+            .all(|(index, member)| member == member_text(text, &settings[*index]));
+    if is_unchanged {
+        return Ok(None);
+    }
+    if is_emptied
+        && kept
+            .iter()
+            .all(|(index, _)| nest::is_the_switch_on(text, &settings[*index]))
+    {
+        let without = every_member()
+            .filter(|(index, _)| *index != position)
+            .collect();
+        let rebuilt = rebuild(text, &root, &root_spans, without, Vec::new(), &style);
+        return Ok(Some(replaced(text, &root, &rebuilt)));
+    }
+    let rebuilt = rebuild(text, hooks, &spans, kept, appended, &style);
+    Ok(Some(replaced(text, hooks, &rebuilt)))
+}
+
+fn fresh_nest(template: &Template, indent: &Indent, style: &Style) -> String {
+    match indent {
+        Indent::Inline => format!(
+            "{{{}, \"{}\": {}}}",
+            nest::SWITCH_ON,
+            nest::EVENTS,
+            fresh_object(&template.events, indent, style)
+        ),
+        Indent::Lines(indent) => {
+            let inner = format!("{indent}{}", style.unit);
+            let newline = style.newline;
+            format!(
+                "{{{newline}{inner}{},{newline}{inner}\"{}\": {}{newline}{indent}}}",
+                nest::SWITCH_ON,
+                nest::EVENTS,
+                fresh_object(&template.events, &Indent::Lines(inner.clone()), style)
+            )
+        }
+    }
 }
 
 enum EventsChange {

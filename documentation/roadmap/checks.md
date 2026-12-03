@@ -67,6 +67,10 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 40 | Qwen Code | high | The eight checks of its guide, starting with a permission and an edit answered from Blossom, and a file that turns hooks off; nobody has run them yet |
 | 41 | The inbox | medium | Opening by itself with several things waiting, answering in a row, `⌫`, `↩` to the request panel and back, a row arriving above the selection, with a hand, a trackpad and VoiceOver; seen only in captures of the mock |
 | 42 | Replying and steering | medium | The switch, the toast and detail that open it, the field and its keys, the queue, Interrupt and Stop asked twice, Borealis refusing, with a hand and VoiceOver; the panel was seen only in the window of a test |
+| 43 | ZCode | high | The five checks of its guide, starting with a permission answered from Blossom and the end of a session; nobody has run them yet |
+| 44 | Devin CLI | high | The six checks of its guide, starting with a permission answered from Blossom and a session counted once with Claude Code connected; nobody has run them yet |
+| 45 | CodeBuddy Code | high | The five checks of its guide, starting with a permission prompt shown as needing you; nobody has run them yet |
+| 46 | Droid | high | The five checks of its guide, starting with a permission prompt shown as needing you and a subagent; nobody has run them yet |
 
 ### 1. Requests and the keyboard
 
@@ -764,6 +768,22 @@ The window tests in `apps/macos/tests/replying.swift`, `steering.swift` and `off
 8. **Off.** Turn Aurora off: *do detail and the toast look as before, with no reply icon?*
 9. **VoiceOver.** The field says what it is for; the quick replies say they only fill it; Stop says it asks twice; the cross says "Remove from the queue".
 10. **Dictation and input methods.** Type with a Japanese or Chinese input method: `↩` that commits the composition must not send.
+
+### 43. ZCode
+
+"Checks by hand" in [`../../adapters/zcode/README.md`](../../adapters/zcode/README.md#checks-by-hand), five steps. The adapter was written from the documentation of ZCode and has not been run against a real one. The checks need ZCode connected: a turn, a permission answered with Allow and Reject in Blossom, one left past fifty seconds, the end of a session, and the hooks turned off in ZCode read by the row. Write down the release of ZCode. What the documentation does not show is "Not verified" in [zcode.md](zcode.md#not-verified).
+
+### 44. Devin CLI
+
+"Checks by hand" in [`../../adapters/devin/README.md`](../../adapters/devin/README.md#checks-by-hand), six steps. The adapter was written from the documentation of Devin CLI and has not been run against a real one. The checks need Devin CLI connected: a turn, a permission answered with Allow and Reject in Blossom, one left a minute, a question, a session counted once with Claude Code connected too, and a kill. Write down the release of `devin`. What the documentation does not show is "Not verified" in [devin.md](devin.md#not-verified).
+
+### 45. CodeBuddy Code
+
+"Checks by hand" in [`../../adapters/codebuddy/README.md`](../../adapters/codebuddy/README.md#checks-by-hand), five steps. The adapter was written from the documentation of CodeBuddy Code and has not been run against a real one. The checks need CodeBuddy Code connected and its hooks reviewed in `/hooks`: a turn, a permission prompt shown as needing you, a minute of waiting, a failed call and a kill. Write down the release of `codebuddy`. What the documentation does not show is "Not verified" in [codebuddy.md](codebuddy.md#not-verified).
+
+### 46. Droid
+
+"Checks by hand" in [`../../adapters/droid/README.md`](../../adapters/droid/README.md#checks-by-hand), five steps. The adapter was written from the documentation of Droid and has not been run against a real one. The checks start `droid --settings` with the template, so nothing of the user changes: a turn, a permission prompt shown as needing you, a turn stopped, a subagent and a kill. Write down the release of `droid`. What the documentation does not show is "Not verified" in [droid.md](droid.md#not-verified).
 
 ## Afterwards
 

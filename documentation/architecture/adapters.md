@@ -152,6 +152,10 @@ A template is the file a tool reads, with the hooks of the adapter in it; instal
 | `vibe` | `hooks/hooks.toml` | `.vibe/hooks.toml`, the hooks file of Mistral Vibe, where its entries `[[hooks]]` follow the user's |
 | `qoder` | `hooks/settings.json` | `.qoder/settings.json`, the settings of the user of Qoder CLI |
 | `qwen` | `hooks/settings.json` | `.qwen/settings.json`, the settings of the user of Qwen Code |
+| `zcode` | `hooks/config.json` | `.zcode/cli/config.json`, the configuration of the user of ZCode, whose events are under `hooks.events` |
+| `devin` | `hooks/config.json` | `.config/devin/config.json`, the configuration of the user of Devin CLI |
+| `codebuddy` | `hooks/settings.json` | `.codebuddy/settings.json`, the settings of the user of CodeBuddy Code |
+| `droid` | `hooks/settings.json` | `.factory/settings.local.json`, the local settings of the user of Droid |
 | `opencode`, `actions` | none | |
 
 The hook of a prompt of every template, and the hook of `SessionStart` of `antigravity`, which has no event of a prompt, also runs the shell of the SDK that finds the terminal of its session, `terminalCapture`, which calls `/bin/ps` and names every variable with a default, and sends what it finds in headers, `terminalHeaders`; see [../decisions/place.md](../decisions/place.md). No other hook runs it. `SessionPlaces` of the SDK sends the terminal of a session when it changes, and forgets it when the session closes.
