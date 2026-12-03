@@ -119,6 +119,9 @@ struct StripView: View {
     if model.shownCommandBar != nil {
       return Text("Command")
     }
+    if model.shownNewSession != nil {
+      return Text("New session")
+    }
     return nil
   }
 

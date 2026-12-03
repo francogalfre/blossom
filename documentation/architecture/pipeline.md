@@ -153,7 +153,6 @@ Every action from outside the repository is pinned to the full SHA of a commit, 
 | `actions/checkout` | v4.4.0 | `11d5960a326750d5838078e36cf38b85af677262` |
 | `actions/cache` | v4.3.0 | `0057852bfaa89a56745cba8c7296529d2fc39830` |
 | `actions/upload-artifact` | v4.6.2 | `ea165f8d65b6e75b540449e92b4886f43607fa02` |
-| `actions/download-artifact` | v4.3.0 | `d3f86a106a0bac45b974a628896c90dbdf5c8093` |
 | `actions/download-artifact` | v8.0.2 | `9000827ccba6bdab643e8b6fd33ac0654aef8333` |
 | `actions/upload-pages-artifact` | v5.0.0 | `fc324d3547104276b827a68afc52ff2a11cc49c9` |
 | `actions/deploy-pages` | v5.0.1 | `368f82528645a54fb793d4d04e342629a3f51346` |

@@ -4,6 +4,7 @@ import { documentation, file } from "../_links/repository";
 import { CommandMockup } from "./_components/command";
 import { FeatureIndex } from "./_components/index";
 import { Panel, type PanelTone } from "./_components/panel";
+import { PeekMockup } from "./_components/peek";
 import { PipelineMockup } from "./_components/pipeline";
 import { PluginsMockup } from "./_components/plugins";
 import { RequestMockup } from "./_components/request";
@@ -24,12 +25,23 @@ const features: readonly Feature[] = [
     identifier: "requests",
     label: "Agents and what they ask",
     title: "Your agents ask. You answer from the notch.",
-    body: "The agents that run sit as tiles next to the notch, with a badge for the most urgent state. A permission request or a question opens its panel without taking the keyboard: answer with a click, or with a key once the pointer has been there.",
+    body: "The agents that run sit as tiles next to the notch, with a badge for the most urgent state. A permission request or a question opens its panel without taking the keyboard: answer with a click, or with a key once the pointer has been there. A request can show what it would do: the diff of each file it changes, the command it would run or the plan to approve.",
     tone: "bloom",
     description:
-      "A permission request in the notch: Borealis asks to run the test suite, with Reject and Allow, and a second agent waiting.",
+      "A permission request in the notch: Borealis asks to edit reducer.rs and shows the diff, one line removed and two added, with Allow once and Reject, and a second agent waiting.",
     mockup: <RequestMockup />,
     links: [{ label: "See the agents", href: "#agents" }],
+  },
+  {
+    identifier: "sessions",
+    label: "Sessions",
+    title: "Every session, by agent or by project.",
+    body: "Peek lists the sessions under the pointer, grouped by agent or by project, and beside Claude Code and Codex how much of the usage limits of their plan they used. Detail shows the steps of a turn and what the agent printed, and takes you to the terminal the session runs in. The limits and the jump to the terminal were not tried with the real tools yet.",
+    tone: "sun",
+    description:
+      "Peek in the notch, grouped by project: the plan limits of Claude Code, the project blossom with a session of Claude Code at work and one of Codex done, and the project atlas folded.",
+    mockup: <PeekMockup />,
+    links: [{ label: "How peek and detail work", href: documentation("product/notch.md#peek") }],
   },
   {
     identifier: "pipelines",
@@ -46,10 +58,10 @@ const features: readonly Feature[] = [
     identifier: "plugins",
     label: "Plugins",
     title: "You write the plugin. Blossom draws it.",
-    body: "A plugin is a WebAssembly module in a sandbox. It adds an indicator, commands to the command bar and a panel of its own. It reaches the network or your files only once you turn that on in settings.",
+    body: "A plugin is a WebAssembly module in a sandbox. It adds an indicator, commands to the command bar and a panel of its own, and once you turn on its alerts it can say something in a toast at a time it sets: Focus counts down pomodoros, and Breaks reminds you to stand up or rest your eyes. It reaches the network or your files only once you turn that on in settings.",
     tone: "mint",
     description:
-      "Three plugins with their switches: Releases and Status are on with the hosts they may reach, and Tally is off.",
+      "Three plugins with their switches on: Focus and Breaks with their alerts, and Releases with the host it may reach. Under them, Focus counts down 18:42 and the next break is in 42:10.",
     mockup: <PluginsMockup />,
     links: [
       { label: "Write a plugin", href: documentation("plugins.md") },

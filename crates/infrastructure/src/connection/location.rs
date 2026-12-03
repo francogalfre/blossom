@@ -41,12 +41,22 @@ impl Location {
             IncludedAdapter::Vibe => (&[], Some(".vibe/hooks.toml"), Shape::Flat),
             IncludedAdapter::Qoder => (&[], Some(".qoder/settings.json"), Shape::Grouped),
             IncludedAdapter::Qwen => (&[], Some(".qwen/settings.json"), Shape::Grouped),
+            IncludedAdapter::ZCode => (&[], Some(".zcode/cli/config.json"), Shape::Nested),
+            IncludedAdapter::Devin => (&[], Some(".config/devin/config.json"), Shape::Grouped),
+            IncludedAdapter::CodeBuddy => (&[], Some(".codebuddy/settings.json"), Shape::Grouped),
+            IncludedAdapter::Droid => (&[], Some(".factory/settings.local.json"), Shape::Grouped),
+            IncludedAdapter::Codewhale => (&[], Some(".codewhale/config.toml"), Shape::Flat),
+            IncludedAdapter::Hermes => (&[], Some(".hermes/config.yaml"), Shape::Flat),
         };
         Self {
             folders,
             target,
             shape,
-            switch: (adapter == IncludedAdapter::Qwen).then_some("disableAllHooks"),
+            switch: match adapter {
+                IncludedAdapter::Qwen | IncludedAdapter::CodeBuddy => Some("/disableAllHooks"),
+                IncludedAdapter::Droid => Some("/hooks/hooksDisabled"),
+                _ => None,
+            },
         }
     }
 

@@ -27,4 +27,6 @@ enum ThemeSymbols {
   static let interrupt = "bolt.fill"
   static let queue = "text.append"
   static let unqueue = "xmark"
+  static let forgetFolder = "xmark"
+  static let newSession = "plus.bubble"
 }

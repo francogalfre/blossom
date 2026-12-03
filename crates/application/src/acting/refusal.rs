@@ -7,4 +7,5 @@ pub enum Refusal {
     Unanswered,
     UnusableFolder,
     Lost,
+    Crowded,
 }

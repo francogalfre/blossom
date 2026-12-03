@@ -16,11 +16,17 @@ pub enum IncludedAdapter {
     Vibe,
     Qoder,
     Qwen,
+    ZCode,
+    Devin,
+    CodeBuddy,
+    Droid,
+    Codewhale,
+    Hermes,
     Actions,
 }
 
 impl IncludedAdapter {
-    pub const ALL: [Self; 14] = [
+    pub const ALL: [Self; 20] = [
         Self::Claude,
         Self::Codex,
         Self::Gemini,
@@ -34,10 +40,16 @@ impl IncludedAdapter {
         Self::Vibe,
         Self::Qoder,
         Self::Qwen,
+        Self::ZCode,
+        Self::Devin,
+        Self::CodeBuddy,
+        Self::Droid,
+        Self::Codewhale,
+        Self::Hermes,
         Self::Actions,
     ];
 
-    pub const AGENTS: [Self; 13] = [
+    pub const AGENTS: [Self; 19] = [
         Self::Claude,
         Self::Codex,
         Self::Gemini,
@@ -51,6 +63,12 @@ impl IncludedAdapter {
         Self::Vibe,
         Self::Qoder,
         Self::Qwen,
+        Self::ZCode,
+        Self::Devin,
+        Self::CodeBuddy,
+        Self::Droid,
+        Self::Codewhale,
+        Self::Hermes,
     ];
 
     pub fn name(self) -> &'static str {
@@ -68,6 +86,12 @@ impl IncludedAdapter {
             Self::Vibe => "vibe",
             Self::Qoder => "qoder",
             Self::Qwen => "qwen",
+            Self::ZCode => "zcode",
+            Self::Devin => "devin",
+            Self::CodeBuddy => "codebuddy",
+            Self::Droid => "droid",
+            Self::Codewhale => "codewhale",
+            Self::Hermes => "hermes",
             Self::Actions => "actions",
         }
     }
@@ -91,6 +115,12 @@ impl IncludedAdapter {
             Self::Vibe => "Mistral Vibe",
             Self::Qoder => "Qoder CLI",
             Self::Qwen => "Qwen Code",
+            Self::ZCode => "ZCode",
+            Self::Devin => "Devin CLI",
+            Self::CodeBuddy => "CodeBuddy Code",
+            Self::Droid => "Droid",
+            Self::Codewhale => "Codewhale",
+            Self::Hermes => "Hermes Agent",
             Self::Actions => "GitHub Actions",
         }
     }
@@ -117,9 +147,15 @@ impl IncludedAdapter {
             | Self::Grok
             | Self::Kiro
             | Self::Kimi
-            | Self::Qoder => (0x00f2_f2f0, 0x0000_0000),
+            | Self::Qoder
+            | Self::ZCode
+            | Self::Devin
+            | Self::Droid
+            | Self::Codewhale
+            | Self::Hermes => (0x00f2_f2f0, 0x0000_0000),
             Self::Vibe => (0x00fa_520f, 0x0000_0000),
             Self::Qwen => (0x0069_50ef, 0x00ff_ffff),
+            Self::CodeBuddy => (0x006c_4dff, 0x00ff_ffff),
             Self::Gemini => (0x008e_75b2, 0x0000_0000),
             Self::Actions => (0x0020_88ff, 0x00ff_ffff),
         };

@@ -129,6 +129,29 @@
         }
       }
     },
+    "%lld sessions now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld session now"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sessions now"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld sessions work without you. Peek lists them." : {
       "extractionState" : "manual"
     },
@@ -166,6 +189,9 @@
       "extractionState" : "manual"
     },
     "Asking gh for your repositories." : {
+      "extractionState" : "manual"
+    },
+    "Asks you before" : {
       "extractionState" : "manual"
     },
     "Blossom could not find the files of this adapter." : {
@@ -243,6 +269,9 @@
     "Choose a folder inside your home folder." : {
       "extractionState" : "manual"
     },
+    "Choose a folder…" : {
+      "extractionState" : "manual"
+    },
     "Choose the agents Blossom connects" : {
       "extractionState" : "manual"
     },
@@ -273,7 +302,13 @@
     "Claude Code runs its hooks only in folders you trusted in it." : {
       "extractionState" : "manual"
     },
+    "CodeBuddy Code runs changed hooks once you review them: open /hooks in CodeBuddy Code." : {
+      "extractionState" : "manual"
+    },
     "Codex runs these hooks once you trust them: open /hooks in Codex." : {
+      "extractionState" : "manual"
+    },
+    "Commands" : {
       "extractionState" : "manual"
     },
     "Commit this" : {
@@ -353,6 +388,9 @@
     "done yesterday" : {
       "extractionState" : "manual"
     },
+    "Every edit" : {
+      "extractionState" : "manual"
+    },
     "Failed after %@" : {
       "extractionState" : "manual"
     },
@@ -362,7 +400,13 @@
     "Forget" : {
       "extractionState" : "manual"
     },
+    "Forget %@" : {
+      "extractionState" : "manual"
+    },
     "Forget the folder %@ of %@" : {
+      "extractionState" : "manual"
+    },
+    "Forget this folder" : {
       "extractionState" : "manual"
     },
     "From the catalog" : {
@@ -378,6 +422,9 @@
       "extractionState" : "manual"
     },
     "Gemini CLI runs its hooks only in folders you trusted in it." : {
+      "extractionState" : "manual"
+    },
+    "Hermes asks once before it runs each of these hooks: start hermes chat in a terminal and allow them." : {
       "extractionState" : "manual"
     },
     "group" : {
@@ -407,6 +454,9 @@
     "Needs you · %lld" : {
       "extractionState" : "manual"
     },
+    "New session" : {
+      "extractionState" : "manual"
+    },
     "No project" : {
       "extractionState" : "manual"
     },
@@ -426,6 +476,30 @@
       "extractionState" : "manual"
     },
     "Not sent: write something, 64 KiB at most." : {
+      "extractionState" : "manual"
+    },
+    "Not started: %@ cannot start a session now." : {
+      "extractionState" : "manual"
+    },
+    "Not started: %@ named a session Blossom does not know." : {
+      "extractionState" : "manual"
+    },
+    "Not started: %@ refused it." : {
+      "extractionState" : "manual"
+    },
+    "Not started: Blossom already started 4 sessions that are still open." : {
+      "extractionState" : "manual"
+    },
+    "Not started: choose a folder first." : {
+      "extractionState" : "manual"
+    },
+    "Not started: no agent can start a session now." : {
+      "extractionState" : "manual"
+    },
+    "Not started: the adapter stopped before it answered. Nothing is sent again." : {
+      "extractionState" : "manual"
+    },
+    "Not started: write what it should do, 64 KiB at most." : {
       "extractionState" : "manual"
     },
     "now" : {
@@ -482,6 +556,9 @@
     "Run the tests" : {
       "extractionState" : "manual"
     },
+    "Runs in the background. Its requests come to the notch." : {
+      "extractionState" : "manual"
+    },
     "save" : {
       "extractionState" : "manual"
     },
@@ -503,7 +580,13 @@
     "Show what needs you" : {
       "extractionState" : "manual"
     },
+    "start" : {
+      "extractionState" : "manual"
+    },
     "Start command lines to read limits" : {
+      "extractionState" : "manual"
+    },
+    "Starting…" : {
       "extractionState" : "manual"
     },
     "Stop" : {
@@ -915,6 +998,9 @@
       "extractionState" : "manual"
     },
     "Welcome" : {
+      "extractionState" : "manual"
+    },
+    "What should it do" : {
       "extractionState" : "manual"
     },
     "What should it do next?" : {

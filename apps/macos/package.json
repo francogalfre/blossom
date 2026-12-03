@@ -15,17 +15,23 @@
     "@blossom/antigravity": "workspace:*",
     "@blossom/bridge": "workspace:*",
     "@blossom/claude": "workspace:*",
+    "@blossom/codebuddy": "workspace:*",
+    "@blossom/codewhale": "workspace:*",
     "@blossom/codex": "workspace:*",
     "@blossom/copilot": "workspace:*",
     "@blossom/cursor": "workspace:*",
+    "@blossom/devin": "workspace:*",
+    "@blossom/droid": "workspace:*",
     "@blossom/gemini": "workspace:*",
     "@blossom/grok": "workspace:*",
+    "@blossom/hermes": "workspace:*",
     "@blossom/kimi": "workspace:*",
     "@blossom/kiro": "workspace:*",
     "@blossom/opencode": "workspace:*",
     "@blossom/qoder": "workspace:*",
     "@blossom/qwen": "workspace:*",
-    "@blossom/vibe": "workspace:*"
+    "@blossom/vibe": "workspace:*",
+    "@blossom/zcode": "workspace:*"
   },
   "devDependencies": {
     "@blossom/mock": "workspace:*"

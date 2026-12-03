@@ -27,7 +27,7 @@ struct RenamingTests {
     #expect(window.sent.last == .beginRenaming)
     #expect(window.regions.last??.takesTheKeyboard == false)
 
-    try await window.update(Self.peek(isRenaming: true))
+    try await window.update(Self.peek(isRenaming: true), until: \.isRenaming)
 
     let editor = try #require(window.firstResponder as? NSTextView)
     #expect(editor.string == "Refactor the reducer")
@@ -40,7 +40,7 @@ struct RenamingTests {
     defer { window.close() }
 
     try await window.show(Self.peek(isRenaming: false))
-    try await window.update(Self.peek(isRenaming: true))
+    try await window.update(Self.peek(isRenaming: true), until: \.isRenaming)
     _ = try #require(window.firstResponder as? NSTextView)
 
     let up = try #require(UnicodeScalar(NSUpArrowFunctionKey))
@@ -49,7 +49,7 @@ struct RenamingTests {
     window.type(String(up), keyCode: UInt16(kVK_UpArrow))
     window.type(String(down), keyCode: UInt16(kVK_DownArrow))
     window.type("\r", keyCode: UInt16(kVK_Return))
-    try await Task.sleep(for: .milliseconds(100))
+    try await Eventually.wait { !window.sent.isEmpty }
 
     #expect(
       window.sent == [.renameSession(sessionIdentifier: "reducer", title: "Release checks")])
@@ -60,12 +60,12 @@ struct RenamingTests {
     defer { window.close() }
 
     try await window.show(Self.peek(isRenaming: false))
-    try await window.update(Self.peek(isRenaming: true))
+    try await window.update(Self.peek(isRenaming: true), until: \.isRenaming)
     _ = try #require(window.firstResponder as? NSTextView)
 
     window.type("Release")
     window.type("\u{1b}", keyCode: UInt16(kVK_Escape))
-    try await Task.sleep(for: .milliseconds(100))
+    try await Eventually.wait { !window.sent.isEmpty }
 
     #expect(window.sent == [.stepBack])
   }

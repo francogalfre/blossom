@@ -9,6 +9,7 @@ pub enum ActingRefusal {
     Unanswered,
     UnusableFolder,
     Lost,
+    Crowded,
 }
 
 impl From<Refusal> for ActingRefusal {
@@ -21,6 +22,7 @@ impl From<Refusal> for ActingRefusal {
             Refusal::Unanswered => Self::Unanswered,
             Refusal::UnusableFolder => Self::UnusableFolder,
             Refusal::Lost => Self::Lost,
+            Refusal::Crowded => Self::Crowded,
         }
     }
 }

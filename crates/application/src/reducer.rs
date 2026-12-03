@@ -14,6 +14,7 @@ use crate::catalog::CatalogReport;
 use crate::command::{Command, CommandSearch};
 use crate::connection;
 use crate::event::Event;
+use crate::fresh::{self, NewSessionForm};
 use crate::inbox;
 use crate::intent::Intent;
 use crate::jump::can_jump_to_the_terminal_of;
@@ -406,7 +407,12 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         Event::ActionAnswered {
             action_identifier,
             answer,
-        } => acting::changes::answer(&mut state, action_identifier, answer),
+        } => {
+            acting::changes::answer(&mut state, action_identifier, answer.clone());
+            if fresh::changes::has_started(&mut state, action_identifier, &answer) {
+                close_to_the_waiting_request(&mut state);
+            }
+        }
         Event::IntentReceived(Intent::Act(intent)) => acting::changes::act(&mut state, intent),
         Event::ConfigurationSaveEnded {
             has_unsaved_preferences,
@@ -759,6 +765,21 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
                 close_to_the_waiting_request(&mut state);
             }
         }
+        Event::IntentReceived(Intent::OpenNewSession) => {
+            if state.panel == Some(PanelForm::Peek) && fresh::changes::is_offered(&state) {
+                let folder = fresh::changes::folder_of_the_selection(&state);
+                state.panel = Some(PanelForm::NewSession(NewSessionForm::new(folder)));
+                state.has_panel_opened_by_itself = false;
+            }
+        }
+        Event::IntentReceived(Intent::CloseNewSession) => {
+            if matches!(state.panel, Some(PanelForm::NewSession(_))) {
+                close_to_the_waiting_request(&mut state);
+            }
+        }
+        Event::IntentReceived(Intent::ChooseForNewSession(choice)) => {
+            fresh::changes::choose(&mut state, choice);
+        }
         Event::IntentReceived(Intent::SearchCommands(query)) => {
             if let Some(PanelForm::Command(search)) = &mut state.panel {
                 search.query = query;
@@ -975,7 +996,9 @@ fn step_back(state: &mut NotchState) {
             state.plugins.manage(PluginIntent::ClosePanel);
             follow_the_plugin_panel(state, false);
         }
-        Some(PanelForm::Peek | PanelForm::Menu | PanelForm::Command(_)) => {
+        Some(
+            PanelForm::Peek | PanelForm::Menu | PanelForm::Command(_) | PanelForm::NewSession(_),
+        ) => {
             close_to_the_waiting_request(state);
         }
         None if is_introducing(state) => state.introduction = None,
@@ -1206,6 +1229,11 @@ fn run_command(state: &mut NotchState, command: Command) {
                 close_to_the_waiting_request(state);
             }
         }
+        Command::NewSession => {
+            state.panel = Some(PanelForm::NewSession(NewSessionForm::new(None)));
+            state.has_panel_opened_by_itself = false;
+            state.has_panel_opened_from_the_command_bar = true;
+        }
         Command::DismissFinishedSessions => {
             dismiss_finished_sessions(state);
             close_to_the_waiting_request(state);
@@ -1286,6 +1314,7 @@ fn queue(state: &mut NotchState, subject: ToastSubject, kind: ToastKind, worked:
 fn settle(mut state: NotchState) -> NotchState {
     changes::forget_sessions_that_left(&mut state);
     acting::changes::follow(&mut state);
+    fresh::changes::follow(&mut state);
 
     let pending = PendingRequest::all(&state);
     let is_shown_request_pending = pending
@@ -1329,6 +1358,7 @@ fn settle(mut state: NotchState) -> NotchState {
             Some(form)
         }
         PanelForm::Menu => has_an_ear.then_some(form),
+        PanelForm::NewSession(_) => Some(form),
         PanelForm::Plugin(ref plugin_identifier) => state
             .plugins
             .shows_the_panel_of(plugin_identifier)

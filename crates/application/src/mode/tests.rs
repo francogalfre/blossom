@@ -2024,7 +2024,13 @@ fn the_introduction_lists_the_included_agents_and_teaches_the_shortcut_the_user_
             "Kimi Code",
             "Mistral Vibe",
             "Qoder CLI",
-            "Qwen Code"
+            "Qwen Code",
+            "ZCode",
+            "Devin CLI",
+            "CodeBuddy Code",
+            "Droid",
+            "Codewhale",
+            "Hermes Agent"
         ]
     );
     assert!(shown.agents.iter().all(|agent| !agent.is_marked));

@@ -28,14 +28,12 @@ struct GroupingTests {
     defer { window.close() }
 
     try await window.show(Self.peek(isApiOpen: true))
-    let region = try #require(window.region)
 
-    var depth = region.maxY - 1
-    while depth > region.minY, !window.sent.contains(where: Self.opensASession) {
-      window.click(atHeight: window.canvas.height - depth)
-      try await Task.sleep(for: .milliseconds(20))
-      depth -= 4
-    }
+    try await Eventually.click(
+      in: window.surface, within: { window.region },
+      along: { Eventually.up(window.canvas.midX, of: $0) },
+      until: { window.sent.contains(where: Self.opensASession) }
+    )
 
     #expect(
       window.sent.first(where: Self.opensASession) == .openSession(sessionIdentifier: "notes"))
@@ -46,16 +44,17 @@ struct GroupingTests {
     defer { window.close() }
 
     try await window.show(Self.peek(isApiOpen: false))
-    let folded = try #require(window.region)
-    var depth = folded.maxY - 1
-    while depth > folded.minY, !window.sent.contains(where: Self.togglesAFold) {
-      window.click(atHeight: window.canvas.height - depth)
-      try await Task.sleep(for: .milliseconds(20))
-      depth -= 4
-    }
+    try await Eventually.click(
+      in: window.surface, within: { window.region },
+      along: { Eventually.up(window.canvas.midX, of: $0) },
+      until: { window.sent.contains(where: Self.togglesAFold) }
+    )
     #expect(window.sent.last == .toggleFoldedProject(name: .known(name: "api")))
+    let folded = try #require(window.region)
 
-    try await window.update(Self.peek(isApiOpen: true))
+    try await window.update(Self.peek(isApiOpen: true)) {
+      ($0.region?.height ?? 0) >= folded.height + ThemeSizes.row
+    }
     let open = try #require(window.region)
     #expect(open.height >= folded.height + ThemeSizes.row)
   }
@@ -65,16 +64,20 @@ struct GroupingTests {
     defer { window.close() }
 
     try await window.show(Self.peek(isApiOpen: false))
-    let region = try #require(window.region)
-    let depth =
-      region.minY + window.model.notchSize.height + ThemeSpacing.groupingTop
-      + ThemeSizes.segmentedItem / 2 + ThemeSpacing.segmentedTrack
-    var left = region.maxX - ThemeSpacing.panelEdge - ThemeSpacing.segmentedTrack - 1
-    while left > region.midX, !window.sent.contains(where: Self.changesTheGrouping) {
-      window.click(at: CGPoint(x: left, y: window.canvas.height - depth))
-      try await Task.sleep(for: .milliseconds(20))
-      left -= 6
-    }
+    try await Eventually.click(
+      in: window.surface, within: { window.region },
+      along: { region in
+        Eventually.leftward(
+          region.minY + window.model.notchSize.height + ThemeSpacing.groupingTop
+            + ThemeSizes.segmentedItem / 2 + ThemeSpacing.segmentedTrack,
+          of: region
+        ).filter {
+          region.midX < $0.x
+            && $0.x < region.maxX - ThemeSpacing.panelEdge - ThemeSpacing.segmentedTrack
+        }
+      },
+      until: { window.sent.contains(where: Self.changesTheGrouping) }
+    )
     let toProject = window.sent.first(where: Self.changesTheGrouping)
     #expect(toProject == .changePreference(change: .peekGrouping(peekGrouping: .agent)))
   }

@@ -47,7 +47,26 @@ The screens of replying and steering are built over the mock, screens 1 and 3 of
 | What changed, open the diff, open in the editor | Not built. Blossom does not know what a session changed: it needs the adapter or the core to read the state of the repository, which is a decision of privacy of its own, see "Around the turn, for every agent" below |
 | A worktree in "Working · worktree <name>" | The branch: the core does not know whether a folder is a worktree |
 
-Still to build: the adapters of the real agents, step 3 on, starting with OpenCode and Claude Code; screen 2, the new session, whose intent `Start` the core already takes; "What changed", with its decision; and screens 4 and 5.
+Screen 2, the new session, is built over the mock too, from the command bar and with `N` in peek; see [../product/notch.md](../product/notch.md#new-session) and [../decisions/acting.md](../decisions/acting.md#the-new-session-panel).
+
+| Designed | Built as |
+|---|---|
+| "What should it do" | The field of the reply, three lines; `⌘↩` starts and `↩` breaks the line |
+| "Agent" | A button per agent that can start: its adapter runs, it declares `start`, acting is on for it. With none, neither the command bar nor peek offers the panel |
+| "Project" with its folder, branch and sessions | The folders the user started a session in from the panel, eight at most, kept in `state.json`, with "N sessions now" for the sessions Blossom started there, and "Choose a folder…", the folder panel of macOS. No branch: the core reads nothing in the folder |
+| "Works in: the folder / a new worktree" | The folder only; no control is drawn |
+| "Asks you before: commands / every edit" | Both, Every edit chosen when it opens, where the design chooses Commands |
+| "Runs in the background. Its requests come to the notch." | The last line of the content; the footer has `⌘↩` start and `esc` close |
+| What fails | Said under the panel, which stays open with everything typed and chosen |
+
+What screen 2 still lacks, each needing a decision or data first:
+
+- **A new worktree.** Decision 7 says the core makes it with `git worktree add`, the same for every agent, and leaves open where. To build it: where it goes (next to the repository, under `.git`, or in Blossom's folder), which branch it takes (a new one named after the prompt, or the current one detached), and who removes it and when (with the session, by hand, or never), with what happens to work left in it. Blossom would then run `git` in the user's repository and write there, which needs its own line in [../privacy.md](../privacy.md).
+- **Projects with their folder.** Peek by project and the list of the panel would name the folder of every project, not only the ones the user started a session in, if an adapter sent the folder of each session. The protocol carries `project`, a name, and `cwd` only from the host in `session/new`; an adapter would need to send the folder of a session it observes, a field of `session_info_update` within version `1`, with its own line in [../privacy.md](../privacy.md). Until then, `N` in peek chooses a folder only for a project Blossom started a session of.
+- **The branch of a folder.** The design writes `~/Documents/ideas/blossom · main`. The core would read `HEAD` of the folder, as the adapters already do for names.
+- **Real agents.** No adapter of a real agent declares `start` in this repository. The branch `opencode/acting` makes OpenCode the first; the panel assumes nothing of the mock and offers any agent that declares it.
+
+Still to build: the adapters of the real agents, step 3 on, starting with OpenCode and Claude Code; "What changed", with its decision; and screens 4 and 5.
 
 Phase 25 built what the plan with an approval and the reply to a request need, with no screen: a permission request may carry what it would do, so the plan of `ExitPlanMode` reaches the notch as Markdown, and an option may take a note, so "Keep planning" tells the agent why; a question may hold up to four questions and take typed answers; and a session may say which terminal it runs in, so the notch can take the user there. The Claude Code adapter answers its plans and its questions this way, through the hook of `PermissionRequest`. See [../decisions/content.md](../decisions/content.md) and [../decisions/place.md](../decisions/place.md).
 

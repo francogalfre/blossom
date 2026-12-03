@@ -41,12 +41,13 @@ struct IntroductionRosterTests {
     .frame(width: ThemeSizes.panelWidth)
 
     let hosting = NSHostingView(rootView: roster)
-    hosting.layoutSubtreeIfNeeded()
-    try await Task.sleep(for: .milliseconds(200))
-    hosting.layoutSubtreeIfNeeded()
+    try await Eventually.wait {
+      hosting.layoutSubtreeIfNeeded()
+      return hosting.fittingSize.height > ThemeSizes.introductionListLimit
+    }
     let height = hosting.fittingSize.height
 
-    #expect(agents.count == 13)
+    #expect(agents.count == 19)
     #expect(height > ThemeSizes.introductionListLimit)
     #expect(height + Self.tallestNotch <= ThemeSizes.canvas.height)
   }

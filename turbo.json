@@ -78,16 +78,44 @@
     "@blossom/qwen#build": {
       "outputs": ["build/**"]
     },
+    "@blossom/zcode#build": {
+      "outputs": ["build/**"]
+    },
+    "@blossom/devin#build": {
+      "outputs": ["build/**"]
+    },
+    "@blossom/codebuddy#build": {
+      "outputs": ["build/**"]
+    },
+    "@blossom/droid#build": {
+      "outputs": ["build/**"]
+    },
     "@blossom/vibe#build": {
       "outputs": ["build/**"]
     },
+    "@blossom/codewhale#build": {
+      "outputs": ["build/**"]
+    },
+    "@blossom/hermes#build": {
+      "outputs": ["build/**"]
+    },
     "@blossom/landing#build": {
-      "inputs": ["$TURBO_DEFAULT$", "../macos/resources/logos/catalog.json"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "../macos/resources/logos/catalog.json",
+        "../../README.md",
+        "../../adapters/*/package.json"
+      ],
       "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
     },
     "@blossom/landing#lint": {
       "dependsOn": ["@blossom/landing#build"],
-      "inputs": ["$TURBO_DEFAULT$", "../macos/resources/logos/catalog.json"]
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "../macos/resources/logos/catalog.json",
+        "../../README.md",
+        "../../adapters/*/package.json"
+      ]
     },
     "@blossom/landing#dev": {
       "dependsOn": [],

@@ -402,3 +402,6 @@ Values the theme holds that the design does not give. Each one is the maintainer
 | Reply, Stop, Interrupt and Queue | 28 tall, 9 at the sides, a symbol at caption size 6 before the word: `stop.fill`, `bolt.fill`, `text.append` | The maintainer asked for icons and for the three buttons on one line |
 | Reply, Stop asks again | 3 s (`stopConfirmation`) | Long enough to press again on purpose, short enough that a later press starts over |
 | Reply, the icon | `arrowshape.turn.up.left`, in detail and on a toast of done | |
+| New session, an agent | 5 above, below and before (`agentChoiceVertical`, `agentChoiceLeading`), 9 after (`agentChoiceTrailing`), radius 6, 6 between the tile and the name and between buttons | The design's buttons |
+| New session, a folder | 7 above and below (`folderRowVertical`), 8 at the sides, 2 between rows; the list 138 tall at most (`newSessionFoldersLimit`), three rows and "Choose a folder…", and 44 at least (`newSessionFoldersLeast`) when the window is short; the cross 28 square | The panel stays inside the canvas of 480 with eight folders and a line of what did not start |
+| New session, the icon | `plus.bubble` (`newSession`) in the command bar; `xmark` (`forgetFolder`) to forget a folder; `checkmark` for the chosen folder | |

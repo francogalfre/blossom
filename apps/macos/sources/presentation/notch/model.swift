@@ -8,6 +8,7 @@ import Observation
 @Observable
 public final class NotchModel {
   static let inboxSubject = "the inbox"
+  static let newSessionSubject = "new session"
   private static let deletion = "\u{7f}"
   public var notchSize = CGSize.zero
   public var notchSideSpace: CGFloat = 0
@@ -30,6 +31,9 @@ public final class NotchModel {
   private var stopAskedSessionIdentifier: String?
   private var stopAskedInstant = -TimeInterval.infinity
   private var renamedSessionIdentifier: String?
+  private(set) var newSessionDraft = ""
+  private(set) var isChoosingAFolder = false
+  public var folderChooser: (any FolderChooser)?
   private let isArmed: (String) -> Bool
   private let canAnswer: (String) -> Bool
   private let canBeChosen: (String) -> Bool
@@ -40,6 +44,7 @@ public final class NotchModel {
   let bringOwnAgent: () -> Void
   let useAnotherShortcut: () -> Void
   private let terminate: () -> Void
+  private let uptime: () -> TimeInterval
 
   public init(
     isArmed: @escaping (String) -> Bool,
@@ -51,7 +56,8 @@ public final class NotchModel {
     showSettings: @escaping () -> Void,
     bringOwnAgent: @escaping () -> Void,
     useAnotherShortcut: @escaping () -> Void,
-    terminate: @escaping () -> Void
+    terminate: @escaping () -> Void,
+    uptime: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
   ) {
     self.isArmed = isArmed
     self.canAnswer = canAnswer
@@ -63,6 +69,7 @@ public final class NotchModel {
     self.bringOwnAgent = bringOwnAgent
     self.useAnotherShortcut = useAnotherShortcut
     self.terminate = terminate
+    self.uptime = uptime
   }
 
   var isHidden: Bool {
@@ -141,6 +148,19 @@ public final class NotchModel {
     shownReply.map(subject(of:))
   }
 
+  var shownNewSession: ShownNewSession? {
+    guard case .panel(.newSession(let form)) = mode else { return nil }
+    return form
+  }
+
+  var isWritingANewSession: Bool {
+    shownNewSession != nil && !isChoosingAFolder
+  }
+
+  var newSessionSubject: String? {
+    shownNewSession.map { _ in Self.newSessionSubject }
+  }
+
   var shownIntroduction: Introduction? {
     guard case .panel(.introduction(let introduction)) = mode else { return nil }
     return introduction
@@ -187,6 +207,9 @@ public final class NotchModel {
   public func show(_ snapshot: Snapshot) {
     mode = snapshot.mode
     pauseWhenTheInboxMoves()
+    if shownNewSession == nil, !newSessionDraft.isEmpty {
+      newSessionDraft = ""
+    }
     let renaming = shownPeek?.renaming
     if renaming?.sessionIdentifier != renamedSessionIdentifier {
       renamedSessionIdentifier = renaming?.sessionIdentifier
@@ -283,6 +306,9 @@ public final class NotchModel {
     if shownReply != nil {
       send(.closeReply)
     }
+    if shownNewSession != nil, !isChoosingAFolder {
+      send(.closeNewSession)
+    }
     if let request = shownRequest?.request {
       leaveTyping(in: request)
     }
@@ -325,7 +351,9 @@ public final class NotchModel {
   }
 
   public func goBack() -> Bool {
-    guard shownCommandBar == nil, shownReply == nil, !isRenaming, !isTypingAnAnswer else {
+    guard shownCommandBar == nil, shownReply == nil, shownNewSession == nil, !isRenaming,
+      !isTypingAnAnswer
+    else {
       return false
     }
     if let request = shownRequest?.request, previousQuestion(of: request) {
@@ -420,7 +448,7 @@ public final class NotchModel {
       answer(request, with: option)
     case .question(let questions):
       guard let question = self.question(of: request, in: questions) else { return false }
-      guard draft(of: request).hasPaused(at: ProcessInfo.processInfo.systemUptime) else {
+      guard draft(of: request).hasPaused(at: uptime()) else {
         return true
       }
       if key == question.typingKey {
@@ -493,14 +521,14 @@ public final class NotchModel {
       draft.answers.removeLast()
       draft.isTyping = false
       draft.typedText = ""
-      draft.changedAt = ProcessInfo.processInfo.systemUptime
+      draft.changedAt = uptime()
     }
     return true
   }
 
   func startTyping(in request: PendingRequest) {
     guard !draft(of: request).isTyping, canAnswer(request.identifier) else { return }
-    guard draft(of: request).hasPaused(at: ProcessInfo.processInfo.systemUptime) else { return }
+    guard draft(of: request).hasPaused(at: uptime()) else { return }
     change(request) { $0.isTyping = true }
   }
 
@@ -520,6 +548,8 @@ public final class NotchModel {
       beginRenaming()
     case "g":
       group(by: peekGrouping == .agent ? .project : .agent)
+    case "n" where shownPeek?.offersANewSession == true:
+      send(.openNewSession)
     default:
       return false
     }
@@ -650,7 +680,7 @@ public final class NotchModel {
     case .openSettings: showSettings()
     case .quit: terminate()
     case .openInbox, .showRequest, .openSession, .toggleProject, .askPlugin, .openPluginPanel,
-      .dismissFinishedSessions, .hideUntilNeeded:
+      .newSession, .dismissFinishedSessions, .hideUntilNeeded:
       break
     }
   }
@@ -694,7 +724,7 @@ public final class NotchModel {
 
   func stop(_ reply: ShownReply) {
     guard reply.canInterrupt, answers(reply) else { return }
-    let instant = ProcessInfo.processInfo.systemUptime
+    let instant = uptime()
     let sessionIdentifier = reply.detail.row.identifier
     if isStopAsked(in: reply), instant - stopAskedInstant < ThemeMotion.stopConfirmation {
       stopAskedSessionIdentifier = nil
@@ -712,6 +742,62 @@ public final class NotchModel {
   func unqueue(_ prompt: String, in reply: ShownReply) {
     guard answers(reply) else { return }
     send(.act(intent: .unqueue(sessionIdentifier: reply.detail.row.identifier, prompt: prompt)))
+  }
+
+  func typeNewSession(_ text: String) {
+    newSessionDraft = text
+  }
+
+  func startNewSession() -> NewSessionOutcome {
+    guard let form = shownNewSession, !form.isStarting, canAnswer(Self.newSessionSubject) else {
+      return .paused
+    }
+    guard canBePrompted(typed: newSessionDraft) else { return .unwritten }
+    guard let agent = form.agents.first(where: \.isChosen) else { return .agentless }
+    guard let folder = form.folders.first(where: \.isChosen) else { return .folderless }
+    send(
+      .act(
+        intent: .start(
+          agentIdentifier: agent.tile.identifier,
+          folder: folder.path,
+          approval: form.approval,
+          prompt: newSessionDraft
+        )
+      )
+    )
+    return .sent
+  }
+
+  func choose(_ agent: OfferedAgent) {
+    guard canAnswer(Self.newSessionSubject) else { return }
+    send(.chooseForNewSession(choice: .agent(agentIdentifier: agent.tile.identifier)))
+  }
+
+  func choose(_ folder: OfferedFolder) {
+    guard canAnswer(Self.newSessionSubject) else { return }
+    send(.chooseForNewSession(choice: .folder(folder: folder.path)))
+  }
+
+  func choose(_ approval: Approval) {
+    guard canAnswer(Self.newSessionSubject) else { return }
+    send(.chooseForNewSession(choice: .approval(approval: approval)))
+  }
+
+  func forget(_ folder: OfferedFolder) {
+    guard folder.isRemembered, canAnswer(Self.newSessionSubject) else { return }
+    send(.act(intent: .forget(folder: folder.path)))
+  }
+
+  func chooseAnotherFolder() {
+    guard let folderChooser, !isChoosingAFolder, canAnswer(Self.newSessionSubject) else { return }
+    isChoosingAFolder = true
+    folderChooser.chooseFolder { [weak self] path in
+      guard let self else { return }
+      isChoosingAFolder = false
+      if let path, shownNewSession != nil {
+        send(.chooseForNewSession(choice: .folder(folder: path)))
+      }
+    }
   }
 
   func toastHeld(_ toast: Toast) {
@@ -767,7 +853,7 @@ public final class NotchModel {
   }
 
   private func mayAnswerInPlace(_ request: PendingRequest) -> Bool {
-    let instant = ProcessInfo.processInfo.systemUptime
+    let instant = uptime()
     return selectedInboxRequest?.identifier == request.identifier
       && canAnswer(Self.inboxSubject) && draft(of: request).hasPaused(at: instant)
   }
@@ -794,7 +880,7 @@ public final class NotchModel {
     guard arrangement != inboxArrangement else { return }
     inboxArrangement = arrangement
     if let request = selectedInboxRequest {
-      change(request) { $0.changedAt = ProcessInfo.processInfo.systemUptime }
+      change(request) { $0.changedAt = uptime() }
     }
   }
 
@@ -817,7 +903,7 @@ public final class NotchModel {
     guard case .question(let questions) = request.kind, canAnswer(request.identifier) else {
       return
     }
-    let instant = ProcessInfo.processInfo.systemUptime
+    let instant = uptime()
     var recorded = draft(of: request)
     guard recorded.hasPaused(at: instant), recorded.answers.count < questions.count else { return }
     recorded.answers.append(answer)

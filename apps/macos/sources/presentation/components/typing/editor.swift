@@ -2,10 +2,10 @@ import AppKit
 import Carbon.HIToolbox
 
 final class LinesTextView: NSTextView {
-  var submit: () -> Void = {}
-  var interrupt: () -> Void = {}
-  var stop: () -> Void = {}
-  var close: () -> Void = {}
+  var pressReturn: (() -> Void)?
+  var pressCommandReturn: () -> Void = {}
+  var pressCommandPeriod: (() -> Void)?
+  var pressEscape: () -> Void = {}
 
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
@@ -31,15 +31,19 @@ final class LinesTextView: NSTextView {
     let isReturn = [kVK_Return, kVK_ANSI_KeypadEnter].contains(Int(event.keyCode))
     switch modifiers {
     case [] where isReturn:
-      submit()
+      if let pressReturn {
+        pressReturn()
+      } else {
+        insertNewline(nil)
+      }
     case .shift where isReturn:
       insertNewline(nil)
     case .command where isReturn:
-      interrupt()
-    case .command where Int(event.keyCode) == kVK_ANSI_Period:
-      stop()
+      pressCommandReturn()
+    case .command where Int(event.keyCode) == kVK_ANSI_Period && pressCommandPeriod != nil:
+      pressCommandPeriod?()
     case _ where Int(event.keyCode) == kVK_Escape:
-      close()
+      pressEscape()
     default:
       guard let action = TypedText.editingAction(of: event) else { return false }
       return NSApp.sendAction(action, to: self, from: self)

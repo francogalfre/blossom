@@ -31,6 +31,9 @@ public struct ShellView: View {
       .animation(shape(.peek, isArriving: model.shownDetail != nil), value: model.shownDetail)
       .animation(shape(.peek, isArriving: model.shownReply != nil), value: model.shownReply)
       .animation(
+        shape(.peek, isArriving: model.shownNewSession != nil), value: model.shownNewSession
+      )
+      .animation(
         shape(.peek, isArriving: model.shownPluginPanel != nil),
         value: model.shownPluginPanel
       )
@@ -142,6 +145,10 @@ public struct ShellView: View {
     if let reply = model.shownReply {
       ReplyPanelView(model: model, reply: reply)
         .id(reply.detail.row.identifier)
+        .transition(ThemeMotion.content(of: .peek, reduceMotion: reduceMotion))
+    }
+    if let form = model.shownNewSession {
+      NewSessionPanelView(model: model, form: form)
         .transition(ThemeMotion.content(of: .peek, reduceMotion: reduceMotion))
     }
     if let plugin = model.shownPluginPanel {
@@ -268,14 +275,15 @@ public struct ShellView: View {
       frame: model.form == .ear || model.form == .menu ? earFrame : drawn(measure),
       canTakeKeys: isOpen,
       takesTheKeyboard: model.form == .command || model.isRenaming || model.isTypingAnAnswer
-        || model.isWritingAReply,
+        || model.isWritingAReply || model.isWritingANewSession,
       hasOpenedWithoutAClick: request?.hasOpenedByItself ?? model.shownInbox?.hasOpenedByItself
         ?? model.shownPeek?.hasOpenedByItself ?? model.shownPluginPanel?.hasOpenedByItself
         ?? (introduction != nil),
       keepsTheKeysWhereItWas: model.keepsTheKeysWhereThePanelWas,
       subject: request?.request.identifier ?? model.inboxSubject ?? model.shownDetail?.row
         .identifier
-        ?? model.replySubject ?? model.pluginPanelSubject ?? model.introductionSubject
+        ?? model.replySubject ?? model.newSessionSubject ?? model.pluginPanelSubject
+        ?? model.introductionSubject
     )
   }
 }

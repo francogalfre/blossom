@@ -1,6 +1,7 @@
 use blossom_application::mode;
 
 use super::detail::SessionDetail;
+use super::fresh::ShownNewSession;
 use super::inbox::Inbox;
 use super::introduction::Introduction;
 use super::menu::EarMenu;
@@ -19,6 +20,7 @@ pub enum Panel {
     Introduction { introduction: Introduction },
     Plugin { panel: Box<PluginPanel> },
     Reply { reply: Box<ShownReply> },
+    NewSession { form: Box<ShownNewSession> },
 }
 
 impl From<mode::Panel> for Panel {
@@ -43,6 +45,9 @@ impl From<mode::Panel> for Panel {
             },
             mode::Panel::Reply(reply) => Self::Reply {
                 reply: Box::new((*reply).into()),
+            },
+            mode::Panel::NewSession(form) => Self::NewSession {
+                form: Box::new((*form).into()),
             },
         }
     }

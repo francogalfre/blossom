@@ -67,6 +67,13 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 40 | Qwen Code | high | The eight checks of its guide, starting with a permission and an edit answered from Blossom, and a file that turns hooks off; nobody has run them yet |
 | 41 | The inbox | medium | Opening by itself with several things waiting, answering in a row, `⌫`, `↩` to the request panel and back, a row arriving above the selection, with a hand, a trackpad and VoiceOver; seen only in captures of the mock |
 | 42 | Replying and steering | medium | The switch, the toast and detail that open it, the field and its keys, the queue, Interrupt and Stop asked twice, Borealis refusing, with a hand and VoiceOver; the panel was seen only in the window of a test |
+| 43 | ZCode | high | The five checks of its guide, starting with a permission answered from Blossom and the end of a session; nobody has run them yet |
+| 44 | Devin CLI | high | The six checks of its guide, starting with a permission answered from Blossom and a session counted once with Claude Code connected; nobody has run them yet |
+| 45 | CodeBuddy Code | high | The five checks of its guide, starting with a permission prompt shown as needing you; nobody has run them yet |
+| 46 | Droid | high | The five checks of its guide, starting with a permission prompt shown as needing you and a subagent; nobody has run them yet |
+| 47 | Codewhale | high | The thirteen checks of its guide, starting with the variables and the payloads, the process of a hook and the switch of the hooks; and its `config.toml` kept byte for byte; nobody has run them yet |
+| 48 | Hermes Agent | high | The twelve checks of its guide, starting with the payloads, the process of the gateway, the prompts of approval and the nine approvals of the hooks; and its `config.yaml` kept byte for byte; nobody has run them yet |
+| 49 | A new session | medium | The command bar and `N` in peek, the field and its keys, the folder panel of macOS opened from the notch, a refusal, the remembered folders, with a hand and VoiceOver; the panel was seen only in the window of a test |
 
 ### 1. Requests and the keyboard
 
@@ -764,6 +771,45 @@ The window tests in `apps/macos/tests/replying.swift`, `steering.swift` and `off
 8. **Off.** Turn Aurora off: *do detail and the toast look as before, with no reply icon?*
 9. **VoiceOver.** The field says what it is for; the quick replies say they only fill it; Stop says it asks twice; the cross says "Remove from the queue".
 10. **Dictation and input methods.** Type with a Japanese or Chinese input method: `↩` that commits the composition must not send.
+
+### 43. ZCode
+
+"Checks by hand" in [`../../adapters/zcode/README.md`](../../adapters/zcode/README.md#checks-by-hand), five steps. The adapter was written from the documentation of ZCode and has not been run against a real one. The checks need ZCode connected: a turn, a permission answered with Allow and Reject in Blossom, one left past fifty seconds, the end of a session, and the hooks turned off in ZCode read by the row. Write down the release of ZCode. What the documentation does not show is "Not verified" in [zcode.md](zcode.md#not-verified).
+
+### 44. Devin CLI
+
+"Checks by hand" in [`../../adapters/devin/README.md`](../../adapters/devin/README.md#checks-by-hand), six steps. The adapter was written from the documentation of Devin CLI and has not been run against a real one. The checks need Devin CLI connected: a turn, a permission answered with Allow and Reject in Blossom, one left a minute, a question, a session counted once with Claude Code connected too, and a kill. Write down the release of `devin`. What the documentation does not show is "Not verified" in [devin.md](devin.md#not-verified).
+
+### 45. CodeBuddy Code
+
+"Checks by hand" in [`../../adapters/codebuddy/README.md`](../../adapters/codebuddy/README.md#checks-by-hand), five steps. The adapter was written from the documentation of CodeBuddy Code and has not been run against a real one. The checks need CodeBuddy Code connected and its hooks reviewed in `/hooks`: a turn, a permission prompt shown as needing you, a minute of waiting, a failed call and a kill. Write down the release of `codebuddy`. What the documentation does not show is "Not verified" in [codebuddy.md](codebuddy.md#not-verified).
+
+### 46. Droid
+
+"Checks by hand" in [`../../adapters/droid/README.md`](../../adapters/droid/README.md#checks-by-hand), five steps. The adapter was written from the documentation of Droid and has not been run against a real one. The checks start `droid --settings` with the template, so nothing of the user changes: a turn, a permission prompt shown as needing you, a turn stopped, a subagent and a kill. Write down the release of `droid`. What the documentation does not show is "Not verified" in [droid.md](droid.md#not-verified).
+
+### 47. Codewhale
+
+"Checks by hand" in [`../../adapters/codewhale/README.md`](../../adapters/codewhale/README.md#checks-by-hand), thirteen steps. The adapter was written from the documentation and the source of Codewhale and has not been run against a real one. The first six run Codewhale with `CODEWHALE_HOME` on a folder whose hooks log what they receive, so nothing of the user changes; the others connect it: a turn, a tool, an approval, a subagent, a kill, `enabled = false` and Disconnect. Write down the answer to each line in italics.
+
+### 48. Hermes Agent
+
+"Checks by hand" in [`../../adapters/hermes/README.md`](../../adapters/hermes/README.md#checks-by-hand), twelve steps. The adapter was written from the documentation and the source of Hermes Agent and has not been run against a real one. The first six log the raw payloads with a hook of the user, allowed and revoked by hand; the others connect it: the nine approvals Hermes asks for, a turn, a tool, an approval shown as needing you, the end and Disconnect. Write down the answer to each line in italics.
+
+### 49. A new session
+
+In dev, with `"acting": ["aurora"]` in the mock's entry of `adapters/mock/local.json`, and a scratch folder made for it, such as `mkdir -p /tmp/scratch/one /tmp/scratch/two`. The panel was drawn only in the window of a test; nobody has opened it with a hand.
+
+1. **Offered.** Open the command bar and type "new". *Is "New session" listed under Blossom, and gone once acting is off for Aurora in Settings > Agents?* Turn it on again. In peek, after a click, `N` opens it, though the footer does not list it.
+2. **Opening.** Run "New session". *Does the field take the keys at once, with Aurora chosen, no folder chosen and Every edit chosen?* Press `⌘↩` at once with text typed: nothing starts in the first half second.
+3. **Keys.** Type two lines with `↩`. *Does `↩` break the line and start nothing?* `⌘↩` without a folder: *does "Not started: choose a folder first." show, with the text kept?*
+4. **The folder panel.** Click "Choose a folder…". *Does the folder panel of macOS open in front, folders only, at the home folder, with no New Folder button, while the notch stays open with what you typed?* Pick `/tmp/scratch/one`. *Does it show chosen in the list, and do the keys go to the field again without a click?* Do it again and cancel: *is the notch still open and typing still works?* Pick `/`: *does it say the agent cannot work in that folder?*
+5. **Starting.** `⌘↩` in `/tmp/scratch/one`. *Does the panel close, the session show in live and peek with the project `one`, and its permission come to the notch?* Open the panel again: *is `one` listed first, with "1 session now"?*
+6. **Peek.** Grouped by project, select the session of `one` and press `N`. *Is `one` chosen?* Select a session of the mock's own script and press `N`: *is no folder chosen?*
+7. **Refusals.** Start four sessions, then a fifth. *Does "Not started: Blossom already started 4 sessions that are still open." show, with everything kept?* Stop the mock while it starts one, by turning it off in Settings > Agents right after `⌘↩`: *does the panel say the adapter stopped?*
+8. **Forgetting.** Click the cross of `one`. *Does it leave the list and `state.json`, next to `local.json`?*
+9. **Leaving.** Type, then click in another app. *Does the panel close, and does it open empty next time?*
+10. **VoiceOver.** The field says "What should it do"; each agent and folder is a button that says whether it is chosen; the cross says "Forget one"; "Asks you before" is a picker.
 
 ## Afterwards
 

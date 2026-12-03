@@ -3,6 +3,7 @@ use std::fs::{self, File};
 use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
+use blossom_application::acting::Folder;
 use blossom_application::catalog::CatalogRecord;
 use blossom_application::configuration::{Configuration, ConfiguredAdapter};
 use blossom_application::plugin::{PluginIdentifier, PluginRecord, PluginSettings};
@@ -25,6 +26,7 @@ const PREFERENCES_KEY: &str = "preferences";
 const PLUGINS_KEY: &str = "plugins";
 const CATALOG_KEY: &str = "catalog";
 const INTRODUCTION_KEY: &str = "introduction";
+const FOLDERS_KEY: &str = "folders";
 const TEMPORARY_EXTENSION: &str = "temporary";
 const STATE_FILE: &str = "state.json";
 
@@ -61,6 +63,13 @@ impl ConfigurationStore for FileConfigurationStore {
                 .map(|state| std::mem::take(&mut state.plugins))
                 .unwrap_or_default(),
         );
+        let folders: Vec<Folder> = state
+            .as_mut()
+            .map(|state| std::mem::take(&mut state.folders))
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|path| Folder::chosen(path))
+            .collect();
         let kept = state.and_then(|state| state.catalog);
         let Some(text) = read(&self.path).map_err(|error| failure(error.to_string()))? else {
             if kept.is_none() {
@@ -70,6 +79,7 @@ impl ConfigurationStore for FileConfigurationStore {
                 is_new: true,
                 catalog: kept.unwrap_or_default().into(),
                 plugin_records,
+                folders,
                 ..Configuration::default()
             });
         };
@@ -102,6 +112,7 @@ impl ConfigurationStore for FileConfigurationStore {
             introduction: introduction
                 .or(document.introduction)
                 .map(IntroductionStep::from),
+            folders,
         })
     }
 
@@ -219,6 +230,19 @@ impl ConfigurationStore for FileConfigurationStore {
             .map_err(|_| NotSaved)?;
         }
         Ok(())
+    }
+
+    fn save_folders(&self, folders: &[Folder]) -> Result<(), NotSaved> {
+        update(&self.state_path(), |document| {
+            if folders.is_empty() {
+                document.remove(FOLDERS_KEY);
+            } else {
+                let paths = folders.iter().map(Folder::path).collect::<Vec<_>>();
+                document.insert(FOLDERS_KEY.to_owned(), serde_json::to_value(paths)?);
+            }
+            Ok(())
+        })
+        .map_err(|_| NotSaved)
     }
 }
 
@@ -412,6 +436,7 @@ mod tests {
                 plugin_records: BTreeMap::new(),
                 catalog: CatalogRecord::default(),
                 introduction: None,
+                folders: Vec::new(),
             }
         );
     }
@@ -522,6 +547,7 @@ mod tests {
                 plugin_records: BTreeMap::new(),
                 catalog: CatalogRecord::default(),
                 introduction: None,
+                folders: Vec::new(),
             }
         );
     }
@@ -568,6 +594,7 @@ mod tests {
                 plugin_records: BTreeMap::new(),
                 catalog: CatalogRecord::default(),
                 introduction: None,
+                folders: Vec::new(),
             }
         );
         assert!(!folder.file().with_extension(TEMPORARY_EXTENSION).exists());
@@ -689,6 +716,7 @@ mod tests {
                 plugin_records: BTreeMap::new(),
                 catalog: CatalogRecord::default(),
                 introduction: None,
+                folders: Vec::new(),
             }
         );
     }
@@ -1064,6 +1092,55 @@ mod tests {
         );
         store.save_plugin_records(&BTreeMap::new()).unwrap();
         assert!(store.load().unwrap().plugin_records.is_empty());
+    }
+
+    #[test]
+    fn remembered_folders_live_in_the_state_survive_a_restart_and_leave_when_forgotten() {
+        let folder = TemporaryFolder::new("folders");
+        folder.write(r#"{ "preferences": {} }"#);
+        let store = folder.store();
+        let folders = vec![
+            Folder::chosen("/Users/you/blossom").unwrap(),
+            Folder::chosen("/Users/you/website").unwrap(),
+        ];
+
+        store.save_folders(&folders).unwrap();
+
+        assert_eq!(store.load().unwrap().folders, folders);
+        assert_eq!(
+            folder.document(&folder.state())["folders"],
+            serde_json::json!(["/Users/you/blossom", "/Users/you/website"])
+        );
+        assert!(
+            !folder
+                .document(&folder.file())
+                .as_object()
+                .unwrap()
+                .contains_key("folders")
+        );
+        store.save_folders(&[]).unwrap();
+        assert!(
+            !fs::read_to_string(folder.state())
+                .unwrap()
+                .contains("folders")
+        );
+        assert!(store.load().unwrap().folders.is_empty());
+    }
+
+    #[test]
+    fn a_remembered_folder_the_core_would_not_take_is_dropped_when_it_is_read() {
+        let folder = TemporaryFolder::new("folders-hostile");
+        fs::create_dir_all(folder.0.join("nested")).unwrap();
+        fs::write(
+            folder.state(),
+            r#"{ "folders": ["/Users/you/blossom", "relative", "/", "/Users/you/../other"] }"#,
+        )
+        .unwrap();
+
+        assert_eq!(
+            folder.store().load().unwrap().folders,
+            [Folder::chosen("/Users/you/blossom").unwrap()]
+        );
     }
 
     #[test]

@@ -48,37 +48,26 @@ final class PeekWindow {
     window.firstResponder
   }
 
-  func show(_ peek: Peek) async throws {
-    try await Task.sleep(for: .milliseconds(300))
-    try await update(peek)
+  var surface: NSWindow {
+    window
   }
 
-  func update(_ peek: Peek) async throws {
+  func show(_ peek: Peek, until isReady: (PeekWindow) -> Bool = \.isPeeking) async throws {
+    try await Eventually.wait { region != nil }
+    try await update(peek, until: isReady)
+  }
+
+  func update(_ peek: Peek, until isReady: (PeekWindow) -> Bool = \.isPeeking) async throws {
     model.show(snapshot(in: .panel(panel: .peek(peek: peek))))
-    try await Task.sleep(for: .milliseconds(900))
+    try await Eventually.wait { isReady(self) }
   }
 
-  func click(atHeight height: CGFloat) {
-    click(at: CGPoint(x: canvas.midX, y: height))
+  var isPeeking: Bool {
+    region?.width == ThemeSizes.panelWidth
   }
 
-  func click(at point: CGPoint) {
-    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-      let press = NSEvent.mouseEvent(
-        with: type,
-        location: point,
-        modifierFlags: [],
-        timestamp: ProcessInfo.processInfo.systemUptime,
-        windowNumber: window.windowNumber,
-        context: nil,
-        eventNumber: 0,
-        clickCount: 1,
-        pressure: 1
-      )
-      if let press {
-        window.sendEvent(press)
-      }
-    }
+  var isRenaming: Bool {
+    firstResponder is NSTextView
   }
 
   func type(_ characters: String, keyCode: UInt16 = 0) {

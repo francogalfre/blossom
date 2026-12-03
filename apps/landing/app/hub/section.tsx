@@ -1,6 +1,6 @@
 import { Sprite, type SpriteArt } from "../_components/sprite";
 import { gear } from "../_sprites/gear";
-import { arrow, check, lock, plug, question, terminal } from "../_sprites/icons";
+import { arrow, block, check, lock, plug, question, terminal } from "../_sprites/icons";
 import { Pipes } from "./_components/pipes";
 import { Screen } from "./_components/screen";
 
@@ -21,7 +21,8 @@ const answers: readonly Chip[] = [
   { label: "Allow or reject", art: check },
   { label: "Choose an option", art: question },
   { label: "Open the run on GitHub", art: arrow },
-  { label: "Run a command", art: terminal },
+  { label: "Go to its terminal", art: terminal },
+  { label: "Run a command", art: block },
 ];
 
 const list =
@@ -55,7 +56,8 @@ export function HubSection() {
       </h2>
       <p className="mx-auto mt-6 max-w-xl text-center text-body-large text-ink-muted">
         A request opens in the notch without taking the keyboard. You keep typing where you were,
-        and answer when you choose.
+        and answer when you choose. When two or more things need you, one list gathers them, what
+        needs you first.
       </p>
       <div className="mx-auto mt-10 grid max-w-7xl gap-8 lg:mt-20 lg:grid-cols-[1fr_8rem_auto_8rem_1fr] lg:gap-3">
         <Chips chips={arrivals} label="What reaches the notch" align="lg:items-end" />

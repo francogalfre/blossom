@@ -220,10 +220,64 @@ fn the_hooks_file_of_vibe_with_the_entries_of_blossom_alone_is_left_empty() {
 }
 
 #[test]
+fn the_configuration_of_codewhale_loses_the_entries_of_blossom_and_keeps_the_switch() {
+    let home = TemporaryFolder::new("uninstallation-codewhale");
+    let folder = data(&home.0, "Blossom");
+    let hooks = home.0.join(".codewhale/config.toml");
+    let theirs = "model = \"deepseek-v4-pro\"\n";
+    write(
+        &hooks,
+        &format!(
+            "{theirs}\n{}",
+            include_str!("../../../../adapters/codewhale/hooks.toml")
+        ),
+    );
+    write(&folder.join("configuration.json"), "{}");
+
+    let plan = Uninstallation::plan(&home.0, &folder, false).unwrap();
+
+    assert_eq!(plan.hooks.len(), 1);
+    assert_eq!(plan.hooks[0].adapter, IncludedAdapter::Codewhale);
+    assert_eq!(plan.hooks[0].path, hooks);
+    assert!(plan.carry_out().is_empty());
+    assert_eq!(
+        fs::read_to_string(&hooks).unwrap(),
+        format!("{theirs}\n[hooks]\nenabled = true\n")
+    );
+}
+
+#[test]
+fn the_configuration_of_hermes_loses_the_entries_of_blossom_and_keeps_those_of_the_user() {
+    let home = TemporaryFolder::new("uninstallation-hermes");
+    let folder = data(&home.0, "Blossom");
+    let hooks = home.0.join(".hermes/config.yaml");
+    let theirs = "model:\n  default: x\nhooks_auto_accept: false\n";
+    write(
+        &hooks,
+        &format!(
+            "{theirs}{}",
+            include_str!("../../../../adapters/hermes/hooks.yaml")
+        ),
+    );
+    write(&folder.join("configuration.json"), "{}");
+
+    let plan = Uninstallation::plan(&home.0, &folder, false).unwrap();
+
+    assert_eq!(plan.hooks.len(), 1);
+    assert_eq!(plan.hooks[0].adapter, IncludedAdapter::Hermes);
+    assert_eq!(plan.hooks[0].path, hooks);
+    assert!(plan.carry_out().is_empty());
+    assert_eq!(fs::read_to_string(&hooks).unwrap(), theirs);
+}
+
+#[test]
 fn the_settings_of_the_agents_that_copied_claude_code_lose_the_hooks_of_blossom_alone() {
     for (adapter, target) in [
         (IncludedAdapter::Qoder, ".qoder/settings.json"),
         (IncludedAdapter::Qwen, ".qwen/settings.json"),
+        (IncludedAdapter::Devin, ".config/devin/config.json"),
+        (IncludedAdapter::CodeBuddy, ".codebuddy/settings.json"),
+        (IncludedAdapter::Droid, ".factory/settings.local.json"),
     ] {
         let home = TemporaryFolder::new(&format!("uninstallation-{}", adapter.name()));
         let folder = data(&home.0, "Blossom");
@@ -239,6 +293,28 @@ fn the_settings_of_the_agents_that_copied_claude_code_lose_the_hooks_of_blossom_
         assert!(plan.carry_out().is_empty());
         assert_eq!(fs::read_to_string(&settings).unwrap(), THEIRS);
     }
+}
+
+#[test]
+fn the_configuration_of_zcode_loses_the_hooks_of_blossom_and_the_switch_they_needed() {
+    let home = TemporaryFolder::new("uninstallation-zcode");
+    let folder = data(&home.0, "Blossom");
+    let configuration = home.0.join(".zcode/cli/config.json");
+    write(
+        &configuration,
+        "{\n  \"theme\": \"dark\",\n  \"hooks\": {\n    \"enabled\": true,\n    \"events\": {\n      \"Stop\": [\n        {\n          \"hooks\": [\n            {\n              \"type\": \"command\",\n              \"command\": \"curl --unix-socket \\\"$HOME/Library/Application Support/Blossom/zcode/socket\\\" http://localhost/\"\n            }\n          ]\n        }\n      ]\n    }\n  }\n}\n",
+    );
+    write(&folder.join("configuration.json"), "{}");
+
+    let plan = Uninstallation::plan(&home.0, &folder, false).unwrap();
+
+    assert_eq!(plan.hooks.len(), 1);
+    assert_eq!(plan.hooks[0].adapter, IncludedAdapter::ZCode);
+    assert!(plan.carry_out().is_empty());
+    assert_eq!(
+        fs::read_to_string(&configuration).unwrap(),
+        "{\n  \"theme\": \"dark\"\n}\n"
+    );
 }
 
 #[test]
