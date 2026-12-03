@@ -53,8 +53,10 @@ enum AdapterSentences {
       "CodeBuddy Code runs changed hooks once you review them: open /hooks in CodeBuddy Code."
     case .cursor:
       "If its sessions do not show, your Cursor may read hooks only from a project: put them in its .cursor/hooks.json."
+    case .hermes:
+      "Hermes asks once before it runs each of these hooks: start hermes chat in a terminal and allow them."
     case .openCode, .copilot, .antigravity, .grok, .kiro, .kimi, .vibe, .qoder, .qwen, .zCode,
-      .devin, .droid,
+      .devin, .droid, .codewhale,
       .actions:
       nil
     }

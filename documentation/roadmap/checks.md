@@ -71,7 +71,9 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 44 | Devin CLI | high | The six checks of its guide, starting with a permission answered from Blossom and a session counted once with Claude Code connected; nobody has run them yet |
 | 45 | CodeBuddy Code | high | The five checks of its guide, starting with a permission prompt shown as needing you; nobody has run them yet |
 | 46 | Droid | high | The five checks of its guide, starting with a permission prompt shown as needing you and a subagent; nobody has run them yet |
-| 47 | A new session | medium | The command bar and `N` in peek, the field and its keys, the folder panel of macOS opened from the notch, a refusal, the remembered folders, with a hand and VoiceOver; the panel was seen only in the window of a test |
+| 47 | Codewhale | high | The thirteen checks of its guide, starting with the variables and the payloads, the process of a hook and the switch of the hooks; and its `config.toml` kept byte for byte; nobody has run them yet |
+| 48 | Hermes Agent | high | The twelve checks of its guide, starting with the payloads, the process of the gateway, the prompts of approval and the nine approvals of the hooks; and its `config.yaml` kept byte for byte; nobody has run them yet |
+| 49 | A new session | medium | The command bar and `N` in peek, the field and its keys, the folder panel of macOS opened from the notch, a refusal, the remembered folders, with a hand and VoiceOver; the panel was seen only in the window of a test |
 
 ### 1. Requests and the keyboard
 
@@ -786,7 +788,15 @@ The window tests in `apps/macos/tests/replying.swift`, `steering.swift` and `off
 
 "Checks by hand" in [`../../adapters/droid/README.md`](../../adapters/droid/README.md#checks-by-hand), five steps. The adapter was written from the documentation of Droid and has not been run against a real one. The checks start `droid --settings` with the template, so nothing of the user changes: a turn, a permission prompt shown as needing you, a turn stopped, a subagent and a kill. Write down the release of `droid`. What the documentation does not show is "Not verified" in [droid.md](droid.md#not-verified).
 
-### 47. A new session
+### 47. Codewhale
+
+"Checks by hand" in [`../../adapters/codewhale/README.md`](../../adapters/codewhale/README.md#checks-by-hand), thirteen steps. The adapter was written from the documentation and the source of Codewhale and has not been run against a real one. The first six run Codewhale with `CODEWHALE_HOME` on a folder whose hooks log what they receive, so nothing of the user changes; the others connect it: a turn, a tool, an approval, a subagent, a kill, `enabled = false` and Disconnect. Write down the answer to each line in italics.
+
+### 48. Hermes Agent
+
+"Checks by hand" in [`../../adapters/hermes/README.md`](../../adapters/hermes/README.md#checks-by-hand), twelve steps. The adapter was written from the documentation and the source of Hermes Agent and has not been run against a real one. The first six log the raw payloads with a hook of the user, allowed and revoked by hand; the others connect it: the nine approvals Hermes asks for, a turn, a tool, an approval shown as needing you, the end and Disconnect. Write down the answer to each line in italics.
+
+### 49. A new session
 
 In dev, with `"acting": ["aurora"]` in the mock's entry of `adapters/mock/local.json`, and a scratch folder made for it, such as `mkdir -p /tmp/scratch/one /tmp/scratch/two`. The panel was drawn only in the window of a test; nobody has opened it with a hand.
 

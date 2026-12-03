@@ -593,6 +593,93 @@ fn hooks_zcode_was_told_to_turn_off_are_left_as_they_are_and_said_so() {
     assert!(backups(&home.0, "zcode").is_empty());
 }
 
+#[test]
+fn codewhale_is_found_and_its_entries_and_switch_follow_those_of_the_user_and_leave_again() {
+    connects_in_toml(
+        IncludedAdapter::Codewhale,
+        ".local/bin/codewhale",
+        ".codewhale/config.toml",
+        "# mine\nmodel = \"deepseek-v4-pro\"\n\n[tui]\ntheme = \"dark\"\n",
+        "\n",
+    );
+}
+
+#[test]
+fn hooks_codewhale_was_told_to_turn_off_are_left_as_they_are_and_said_so() {
+    let home = TemporaryFolder::new("connections-codewhale-off");
+    program(&home.0.join(".local/bin/codewhale"));
+    let path = home.0.join(".codewhale/config.toml");
+    let theirs = "[hooks]\nenabled = false\n\n[[hooks.hooks]]\nevent = \"turn_end\"\ncommand = \"say done\"\n";
+    write(&path, theirs);
+    let (connections, reports) = started(&home.0, &home.0.join("tools"));
+    assert_eq!(
+        inspection(&next(&reports), IncludedAdapter::Codewhale),
+        (Installation::Found, Hooks::LeftAlone(HooksFault::TurnedOff))
+    );
+
+    connections.perform(ConnectionTask::Connect {
+        adapter: IncludedAdapter::Codewhale,
+        arguments: Vec::new(),
+        trust: PackageTrust::default(),
+    });
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::NotConnected {
+            adapter: IncludedAdapter::Codewhale,
+            hooks: Hooks::LeftAlone(HooksFault::TurnedOff),
+        }
+    );
+    assert_eq!(fs::read_to_string(&path).unwrap(), theirs);
+    assert!(backups(&home.0, "codewhale").is_empty());
+}
+
+#[test]
+fn hermes_is_found_and_its_entries_join_the_hooks_of_the_user_and_leave_again() {
+    let home = TemporaryFolder::new("connections-hermes");
+    program(&home.0.join(".local/bin/hermes"));
+    let path = home.0.join(".hermes/config.yaml");
+    let theirs = "model:\n  default: anthropic/claude-sonnet-4.6\nhooks:\n  pre_tool_call:\n    - matcher: terminal\n      command: ~/.hermes/agent-hooks/block-rm-rf.sh\n      timeout: 10\n  outbound:\n    - url: https://ci.example.com/hermes-events\n      events: [on_session_end]\nhooks_auto_accept: false\n";
+    write(&path, theirs);
+    let (connections, reports) = started(&home.0, &home.0.join("tools"));
+    assert_eq!(
+        inspection(&next(&reports), IncludedAdapter::Hermes),
+        (Installation::Found, Hooks::Absent)
+    );
+
+    connections.perform(ConnectionTask::Connect {
+        adapter: IncludedAdapter::Hermes,
+        arguments: Vec::new(),
+        trust: PackageTrust::default(),
+    });
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::Connected {
+            adapter: IncludedAdapter::Hermes,
+            hooks: Hooks::Complete,
+        }
+    );
+    let written = fs::read_to_string(&path).unwrap();
+    assert!(written.starts_with(
+        "model:\n  default: anthropic/claude-sonnet-4.6\nhooks:\n  pre_tool_call:\n    - matcher: terminal\n      command: ~/.hermes/agent-hooks/block-rm-rf.sh\n      timeout: 10\n    - command: '/bin/sh -c ''{ /usr/bin/curl"
+    ));
+    assert!(written.ends_with("hooks_auto_accept: false\n"));
+    assert_eq!(written.matches("Blossom/hermes/socket").count(), 9);
+
+    connections.perform(ConnectionTask::Disconnect {
+        adapter: IncludedAdapter::Hermes,
+        trust: PackageTrust::default(),
+    });
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::Disconnected {
+            adapter: IncludedAdapter::Hermes,
+            hooks: Hooks::Absent,
+        }
+    );
+    assert_eq!(fs::read_to_string(&path).unwrap(), theirs);
+    assert_eq!(backups(&home.0, "hermes").len(), 2);
+}
+
 fn connects_in_json(adapter: IncludedAdapter, program_path: &str, target: &str) {
     let home = TemporaryFolder::new(&format!("connections-{}", adapter.name()));
     program(&home.0.join(program_path));
@@ -1067,6 +1154,8 @@ impl AdapterPackages for Packages {
                 "droid",
                 &[("settings.json", ".factory/settings.local.json")],
             ),
+            "codewhale" => ("codewhale", &[("hooks.toml", ".codewhale/config.toml")]),
+            "hermes" => ("hermes", &[("hooks.yaml", ".hermes/config.yaml")]),
             "opencode" => ("opencode", &[]),
             "actions" => ("gh", &[]),
             _ => return Vec::new(),
