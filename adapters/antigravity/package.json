@@ -1,6 +1,6 @@
 {
   "name": "@blossom/antigravity",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Shows the sessions of Antigravity CLI: its status, the tool in use, its folder and its steps, and when it asks you a question.",
   "type": "module",

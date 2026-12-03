@@ -63,7 +63,9 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 36 | Mistral Vibe | high | The sixteen checks of its guide, starting with the payloads, the process of a hook and the identifiers of a subagent; and its `hooks.toml` kept byte for byte; nobody has run them yet |
 | 37 | Going to the terminal | high | Each terminal by hand, with Automation allowed and refused; nobody has done any of it yet |
 | 38 | The request panel | medium | The diff, the command, the plan, a note, several questions and a typed answer, with a hand, a trackpad and VoiceOver; not seen with a real agent |
-| 39 | Replying and steering | medium | The switch, the toast and detail that open it, the field and its keys, the queue, Interrupt and Stop asked twice, Borealis refusing, with a hand and VoiceOver; the panel was seen only in the window of a test |
+| 39 | Qoder CLI | high | The seven checks of its guide, starting with a permission answered from Blossom and the IDE of Qoder; nobody has run them yet |
+| 40 | Qwen Code | high | The eight checks of its guide, starting with a permission and an edit answered from Blossom, and a file that turns hooks off; nobody has run them yet |
+| 41 | Replying and steering | medium | The switch, the toast and detail that open it, the field and its keys, the queue, Interrupt and Stop asked twice, Borealis refusing, with a hand and VoiceOver; the panel was seen only in the window of a test |
 
 ### 1. Requests and the keyboard
 
@@ -263,15 +265,15 @@ Write `~/Library/Application Support/Blossom Development/configuration.json`, th
 
 ### 7. Codex
 
-"Checks by hand" in [`../../adapters/codex/README.md`](../../adapters/codex/README.md#checks-by-hand), thirteen steps, after the hooks are installed and trusted in `/hooks`, which was not tried by hand. The adapter has not been run against a real Codex. The steps write files in your home folder, such as `~/blossom-probe.txt`; delete them afterwards. What the research could not see is "Not verified" in [codex.md](codex.md#not-verified).
+"Checks by hand" in [`../../adapters/codex/README.md`](../../adapters/codex/README.md#checks-by-hand), fifteen steps, the last two for what an approval would do and the terminal of a session, after Repair and a new review in `/hooks` of hooks connected before, after the hooks are installed and trusted in `/hooks`, which was not tried by hand. The adapter has not been run against a real Codex. The steps write files in your home folder, such as `~/blossom-probe.txt`; delete them afterwards. What the research could not see is "Not verified" in [codex.md](codex.md#not-verified).
 
 ### 8. Gemini CLI
 
-"Checks by hand" in [`../../adapters/gemini/README.md`](../../adapters/gemini/README.md#checks-by-hand), thirteen steps. The adapter has not been run against a real Gemini CLI. The twelve checks of raw hooks in "Not verified" of [gemini.md](gemini.md#not-verified) are another script, with a logger in place of the adapter.
+"Checks by hand" in [`../../adapters/gemini/README.md`](../../adapters/gemini/README.md#checks-by-hand), fourteen steps, the last for the terminal of a session, after Repair of hooks connected before. The adapter has not been run against a real Gemini CLI. The twelve checks of raw hooks in "Not verified" of [gemini.md](gemini.md#not-verified) are another script, with a logger in place of the adapter.
 
 ### 9. Cursor CLI
 
-"Checks by hand" in [`../../adapters/cursor/README.md`](../../adapters/cursor/README.md#checks-by-hand), thirteen steps. The adapter has not been run against a real `cursor-agent`. The first two log the raw payloads of a session with a logger in place of the adapter; if their fields are not in the order the hooks expect, the hooks send nothing and the other checks show nothing.
+"Checks by hand" in [`../../adapters/cursor/README.md`](../../adapters/cursor/README.md#checks-by-hand), fourteen steps, the last for the terminal of a session, after Repair of hooks connected before. The adapter has not been run against a real `cursor-agent`. The first two log the raw payloads of a session with a logger in place of the adapter; if their fields are not in the order the hooks expect, the hooks send nothing and the other checks show nothing.
 
 ### 10. OpenCode
 
@@ -279,7 +281,7 @@ Write `~/Library/Application Support/Blossom Development/configuration.json`, th
 
 ### 11. GitHub Copilot CLI
 
-"Checks by hand" in [`../../adapters/copilot/README.md`](../../adapters/copilot/README.md#checks-by-hand), fifteen steps. The adapter was written from the documentation of Copilot CLI and has not been run against a real one. The first six log the raw payloads of a session with a logger in place of the adapter; if the payload does not arrive on standard input, the hooks of the adapter send nothing, and the rest waits for a change. Write down the release of `copilot`.
+"Checks by hand" in [`../../adapters/copilot/README.md`](../../adapters/copilot/README.md#checks-by-hand), sixteen steps, the last for the terminal of a session, with and without the session sandbox, after Repair of hooks connected before. The adapter was written from the documentation of Copilot CLI and has not been run against a real one. The first six log the raw payloads of a session with a logger in place of the adapter; if the payload does not arrive on standard input, the hooks of the adapter send nothing, and the rest waits for a change. Write down the release of `copilot`.
 
 ### 12. VoiceOver
 
@@ -624,11 +626,11 @@ Build Focus and Breaks with `bun run build` in `plugins/focus` and `plugins/brea
 
 ### 28. Antigravity CLI
 
-"Checks by hand" in [`../../adapters/antigravity/README.md`](../../adapters/antigravity/README.md#checks-by-hand), seventeen steps. The adapter was written from the documentation of Antigravity and has not been run against a real one. The first seven log the raw payloads of a session with a logger in place of the adapter; if a hook that prints nothing makes Antigravity warn or refuse a tool, the hooks of the adapter need an answer, and the rest waits for a change. Write down the release of `agy`.
+"Checks by hand" in [`../../adapters/antigravity/README.md`](../../adapters/antigravity/README.md#checks-by-hand), eighteen steps, the last for the terminal of a conversation and whether a resumed one fires `SessionStart`, after Repair of hooks connected before. The adapter was written from the documentation of Antigravity and has not been run against a real one. The first seven log the raw payloads of a session with a logger in place of the adapter; if a hook that prints nothing makes Antigravity warn or refuse a tool, the hooks of the adapter need an answer, and the rest waits for a change. Write down the release of `agy`.
 
 ### 29. Grok Build
 
-"Checks by hand" in [`../../adapters/grok/README.md`](../../adapters/grok/README.md#checks-by-hand), seventeen steps. The adapter was written from the source of Grok Build 1.0.45 and has not been run against a real one. The first seven log the raw payloads of a session with a logger in place of the adapter: the identifiers of a turn, of a call and of a subagent, the process of a hook and the names of the fields of the tools. Check 14 looks at whether a session also shows as Claude Code. Write down the release of `grok`.
+"Checks by hand" in [`../../adapters/grok/README.md`](../../adapters/grok/README.md#checks-by-hand), eighteen steps, the last for the terminal of a session and no failed hook in the scrollback, after Repair of hooks connected before. The adapter was written from the source of Grok Build 1.0.45 and has not been run against a real one. The first seven log the raw payloads of a session with a logger in place of the adapter: the identifiers of a turn, of a call and of a subagent, the process of a hook and the names of the fields of the tools. Check 14 looks at whether a session also shows as Claude Code. Write down the release of `grok`.
 
 ### 30. Acting on sessions
 
@@ -640,7 +642,7 @@ No screen sends these intents yet, so the checks are of the protocol and of the 
 
 ### 31. Kiro CLI
 
-"Checks by hand" in [`../../adapters/kiro/README.md`](../../adapters/kiro/README.md#checks-by-hand), fifteen steps, with Kiro CLI 3.4.0 or later. The adapter was written from the documentation of Kiro and has not been run against a real Kiro CLI. The first six log the raw payloads of a session with a logger in place of the adapter: the shell and the process of a hook, the input of each tool, and whether the terminal waits for the permission hook. Write down the release of `kiro-cli`. What the research could not see is "Not verified" in [kiro.md](kiro.md#not-verified).
+"Checks by hand" in [`../../adapters/kiro/README.md`](../../adapters/kiro/README.md#checks-by-hand), sixteen steps, the last for the terminal of a session, after Repair of hooks connected before, with Kiro CLI 3.4.0 or later. The adapter was written from the documentation of Kiro and has not been run against a real Kiro CLI. The first six log the raw payloads of a session with a logger in place of the adapter: the shell and the process of a hook, the input of each tool, and whether the terminal waits for the permission hook. Write down the release of `kiro-cli`. What the research could not see is "Not verified" in [kiro.md](kiro.md#not-verified).
 
 ### 32. Plan limits
 
@@ -726,7 +728,15 @@ The window tests in `apps/macos/tests/answering.swift` click and type into a rea
 8. **VoiceOver.** Move through a diff: the name of a file says its counts, each line says "Added", "Removed" or "Unchanged" and its text; a plan reads its items with their number or "Done" and "To do"; a field says what it is for.
 9. **Dictation.** Note whether dictation and the writing tools of macOS offer themselves in the field, and whether that matters to the maintainer: the field turns off corrections, completions and predictions only.
 
-### 39. Replying to and steering a session
+### 39. Qoder CLI
+
+"Checks by hand" in [`../../adapters/qoder/README.md`](../../adapters/qoder/README.md#checks-by-hand), seven steps. The adapter was written from the documentation of Qoder CLI, which is not open source, and has not been run against a real one. The first steps start `qoder --settings` with the template, so nothing of the user changes: a turn, a permission answered with Allow and Reject in Blossom, one left a minute, a question, a subagent and a kill. The last opens the IDE of Qoder with the hooks connected, to see that its sessions do not show. Write down the release of `qoder`. What the documentation does not show is "Not verified" in [qoder.md](qoder.md#not-verified).
+
+### 40. Qwen Code
+
+"Checks by hand" in [`../../adapters/qwen/README.md`](../../adapters/qwen/README.md#checks-by-hand), eight steps. The adapter was written from the documentation and the source of Qwen Code at commit `8bdcf178` and has not been run against a real one. Qwen Code reads no settings file named on its command line, so the checks need Qwen Code connected: a turn, a permission answered with Allow and Reject in Blossom, an edit with its change, one left past fifty seconds, a question, a subagent, a kill, and `"disableAllHooks": true` read by the row. Write down the release of `qwen`. What the source leaves open is "Not verified" in [qwen.md](qwen.md#not-verified).
+
+### 41. Replying to and steering a session
 
 The window tests in `apps/macos/tests/replying.swift`, `steering.swift` and `offering.swift` type and click into a real window, and the app was run with the mock and its window captured; the panel itself opens only from a click or a key, so it was seen only in the window of a test, never by hand. Run dev with a configuration of your own whose mock entry carries `"acting": ["aurora", "borealis"]`, as [the README of the mock](../../adapters/mock/README.md#acting) says.
 

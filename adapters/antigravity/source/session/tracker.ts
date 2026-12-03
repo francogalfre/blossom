@@ -1,4 +1,10 @@
-import { type Host, SessionNames, type SessionStatus } from "@blossom/adapter";
+import {
+  type Host,
+  SessionNames,
+  SessionPlaces,
+  type SessionStatus,
+  type SessionTerminal,
+} from "@blossom/adapter";
 import type { HookEvent } from "../hook/event.ts";
 import { endsTheTurn, planOf, type ToolStep, stepsAfter, toolInUseOf } from "./steps.ts";
 
@@ -10,6 +16,7 @@ interface TrackedSession {
 }
 
 const eventThatStartsASession = "PreInvocation";
+const eventThatFindsTheTerminal = "SessionStart";
 const toolThatAsksYou = "ask_question";
 const mostSessionsKept = 64;
 
@@ -18,6 +25,8 @@ export class SessionTracker {
   readonly #agentIdentifier: string;
   readonly #sessions = new Map<string, TrackedSession>();
   readonly #names: SessionNames;
+  readonly #places: SessionPlaces;
+  readonly #terminalsBeforeTheStart = new Map<string, SessionTerminal>();
   readonly #processExists: (processIdentifier: number) => boolean;
 
   constructor(
@@ -28,10 +37,15 @@ export class SessionTracker {
     this.#host = host;
     this.#agentIdentifier = agentIdentifier;
     this.#names = new SessionNames(host);
+    this.#places = new SessionPlaces(host);
     this.#processExists = processExists;
   }
 
   observe(event: HookEvent): void {
+    if (event.name === eventThatFindsTheTerminal) {
+      this.#keepUntilTheStart(event);
+      return;
+    }
     const session = this.#sessions.get(event.sessionIdentifier) ?? this.#startedBy(event);
     if (session === undefined) {
       return;
@@ -40,6 +54,11 @@ export class SessionTracker {
       folder: event.folder,
       promptTitle: event.name === eventThatStartsASession ? event.promptTitle : undefined,
     });
+    this.#places.place(
+      event.sessionIdentifier,
+      event.terminal ?? this.#terminalsBeforeTheStart.get(event.sessionIdentifier),
+    );
+    this.#terminalsBeforeTheStart.delete(event.sessionIdentifier);
     const status = statusAfter(event, session.status);
     const steps = stepsAfter(event, session.steps, isFinished(session.status));
     this.#sessions.delete(event.sessionIdentifier);
@@ -80,6 +99,20 @@ export class SessionTracker {
     }
   }
 
+  #keepUntilTheStart(event: HookEvent): void {
+    if (event.terminal === undefined) {
+      return;
+    }
+    this.#terminalsBeforeTheStart.delete(event.sessionIdentifier);
+    this.#terminalsBeforeTheStart.set(event.sessionIdentifier, event.terminal);
+    if (this.#terminalsBeforeTheStart.size > mostSessionsKept) {
+      const longestWaiting = this.#terminalsBeforeTheStart.keys().next().value;
+      if (longestWaiting !== undefined) {
+        this.#terminalsBeforeTheStart.delete(longestWaiting);
+      }
+    }
+  }
+
   #startedBy(event: HookEvent): TrackedSession | undefined {
     if (event.name !== eventThatStartsASession) {
       return undefined;
@@ -101,6 +134,7 @@ export class SessionTracker {
 
   #close(sessionIdentifier: string): void {
     this.#names.forget(sessionIdentifier);
+    this.#places.forget(sessionIdentifier);
     if (this.#sessions.delete(sessionIdentifier)) {
       this.#host.closeSession(sessionIdentifier);
     }

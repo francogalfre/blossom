@@ -1,4 +1,4 @@
-import { type Host, SessionNames, type SessionStatus } from "@blossom/adapter";
+import { type Host, SessionNames, SessionPlaces, type SessionStatus } from "@blossom/adapter";
 import type { HookDecision } from "../hook/decision.ts";
 import type { HookEvent } from "../hook/event.ts";
 import { PendingRequests } from "../request/pending.ts";
@@ -20,6 +20,7 @@ export class SessionTracker {
   readonly #agentIdentifier: string;
   readonly #sessions = new Map<string, TrackedSession>();
   readonly #names: SessionNames;
+  readonly #places: SessionPlaces;
   readonly #requests: PendingRequests;
   readonly #processExists: (processIdentifier: number) => boolean;
 
@@ -31,6 +32,7 @@ export class SessionTracker {
     this.#host = host;
     this.#agentIdentifier = agentIdentifier;
     this.#names = new SessionNames(host);
+    this.#places = new SessionPlaces(host);
     this.#requests = new PendingRequests(host);
     this.#processExists = processExists;
   }
@@ -49,6 +51,7 @@ export class SessionTracker {
       folder: event.folder,
       promptTitle: event.name === "UserPromptSubmit" ? event.promptTitle : undefined,
     });
+    this.#places.place(event.sessionIdentifier, event.terminal);
     const steps = stepsAfter(event, session.steps, isFinished(session.status));
     this.#change(event.sessionIdentifier, session, {
       status: statusAfter(event, session.status),
@@ -137,6 +140,7 @@ export class SessionTracker {
   #close(sessionIdentifier: string): void {
     this.#requests.settleEverythingOf(sessionIdentifier);
     this.#names.forget(sessionIdentifier);
+    this.#places.forget(sessionIdentifier);
     if (this.#sessions.delete(sessionIdentifier)) {
       this.#host.closeSession(sessionIdentifier);
     }

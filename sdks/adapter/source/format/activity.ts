@@ -1,5 +1,6 @@
-import type { HookEvent } from "../hook/event.ts";
+import type { HookEvent } from "./event.ts";
 import { labelOfToolCall } from "./label.ts";
+import type { AgentTools } from "./tools.ts";
 
 const eventsAfterWhichNoToolRuns = new Set([
   "PostToolUse",
@@ -9,14 +10,14 @@ const eventsAfterWhichNoToolRuns = new Set([
 ]);
 const noActivity = "";
 
-export function toolInUseAfter(event: HookEvent): string | undefined {
+export function toolInUseAfter(tools: AgentTools, event: HookEvent): string | undefined {
   if (event.subagentIdentifier !== undefined) {
     return undefined;
   }
   if (event.name === "PreToolUse") {
     return event.toolName === undefined
       ? noActivity
-      : labelOfToolCall(event.toolName, event.toolInput);
+      : labelOfToolCall(tools, event.toolName, event.toolInput);
   }
   return eventsAfterWhichNoToolRuns.has(event.name) ? noActivity : undefined;
 }

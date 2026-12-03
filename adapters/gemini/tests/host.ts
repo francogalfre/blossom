@@ -5,9 +5,11 @@ import type {
   QuestionOutcome,
   SessionStarted,
   SessionStatus,
+  SessionTerminal,
 } from "@blossom/adapter";
 
 export class RecordingHost implements Host {
+  readonly places: string[] = [];
   readonly calls: string[] = [];
   readonly titles: string[] = [];
 
@@ -21,6 +23,10 @@ export class RecordingHost implements Host {
 
   nameSession(sessionIdentifier: string, title?: string, branch?: string, project?: string): void {
     this.titles.push(`${sessionIdentifier} ${title} ${branch} ${project}`);
+  }
+
+  placeSession(sessionIdentifier: string, terminal: SessionTerminal): void {
+    this.places.push(`${sessionIdentifier} in ${terminal.program} ${terminal.device}`);
   }
 
   reportActivity(): void {}

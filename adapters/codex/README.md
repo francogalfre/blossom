@@ -4,13 +4,13 @@ Shows the sessions of Codex in the notch and lets you answer its approval reques
 Codex reports through hooks: each hook posts its event with `curl` to a Unix socket in your own folder, `~/Library/Application Support/Blossom/codex/socket`, where this adapter listens. Blossom launches the adapter.
 The hooks are a `hooks.json` file that Codex reads from its folder, `~/.codex`, and that Codex runs only after you review and trust them.
 
-**Not run against a real Codex.** The adapter was built from the source of Codex at `rust-v0.172.0` and from its documentation. Its tests use payloads written from the schemas Codex publishes, not captured from a run. Everything under "Checks by hand" is still to be seen. How it was researched is in [../../documentation/roadmap/codex.md](../../documentation/roadmap/codex.md).
+**Not run against a real Codex.** The adapter was built from the source of Codex at `rust-v0.172.0` and from its documentation; how a hook runs and what an approval carries were read again at `rust-v0.173.0`. Its tests use payloads written from the schemas Codex publishes, not captured from a run. Everything under "Checks by hand" is still to be seen. How it was researched is in [../../documentation/roadmap/codex.md](../../documentation/roadmap/codex.md).
 
 You need:
 
 - Blossom. It includes this adapter and the Bun that runs it; from a clone, `bun run build` makes one.
 - Codex, with hooks, which are on by default. Read against 0.172.0; hook payloads may change between releases.
-- `curl`, which every hook runs as `/usr/bin/curl -q`. macOS ships it.
+- `curl`, which every hook runs as `/usr/bin/curl -q`, and `ps`, which the hook of a prompt runs as `/bin/ps`. macOS ships both.
 - `jq`, only to install or remove the hooks by hand.
 
 ## Connect from Blossom
@@ -113,6 +113,7 @@ If the file the copy made holds only the hooks of the adapter, what is left is `
 - **Blossom answers first.** Codex runs the hook of an approval before it shows its own, so while Blossom shows a request the terminal shows the hook's status, "Waiting for an answer in Blossom", and no approval. Answer in Blossom, or interrupt the turn in Codex. After sixty seconds the hook gives up, Codex asks in the terminal as usual, and the session waits for you in the notch, without a request to answer there. When Codex's automatic reviewer decides instead of you, the session shows that it waits until Codex goes on.
 - **Allow and Reject only.** Codex reads no rule from a hook yet, so there is no Always. Reject tells Codex "Rejected in Blossom."
 - **What the request shows.** A shell command shows the command, not the reason the model gave for it. A patch shows the whole patch, with its line breaks as `\n`. Any other tool shows its name and its whole input. A subagent's request starts with its type. Control characters, line breaks and reordering characters are shown as their escapes. A request for network access shows the host Codex names, then the command that triggered it: `network-access registry.npmjs.org: npm install`. The model writes the reason of an ordinary command, and could start it with the same words; the command is shown either way.
+- **What the request would do.** For a shell command the request also carries the command, and for a patch that only adds or changes files, the text before and after each change, with the name of its file, for the panel to show once it draws it, unless "Show what a request would do" is off. A patch that deletes or moves a file, or that does not read as the patch format of Codex, carries nothing more than its title. MCP tools, `write_stdin` and `request_permissions` carry their title alone. The adapter keeps none of it after the request.
 - **A policy can still ask.** A checkpoint your organization says needs a person is asked in Codex even after Allow in Blossom.
 - **Without Blossom, Codex works as before.** With Blossom closed nothing listens on the socket. Each hook gives up at once, prints nothing and ends without an error, and Codex asks for every approval itself. That holds too when a Blossom that was killed left its socket behind.
 - **An approval is never allowed by default.** The hook of an approval prints what the adapter answered and nothing else. With Blossom closed, the adapter gone, no answer within the minute or any other failure, it prints nothing, which Codex reads as no decision. Every command names `/usr/bin/curl` and `/usr/bin/true` in full, ignores your curl configuration with `-q`, and ends with the status 0: Codex reads the status 2 as a denial.
@@ -125,6 +126,7 @@ If the file the copy made holds only the hooks of the adapter, what is left is `
 - **A session shows up when it starts working.** An open session with nothing typed shows nothing.
 - **The socket is yours alone.** It lives in a folder only your user can open, as for Claude Code; see [../../documentation/decisions/socket.md](../../documentation/decisions/socket.md). A process that runs as you can still post events or listen in Blossom's place while it is closed, and could then answer an approval. Such a process can also rewrite `hooks.json`.
 - **The hooks find the socket through `$HOME`.** A Codex started with another `HOME` does not report.
+- **The hook of a prompt finds the terminal of its session.** Before it posts, it walks up its processes with `/bin/ps`, from Codex upwards, sixteen at most, for the terminal device and the processes above it, and reads the variables terminal programs and multiplexers set, such as `TERM_PROGRAM`, `__CFBundleIdentifier`, `TMUX_PANE` and `KITTY_WINDOW_ID`, from the environment Codex started with. Codex runs the hook in a session of its own, without a terminal, so the device comes from Codex and the processes above it. It sends each value in a header only when it is short and of plain characters, and Blossom keeps it in memory, shows it nowhere, and uses it to bring that terminal forward when you ask. It adds about 50 ms to a prompt, and to no other hook. Under the desktop app or the IDE extension no terminal is found, and the application is the one that started Codex. Hooks connected before this version need Repair in Settings > Agents, and then a new review in `/hooks`, since their command changed.
 
 ## Plan limits
 
@@ -153,3 +155,5 @@ Write down what the line in italics asks.
 11. **A question.** In plan mode, ask for something that makes Codex ask you a question. *Does the tile turn amber while the question waits?*
 12. **Quitting Blossom.** Quit Blossom and ask for an approval again. *Does Codex ask in the terminal at once, with no hook error?*
 13. **The desktop app and the IDE extension.** Open the temporary folder in each, trust the hooks in Settings > Hooks if it asks, and send `hi`. *Does the session show up, and does it stay after a minute idle?*
+14. **What an approval would do.** Ask `run the shell command touch ~/blossom-content.txt`, then, in a folder where writing asks, `create notes.md with one line`. *Does the request panel open for each while the terminal waits, and, once the panel draws what a request would do, does it show the command, and then the new file with its one line?*
+15. **The terminal of a session.** Send a prompt from Terminal, one from iTerm and one inside tmux. *Does each prompt start as quickly as before, and does `/hooks` show no failed hook?*

@@ -3,6 +3,7 @@ import type { HookDecision } from "../hook/decision.ts";
 import type { HookEvent } from "../hook/event.ts";
 import { titleOfToolCall } from "../hook/title.ts";
 import { decisionAfter, options } from "./answer.ts";
+import { whatTheCallWouldDo } from "./content.ts";
 
 interface PendingPermission {
   sessionIdentifier: string;
@@ -36,6 +37,7 @@ export class PendingPermissions {
           toolCall: {
             toolCallId: crypto.randomUUID(),
             title: titleOfToolCall(toolName, event.toolInput, event.agentType),
+            ...whatTheCallWouldDo(toolName, event.toolInput),
           },
           options,
         },

@@ -93,6 +93,7 @@ Every payload carries `conversation_id`, `generation_id` and `model` first, then
 5. Every hook names its process in the header `Blossom-Process: ${PPID-}`. The shell that evaluates the command is started by `cursor-agent` itself (*bundle*: `index.js`, the class `Ge` spawns it), so `PPID` is that process (*supposed*: the spawn was read, not run). The adapter watches a process once two events in a row name it, and closes a session whose watched process is gone, every five seconds.
 6. The payload is passed to the shell among its arguments (*bundle*: the class `Ge` passes the command as `$1`), so an event larger than what macOS allows the arguments and the environment of a process, about a mebibyte, runs no hook (*supposed*).
 7. The adapter never sends `session/request_permission` or `elicitation/create`.
+8. The hook of `beforeSubmitPrompt`, once its payload matched, also runs `terminalCapture` of the SDK before `printf` and `curl`, and sends what it finds with `terminalHeaders`; see [../decisions/place.md](../decisions/place.md). It names every variable with a default, so the `nounset` a user's state may restore does not stop it, and calls `/bin/ps` and `/usr/bin/false` by their full paths, so a function of the user named `ps` changes nothing. `cursor-agent` runs hooks outside any sandbox (*bundle*), so the walk of the processes is not refused; that the environment of the hook still holds the variables of the terminal `cursor-agent` runs in is *supposed*: the bundle adds variables to it and was not seen to remove any.
 
 ## Scope
 

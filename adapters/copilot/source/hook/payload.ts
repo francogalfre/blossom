@@ -1,4 +1,4 @@
-import { isRecord, titleOfPrompt } from "@blossom/adapter";
+import { isRecord, type SessionTerminal, titleOfPrompt } from "@blossom/adapter";
 import { labelOfToolCall } from "../session/label.ts";
 import type { HookEvent } from "./event.ts";
 
@@ -16,6 +16,7 @@ const longestToolArguments = 64 * 1024;
 export function readHookEvent(
   body: unknown,
   processIdentifier: number | undefined,
+  terminal?: SessionTerminal,
 ): HookEvent | undefined {
   if (!isHookBody(body)) {
     return undefined;
@@ -41,6 +42,7 @@ export function readHookEvent(
     isInsideASubagent: textWithin(payload.agentId, longestSessionIdentifier) !== undefined,
     isRecoverable: typeof payload.recoverable === "boolean" ? payload.recoverable : undefined,
     processIdentifier,
+    terminal,
   };
 }
 

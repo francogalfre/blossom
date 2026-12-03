@@ -1,4 +1,4 @@
-import type { HookEvent } from "../hook/event.ts";
+import type { HookEvent } from "./event.ts";
 
 export function subagentsAfter(
   event: HookEvent,

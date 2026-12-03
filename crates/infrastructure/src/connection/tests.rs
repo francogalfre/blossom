@@ -16,7 +16,7 @@ use blossom_application::package::{
 };
 use blossom_application::ports::{AdapterPackages, Connections};
 
-use super::hooks::{Format, Layout, Shape, Template, inspect};
+use super::hooks::{Format, Layout, Shape, Template};
 use super::{HookConnections, HooksFile, removal};
 use crate::catalog::digest;
 use crate::temporary::TemporaryFolder;
@@ -357,6 +357,109 @@ fn vibe_is_found_and_its_entries_follow_those_of_the_user_and_leave_again() {
         "# guards\n[[hooks]]\nname = \"deny-rm-rf\"\ntype = \"pre_tool\"\nmatch = \"bash\"\ncommand = \"uv run python /path/to/guard-bash\"\ntimeout = 60.0\n",
         "\n",
     );
+}
+
+#[test]
+fn qoder_is_found_and_its_hooks_follow_those_of_the_user_and_leave_again() {
+    connects_in_json(
+        IncludedAdapter::Qoder,
+        ".local/bin/qoder",
+        ".qoder/settings.json",
+    );
+}
+
+#[test]
+fn qwen_is_found_and_its_hooks_follow_those_of_the_user_and_leave_again() {
+    connects_in_json(
+        IncludedAdapter::Qwen,
+        ".local/bin/qwen",
+        ".qwen/settings.json",
+    );
+}
+
+#[test]
+fn hooks_qwen_code_was_told_to_turn_off_are_left_as_they_are_and_said_so() {
+    let home = TemporaryFolder::new("connections-qwen-off");
+    program(&home.0.join(".local/bin/qwen"));
+    let path = home.0.join(".qwen/settings.json");
+    let theirs = THEIRS.replacen('{', "{\n  \"disableAllHooks\": true,", 1);
+    write(&path, &theirs);
+    let (connections, reports) = started(&home.0, &home.0.join("tools"));
+    assert_eq!(
+        inspection(&next(&reports), IncludedAdapter::Qwen),
+        (Installation::Found, Hooks::LeftAlone(HooksFault::TurnedOff))
+    );
+
+    connections.perform(ConnectionTask::Connect {
+        adapter: IncludedAdapter::Qwen,
+        arguments: Vec::new(),
+        trust: PackageTrust::default(),
+    });
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::NotConnected {
+            adapter: IncludedAdapter::Qwen,
+            hooks: Hooks::LeftAlone(HooksFault::TurnedOff),
+        }
+    );
+    assert_eq!(fs::read_to_string(&path).unwrap(), theirs);
+    assert!(backups(&home.0, "qwen").is_empty());
+
+    write(
+        &path,
+        &THEIRS.replacen('{', "{\n  \"disableAllHooks\": false,", 1),
+    );
+    connections.perform(ConnectionTask::Connect {
+        adapter: IncludedAdapter::Qwen,
+        arguments: Vec::new(),
+        trust: PackageTrust::default(),
+    });
+    assert!(matches!(
+        report(&reports),
+        ConnectionReport::Connected { .. }
+    ));
+}
+
+fn connects_in_json(adapter: IncludedAdapter, program_path: &str, target: &str) {
+    let home = TemporaryFolder::new(&format!("connections-{}", adapter.name()));
+    program(&home.0.join(program_path));
+    let path = home.0.join(target);
+    write(&path, THEIRS);
+    let (connections, reports) = started(&home.0, &home.0.join("tools"));
+    assert_eq!(
+        inspection(&next(&reports), adapter),
+        (Installation::Found, Hooks::Absent)
+    );
+
+    connections.perform(ConnectionTask::Connect {
+        adapter,
+        arguments: Vec::new(),
+        trust: PackageTrust::default(),
+    });
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::Connected {
+            adapter,
+            hooks: Hooks::Complete,
+        }
+    );
+    let written = fs::read_to_string(&path).unwrap();
+    assert!(written.starts_with(&THEIRS[..THEIRS.find("\n        ]").unwrap()]));
+    assert!(written.contains(&format!("Blossom/{}/socket", adapter.name())));
+
+    connections.perform(ConnectionTask::Disconnect {
+        adapter,
+        trust: PackageTrust::default(),
+    });
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::Disconnected {
+            adapter,
+            hooks: Hooks::Absent,
+        }
+    );
+    assert_eq!(fs::read_to_string(&path).unwrap(), THEIRS);
+    assert_eq!(backups(&home.0, adapter.name()).len(), 2);
 }
 
 fn connects_in_toml(
@@ -779,6 +882,8 @@ impl AdapterPackages for Packages {
             "kiro" => ("kiro-cli", &[("hooks.json", ".kiro/hooks/blossom.json")]),
             "kimi" => ("kimi", &[("hooks.toml", ".kimi-code/config.toml")]),
             "vibe" => ("vibe", &[("hooks.toml", ".vibe/hooks.toml")]),
+            "qoder" => ("qoder", &[("settings.json", ".qoder/settings.json")]),
+            "qwen" => ("qwen", &[("settings.json", ".qwen/settings.json")]),
             "opencode" => ("opencode", &[]),
             "actions" => ("gh", &[]),
             _ => return Vec::new(),
@@ -1104,15 +1209,12 @@ fn hooks_file(home: &Path, name: &str, target: &str, template: &str) -> HooksFil
         template: Template::read(template, &layout).unwrap(),
         layout,
         path: home.join(target),
+        switch: None,
     }
 }
 
 fn inspected(hooks: &HooksFile) -> Hooks {
-    inspect(
-        &fs::read_to_string(&hooks.path).unwrap(),
-        &hooks.template,
-        &hooks.layout,
-    )
+    hooks.inspect(&fs::read_to_string(&hooks.path).unwrap())
 }
 
 fn backup_names(home: &Path, name: &str) -> Vec<String> {

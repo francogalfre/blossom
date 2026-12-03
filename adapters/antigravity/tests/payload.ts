@@ -28,6 +28,7 @@ test("a body gives its session, the event its hook names, its few fields and the
     promptTitle: "the prompt of the user",
     hasFailed: false,
     processIdentifier: 4821,
+    terminal: undefined,
   });
   expect(JSON.stringify(readHookEvent(body, 4821))).not.toContain("rm -rf");
 });

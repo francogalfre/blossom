@@ -1,4 +1,4 @@
-import { isRecord } from "@blossom/adapter";
+import { isRecord, type SessionTerminal } from "@blossom/adapter";
 import type { HookEvent } from "./event.ts";
 
 interface HookPayload {
@@ -17,6 +17,7 @@ const longestFolder = 4096;
 export function readHookEvent(
   body: unknown,
   processIdentifier: number | undefined,
+  terminal?: SessionTerminal,
 ): HookEvent | undefined {
   if (!isHookPayload(body)) {
     return undefined;
@@ -28,6 +29,7 @@ export function readHookEvent(
     status: matching(body.status, (text) => statusesTheHooksSend.has(text)),
     folder: matching(body.folder, (text) => text.length <= longestFolder),
     processIdentifier,
+    terminal,
   };
 }
 

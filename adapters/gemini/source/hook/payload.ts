@@ -1,4 +1,4 @@
-import { isRecord } from "@blossom/adapter";
+import { isRecord, type SessionTerminal } from "@blossom/adapter";
 import type { HookEvent } from "./event.ts";
 
 interface HookPayload {
@@ -10,6 +10,7 @@ interface HookPayload {
 export function readHookEvent(
   body: unknown,
   processIdentifier: number | undefined,
+  terminal?: SessionTerminal,
 ): HookEvent | undefined {
   if (!isHookPayload(body)) {
     return undefined;
@@ -19,6 +20,7 @@ export function readHookEvent(
     name: body.hook_event_name,
     folder: typeof body.cwd === "string" ? body.cwd : undefined,
     processIdentifier,
+    terminal,
   };
 }
 
