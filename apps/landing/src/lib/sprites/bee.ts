@@ -1,9 +1,9 @@
 import type { SpriteArt } from "@/components/ui/sprite";
 
 const palette = {
-  W: "var(--color-white)",
+  W: "var(--color-steel-300)",
   Y: "var(--color-sun-300)",
-  K: "var(--color-steel-950)",
+  K: "var(--color-steel-700)",
 };
 
 const lifted: SpriteArt = {

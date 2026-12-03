@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AgentIcon } from "./agent";
+import { AgentIcon } from "@/components/ui/agent";
 
 function Agents() {
   return (

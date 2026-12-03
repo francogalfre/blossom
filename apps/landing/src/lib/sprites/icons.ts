@@ -38,23 +38,3 @@ export const moon: SpriteArt = {
     "...xxxxx.",
   ],
 };
-
-export const check: SpriteArt = {
-  palette,
-  rows: ["........o", ".......o.", "o.....o..", ".o...o...", "..o.o....", "...o....."],
-};
-
-export const question: SpriteArt = {
-  palette,
-  rows: [
-    ".xxxxxxx.",
-    "x.......x",
-    "x..ooo..x",
-    "x....o..x",
-    "x...o...x",
-    "x.......x",
-    "x...o...x",
-    ".xxxxxxx.",
-    "..x......",
-  ],
-};

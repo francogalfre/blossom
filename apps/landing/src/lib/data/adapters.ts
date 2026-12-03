@@ -32,7 +32,7 @@ export const adapters: readonly Adapter[] = [
     name: "Gemini CLI",
     kind: "Agent",
     logo: "gemini",
-    colors: { background: "#8e75b2", foreground: "#000000" },
+    colors: { background: "#ffffff", foreground: "#0f7ffd", gradient: "#a292fd" },
   },
   {
     identifier: "cursor",

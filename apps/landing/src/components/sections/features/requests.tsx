@@ -3,7 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { Notch } from "@/components/ui/notch";
-import { AgentIcon } from "./agent";
+import { AgentIcon } from "@/components/ui/agent";
 import { NotchFooter } from "./footer";
 import { NotchHeader } from "./header";
 import { Keycap } from "./keycap";

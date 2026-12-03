@@ -81,7 +81,7 @@ export function AgentsDemo() {
     <MotionConfig reducedMotion="user">
       <div className="flex flex-col gap-3">
         <div ref={sceneReference}>
-          <Scene tone="violet" backdrop="arch" className="h-104 px-4 sm:h-112">
+          <Scene tone="rose" backdrop="arch" className="h-104 px-4 sm:h-112">
             <AgentsPanel
               adapter={adapter}
               script={script}

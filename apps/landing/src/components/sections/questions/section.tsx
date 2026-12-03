@@ -1,4 +1,3 @@
-import { Flipbook } from "@/components/ui/flipbook";
 import {
   Accordion,
   AccordionHeader,
@@ -7,10 +6,9 @@ import {
   AccordionTrigger,
 } from "@ui-sdk/react/accordion";
 import { Reveal } from "@/components/ui/reveal";
-import { Scene } from "@/components/ui/scene";
+import { Checker } from "@/components/ui/checker";
 import { adapters } from "@/lib/data/adapters";
 import { documentation, repository } from "@/lib/links";
-import { flower } from "@/lib/sprites/flower";
 
 const agentNames = adapters.map((adapter) => adapter.name).join(", ");
 
@@ -40,20 +38,6 @@ const questions = [
     link: "Read the privacy guide",
   },
   {
-    value: "macs",
-    question: "Which Macs does it run on?",
-    answer:
-      "Macs with Apple silicon and macOS 14 or later. On a screen without a notch it draws a virtual one at the top center, so it behaves the same.",
-  },
-  {
-    value: "extend",
-    question: "Can I extend it?",
-    answer:
-      "Yes. Plugins are sandboxed WebAssembly modules you can write in Rust, AssemblyScript or JavaScript.",
-    href: documentation("plugins.md"),
-    link: "Read the plugin guide",
-  },
-  {
     value: "ready",
     question: "Is it ready?",
     answer:
@@ -66,53 +50,64 @@ const questions = [
 export function QuestionsSection() {
   return (
     <section id="questions" className="py-28 lg:py-40">
-      <div className="mx-auto grid w-full max-w-5xl gap-12 px-6 lg:grid-cols-[2fr_3fr]">
-        <Reveal className="flex flex-col gap-6 lg:sticky lg:top-24 lg:self-start">
+      <Reveal className="mx-auto flex w-full max-w-5xl flex-col gap-12 px-6">
+        <div className="flex flex-col items-start gap-4">
           <h2 className="text-h3">Questions.</h2>
           <p className="text-body-base text-ink-muted">Short answers, checked against the code.</p>
-          <Scene tone="bloom" seed={5} className="grid place-items-center gap-3 p-6 text-center">
-            <Flipbook frames={flower} className="w-10 animate-hover" />
+        </div>
+        <div className="grid gap-6 lg:grid-cols-[2fr_3fr] lg:items-stretch">
+          <div className="relative isolate flex min-h-80 flex-col items-start justify-end gap-5 overflow-hidden rounded-3xl bg-bloom-100 p-8 text-steel-950">
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 -z-10 mask-b-from-30% mask-b-to-80%"
+            >
+              <Checker seed={4} pattern="blocks" />
+            </div>
+            <div className="flex flex-col gap-2">
+              <p className="text-h4">Still stuck?</p>
+              <p className="text-body-base text-steel-700">Open an issue and ask in the open.</p>
+            </div>
             <a
               href={`${repository}/issues`}
-              className="rounded-full bg-surface px-4 py-2 text-button-small text-ink transition duration-200 ease-out hover:-translate-y-px active:translate-y-0 active:scale-97 hover:opacity-85"
+              className="rounded-full bg-steel-950 px-5 py-2.5 text-button-small text-white transition duration-200 ease-out hover:-translate-y-px hover:bg-bloom-700 active:translate-y-0 active:scale-97"
             >
               Ask on GitHub
             </a>
-          </Scene>
-        </Reveal>
-        <Accordion defaultValue={["free"]} className="flex w-full flex-col gap-3">
-          {questions.map((item, index) => (
-            <Reveal key={item.value} delay={index * 0.06}>
-              <AccordionItem
-                value={item.value}
-                className="rounded-2xl bg-surface-secondary px-5 transition duration-200 hover:bg-line"
-              >
-                <AccordionHeader>
-                  <AccordionTrigger className="group flex w-full items-center justify-between gap-6 py-5 text-left text-h6">
-                    {item.question}
-                    <span
-                      aria-hidden="true"
-                      className="text-h4 leading-none text-ink-muted transition-transform duration-300 group-data-open:rotate-45"
-                    >
-                      +
-                    </span>
-                  </AccordionTrigger>
-                </AccordionHeader>
-                <AccordionPanel className="h-(--accordion-panel-height) overflow-hidden transition-[height,opacity] duration-300 data-ending-style:h-0 data-ending-style:opacity-0 data-starting-style:h-0 data-starting-style:opacity-0">
-                  <div className="flex max-w-2xl flex-col items-start gap-3 pb-5 text-body-base text-ink-muted">
-                    <p>{item.answer}</p>
-                    {item.href ? (
-                      <a href={item.href} className="text-button-small text-ink underline">
-                        {item.link}
-                      </a>
-                    ) : null}
-                  </div>
-                </AccordionPanel>
-              </AccordionItem>
-            </Reveal>
-          ))}
-        </Accordion>
-      </div>
+          </div>
+          <Accordion defaultValue={["free"]} className="flex w-full flex-col gap-3">
+            {questions.map((item, index) => (
+              <Reveal key={item.value} delay={index * 0.06}>
+                <AccordionItem
+                  value={item.value}
+                  className="rounded-2xl bg-surface-secondary px-5 transition duration-200 hover:bg-line"
+                >
+                  <AccordionHeader>
+                    <AccordionTrigger className="group flex w-full items-center justify-between gap-6 py-5 text-left text-h6">
+                      {item.question}
+                      <span
+                        aria-hidden="true"
+                        className="text-h4 leading-none text-ink-muted transition-transform duration-300 group-data-open:rotate-45"
+                      >
+                        +
+                      </span>
+                    </AccordionTrigger>
+                  </AccordionHeader>
+                  <AccordionPanel className="h-(--accordion-panel-height) overflow-hidden transition-[height,opacity] duration-300 data-ending-style:h-0 data-ending-style:opacity-0 data-starting-style:h-0 data-starting-style:opacity-0">
+                    <div className="flex max-w-2xl flex-col items-start gap-3 pb-5 text-body-base text-ink-muted">
+                      <p>{item.answer}</p>
+                      {item.href ? (
+                        <a href={item.href} className="text-button-small text-ink underline">
+                          {item.link}
+                        </a>
+                      ) : null}
+                    </div>
+                  </AccordionPanel>
+                </AccordionItem>
+              </Reveal>
+            ))}
+          </Accordion>
+        </div>
+      </Reveal>
     </section>
   );
 }

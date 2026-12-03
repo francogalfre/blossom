@@ -1,10 +1,8 @@
 import { documentation, file, repository } from "@/lib/links";
 import { SchemeSwitcher } from "@/components/scheme/switcher";
-import { bee } from "@/lib/sprites/bee";
-import { crate } from "@/lib/sprites/crate";
 import { mark } from "@/lib/sprites/mark";
-import { Flipbook } from "@/components/ui/flipbook";
 import { Sprite } from "@/components/ui/sprite";
+import { Garden } from "./garden";
 
 const columns = [
   {
@@ -35,8 +33,6 @@ const columns = [
     ],
   },
 ];
-
-const stripes = ["bg-bloom-300", "bg-bloom-400", "bg-bloom-500", "bg-bloom-700"];
 
 export function Footer() {
   return (
@@ -70,19 +66,7 @@ export function Footer() {
           </div>
         ))}
       </div>
-      <div aria-hidden="true" className="relative overflow-hidden">
-        {stripes.map((stripe) => (
-          <div key={stripe} className={`h-10 lg:h-16 ${stripe}`} />
-        ))}
-        <span className="absolute top-0 left-0 flex h-10 animate-fly items-end gap-3 [animation-delay:-12s] lg:h-16">
-          <Sprite art={crate} className="w-6 lg:w-8" />
-          <Sprite art={crate} className="w-8 lg:w-11" />
-          <Sprite art={crate} className="w-5 lg:w-7" />
-        </span>
-        <span className="absolute bottom-12 left-0 animate-fly lg:bottom-20">
-          <Flipbook frames={bee} className="w-8 animate-hover lg:w-10" />
-        </span>
-      </div>
+      <Garden />
     </footer>
   );
 }

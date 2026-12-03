@@ -1,13 +1,33 @@
-const columns = 15;
-const rows = 9;
-const opacities = [0, 0, 0.08, 0.16, 0.28];
+const patterns = {
+  fine: {
+    columns: 15,
+    rows: 9,
+    fill: "var(--color-white)",
+    opacities: [0, 0, 0.08, 0.16, 0.28],
+  },
+  blocks: {
+    columns: 8,
+    rows: 5,
+    fill: "var(--color-bloom-300)",
+    opacities: [0, 0.15, 0.3, 0.45, 0.65],
+  },
+};
 
-function opacityOf(column: number, row: number, seed: number): number {
+export type Pattern = keyof typeof patterns;
+
+function opacityOf(
+  opacities: readonly number[],
+  column: number,
+  row: number,
+  seed: number,
+): number {
   const hash = ((column + 1) * 73856093) ^ ((row + 1) * 19349663) ^ ((seed + 1) * 83492791);
   return opacities[Math.abs(hash) % opacities.length] ?? 0;
 }
 
-export function Checker({ seed }: { seed: number }) {
+export function Checker({ seed, pattern }: { seed: number; pattern: Pattern }) {
+  const { columns, rows, fill, opacities } = patterns[pattern];
+
   return (
     <svg
       aria-hidden="true"
@@ -19,7 +39,7 @@ export function Checker({ seed }: { seed: number }) {
       {Array.from({ length: columns * rows }, (_, cell) => {
         const column = cell % columns;
         const row = Math.floor(cell / columns);
-        const opacity = opacityOf(column, row, seed);
+        const opacity = opacityOf(opacities, column, row, seed);
         return opacity === 0 ? null : (
           <rect
             key={cell}
@@ -27,7 +47,7 @@ export function Checker({ seed }: { seed: number }) {
             y={row}
             width={1}
             height={1}
-            fill="var(--color-white)"
+            fill={fill}
             fillOpacity={opacity}
           />
         );

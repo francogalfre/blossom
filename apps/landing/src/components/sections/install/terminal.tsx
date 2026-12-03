@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, useInView, useReducedMotion } from "motion/react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Flipbook } from "@/components/ui/flipbook";
 import { flower } from "@/lib/sprites/flower";
 import { CopyButton } from "./copy";
@@ -28,7 +28,7 @@ const steps = [
 const typingDelay = 32;
 const lineDelay = 500;
 
-export function InstallTerminal({ children }: { children: ReactNode }) {
+export function InstallTerminal() {
   const [lineIndex, setLineIndex] = useState(0);
   const [characterCount, setCharacterCount] = useState(0);
   const terminalReference = useRef<HTMLDivElement>(null);
@@ -58,35 +58,35 @@ export function InstallTerminal({ children }: { children: ReactNode }) {
   }, [isInView, isFinished, lineIndex, characterCount]);
 
   return (
-    <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
-      <div className="flex flex-col gap-8">
-        {children}
-        <ol className="flex flex-col gap-1">
-          {steps.map((step, index) => (
-            <li
-              key={step.title}
-              className={`flex items-start gap-4 rounded-2xl p-4 transition-colors duration-300 ${
-                index === currentStep ? "bg-surface-secondary" : ""
+    <div className="grid gap-6 lg:grid-cols-[2fr_3fr] lg:items-stretch">
+      <ol className="flex flex-col gap-2">
+        {steps.map((step, index) => (
+          <li
+            key={step.title}
+            className={`flex flex-1 items-start gap-4 rounded-2xl p-5 transition-colors duration-300 ${
+              index === currentStep ? "bg-surface-secondary" : ""
+            }`}
+          >
+            <span
+              className={`flex size-7 shrink-0 items-center justify-center rounded-full text-button-small tabular-nums transition-colors duration-300 ${
+                index <= currentStep
+                  ? "bg-surface-invert text-surface"
+                  : "bg-surface-secondary text-ink-muted"
               }`}
             >
-              <span
-                className={`flex size-7 shrink-0 items-center justify-center rounded-full text-button-small tabular-nums transition-colors duration-300 ${
-                  index <= currentStep
-                    ? "bg-surface-invert text-surface"
-                    : "bg-surface-secondary text-ink-muted"
-                }`}
-              >
-                {index + 1}
-              </span>
-              <div className="flex flex-col gap-1">
-                <h3 className="text-h6">{step.title}</h3>
-                <p className="text-body-base text-ink-muted">{step.body}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </div>
-      <div ref={terminalReference} className="overflow-hidden rounded-2xl bg-notch text-notch-ink">
+              {index + 1}
+            </span>
+            <div className="flex flex-col gap-1">
+              <h3 className="text-h6">{step.title}</h3>
+              <p className="text-body-base text-ink-muted">{step.body}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <div
+        ref={terminalReference}
+        className="flex min-h-96 flex-col overflow-hidden rounded-2xl bg-notch text-notch-ink"
+      >
         <div className="flex items-center gap-2 border-b border-notch-line px-4 py-3">
           <span aria-hidden="true" className="size-3 rounded-full bg-ember-500" />
           <span aria-hidden="true" className="size-3 rounded-full bg-sun-500" />
@@ -95,7 +95,7 @@ export function InstallTerminal({ children }: { children: ReactNode }) {
             <CopyButton text={commands.join("\n")} />
           </span>
         </div>
-        <div className="flex min-h-80 flex-col gap-1 p-5 font-mono text-body-small">
+        <div className="flex flex-1 flex-col gap-1 p-6 font-mono text-body-small">
           {commands.map((command, index) => {
             if (index > finishedLineCount) {
               return null;

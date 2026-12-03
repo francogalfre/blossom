@@ -1,16 +1,20 @@
 import type { ReactNode } from "react";
-import { Checker } from "./checker";
+import { Checker, type Pattern } from "./checker";
 
-const tones = {
-  bloom: { solid: "bg-bloom-500", tint: "bg-bloom-500/25" },
-  sky: { solid: "bg-sky-500", tint: "bg-sky-500/20" },
-  mint: { solid: "bg-mint-500", tint: "bg-mint-500/20" },
-  violet: { solid: "bg-violet-500", tint: "bg-violet-500/15" },
+const tones: Record<
+  "bloom" | "rose" | "sky" | "mint" | "violet",
+  { solid: string; tint: string; pattern: Pattern }
+> = {
+  bloom: { solid: "bg-bloom-500", tint: "bg-bloom-500/25", pattern: "fine" },
+  rose: { solid: "bg-bloom-500", tint: "bg-bloom-500/45", pattern: "blocks" },
+  sky: { solid: "bg-sky-500", tint: "bg-sky-500/20", pattern: "fine" },
+  mint: { solid: "bg-mint-500", tint: "bg-mint-500/20", pattern: "fine" },
+  violet: { solid: "bg-violet-500", tint: "bg-violet-500/15", pattern: "fine" },
 };
 
 export type Tone = keyof typeof tones;
 
-export type Backdrop = "hillside" | "arch" | "meadow";
+export type Backdrop = "arch";
 
 export function Scene({
   tone,
@@ -41,7 +45,7 @@ export function Scene({
             <span className={`absolute inset-0 ${tones[tone].tint}`} />
           </>
         )}
-        <Checker seed={seed} />
+        <Checker seed={seed} pattern={tones[tone].pattern} />
       </div>
       {children}
     </div>
