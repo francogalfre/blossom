@@ -28,7 +28,7 @@ An addition does not change the version. The status `requires_action`, `session/
 
 Each of these is optional on both sides. A host that does not know a field skips it, as it skips any field, so an adapter that sends a terminal, what a request would do or an option that takes a note is shown by an older host as before; and an older host answers `cancel` to several questions or to a question without options, as to any question it cannot ask, so the agent asks in its own interface. An adapter that does not send them is never sent a note or a typed answer.
 
-The requests that act on a session did not change it either, though they go from the host to the adapter: the host sends them only to an agent whose manifest declares the capability, so an adapter written before them never receives one and keeps working as it did, and an adapter that declares them against an older host is announced as without them, since that host skips the field.
+The requests that act on a session did not change it either, though they go from the host to the adapter: the host sends them only to an agent whose manifest declares the capability, so an adapter written before them never receives one and keeps working as it did, and an adapter that declares them against an older host is announced as without them, since that host skips the field. `start` later came to cover `session/cancel` for the sessions Blossom started, within version `1`: an adapter that declares `start` and not `cancel` may now receive a cancel for one of those, a notification it needs not answer, and with the SDK it aborts the signal of the prompt of Blossom in flight, which is the turn of that session.
 
 The `limits` of an agent and the request `limits/read` were added the same way: the host asks only an agent whose manifest offers its limits.
 
@@ -502,9 +502,9 @@ Each agent of the manifest may carry `capabilities`, each one a boolean that is 
 
 | Capability | The adapter takes |
 |---|---|
-| `start` | `session/new` for this agent, and `session/prompt` and `session/close` for the sessions it started that way |
+| `start` | `session/new` for this agent, and `session/prompt`, `session/cancel` and `session/close` for the sessions it started that way |
 | `prompt` | `session/prompt` for a session of this agent that Blossom did not start, such as one the user began in a terminal |
-| `cancel` | `session/cancel` for any session of this agent |
+| `cancel` | `session/cancel` for any session of this agent, also one Blossom did not start, such as one the user began in a terminal |
 
 A capability the host does not know is skipped. `capabilities` that is not an object of booleans counts as none, and the agent is announced as without it. The host reads the capabilities again with each manifest, so an adapter that stops declaring one loses it at its next start.
 
@@ -555,7 +555,7 @@ Stop the turn a session is working on, as ACP. A notification, with no answer:
 { "jsonrpc": "2.0", "method": "session/cancel", "params": { "sessionId": "aurora-owned-1" } }
 ```
 
-The host sends it for any session of the agent that is working, whether or not a `session/prompt` of its own is pending: a turn the user started in a terminal is cancelled the same way. The adapter ends the turn and answers the pending `session/prompt`, if one is, with `stopReason: "cancelled"`. As ACP asks of a client, the host answers `cancelled` to every permission request and `cancel` to every question of that session still pending, at once. The session stays: a cancel ends a turn, not a session.
+The host sends it for a session that is working, whether or not a `session/prompt` of its own is pending, when the agent declares `cancel`, for any of its sessions: a turn the user started in a terminal is cancelled the same way; or when the agent declares `start`, only for a session Blossom started. So an adapter that can stop the turns of the sessions it started, and not those of a terminal, declares `start` alone, and is never asked to cancel a session it did not start. The adapter ends the turn and answers the pending `session/prompt`, if one is, with `stopReason: "cancelled"`. As ACP asks of a client, the host answers `cancelled` to every permission request and `cancel` to every question of that session still pending, at once. The session stays: a cancel ends a turn, not a session.
 
 #### session/close
 
@@ -672,12 +672,12 @@ await serve(manifest, onReady, {
 |---|---|---|
 | `newSession(request)` | `session/new`, with the identifier it resolves with | Call `host.startSession` for it before resolving |
 | `prompt(prompt, cancellation)` | `session/prompt`, with the `stopReason` it resolves with | `text` joins the text blocks of the prompt. `cancellation` aborts when the host sends `session/cancel` for that session; resolve with `"cancelled"` then |
-| `cancelTurn(cancellation)` | Nothing: `session/cancel` is a notification | Called for every `session/cancel`, with the `sessionId` and `isPromptAborted`. Stop the turn of that session, whoever started it. When a `prompt` of that session is in flight, the SDK aborts its `cancellation` first, synchronously, and then calls `cancelTurn` with `isPromptAborted: true`, so an adapter whose `prompt` already stops the turn on abort does nothing more. A promise that rejects, or a throw, is written on standard error and changes nothing else |
+| `cancelTurn(cancellation)` | Nothing: `session/cancel` is a notification | Called for every `session/cancel`, with the `sessionId` and `isPromptAborted`. Stop the turn of that session, whoever started it; an agent that declares `start` and not `cancel` only gets it for the sessions Blossom started. When a `prompt` of that session is in flight, the SDK aborts its `cancellation` first, synchronously, and then calls `cancelTurn` with `isPromptAborted: true`, so an adapter whose `prompt` already stops the turn on abort does nothing more. A promise that rejects, or a throw, is written on standard error and changes nothing else |
 | `closeSession(sessionId)` | `session/close`, with an empty result once it resolves | Call `host.closeSession` for it before resolving |
 | `readLimits(agentId)` | `limits/read`, with the reading it resolves with | For an agent that offers `limits`. A promise that rejects answers `failed`, and an adapter without it answers `unavailable` |
 | `stop()` | Nothing | Called once, when the host closes standard input, before the adapter exits: interrupt the turns of the sessions the adapter started, end a process it started. `serve` waits one second at most, under the two seconds the host waits before it kills the adapter, then exits whatever the promise does; a promise that rejects or does not settle in time is written on standard error. A handler that blocks the thread is killed by the host |
 
-A handler that throws `new SessionRefusal(reason, message)` answers the error of its reason: `"unable"`, `"unknown"` or `"held"`. Any other error answers `-32603`, and a request without its handler `-32601`. An agent that declares `cancel` needs `cancelTurn` or `prompt`: with neither, `serve` throws before it reads anything, and the adapter does not start. With `prompt` alone, a cancel reaches only a turn that a prompt of Blossom started. `adapters/mock/source/steering.ts` implements every handler of acting and `stop`.
+A handler that throws `new SessionRefusal(reason, message)` answers the error of its reason: `"unable"`, `"unknown"` or `"held"`. Any other error answers `-32603`, and a request without its handler `-32601`. An agent that declares `start` or `cancel` needs `cancelTurn` or `prompt`: with neither, `serve` throws before it reads anything, and the adapter does not start. With `prompt` alone, a cancel reaches only a turn that a prompt of Blossom started, which is enough for `start` and its own sessions, whose turns Blossom sends. `adapters/mock/source/steering.ts` implements every handler of acting and `stop`.
 
 `adapters/mock` is a complete example: `source/main.ts` for agents and `source/pipeline.ts` for a CI/CD service.
 
