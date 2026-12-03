@@ -243,6 +243,20 @@ struct ReplyingTests {
     #expect(bench.editor?.string == "")
   }
 
+  @Test func typingAndSendingWithinOneTurnEmptiesTheFieldEveryTime() async throws {
+    let bench = ReplyBench()
+    defer { bench.panel.orderOut(nil) }
+    try await bench.show(ReplyBench.reply(isWorking: false)) { $0.showsTheReply() }
+
+    for attempt in 1...5 {
+      bench.type("Run the tests \(attempt)")
+      bench.press(kVK_Return, "\r")
+      try await Eventually.wait { bench.editor?.string == "" }
+      #expect(bench.editor?.string == "")
+    }
+    #expect(bench.sent.count == 5)
+  }
+
   @Test func shiftReturnBreaksTheLineAndEscapeGoesBackWithoutSending() async throws {
     let bench = ReplyBench()
     defer { bench.panel.orderOut(nil) }
