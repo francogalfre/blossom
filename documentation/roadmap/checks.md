@@ -34,7 +34,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 7 | Codex | high | The thirteen checks of its guide |
 | 8 | Gemini CLI | high | The thirteen checks of its guide |
 | 9 | Cursor CLI | high | The thirteen checks of its guide, starting with the order of the fields of a payload |
-| 10 | OpenCode | high | The twenty checks of its guide: the service it finds, a permission and a question answered from Blossom, and from 14, on the branch `opencode/acting`, a reply to a session open in the terminal, the queue, and a session started and closed over standard input |
+| 10 | OpenCode | high | The twenty-two checks of its guide: the service it finds, a permission and a question answered from Blossom, and from 14, on the branch `opencode/acting`, a reply to a session open in the terminal, the queue, a session started and closed over standard input, Stop and Interrupt from the steering form, and the sessions Blossom started interrupted when the adapter ends |
 | 11 | GitHub Copilot CLI | high | The fifteen checks of its guide, starting with the payload on standard input and the process of a hook; nobody has run them yet |
 | 12 | VoiceOver | high | The pass of [../quality.md](../quality.md) |
 | 13 | Adapters from the catalog | high | Checking, an update tried and kept, one that does not start and goes back, other hooks and Repair, a revocation, keyboard and VoiceOver, a package written by hand |
@@ -285,7 +285,7 @@ Write `~/Library/Application Support/Blossom Development/configuration.json`, th
 
 ### 10. OpenCode
 
-"Checks by hand" in [`../../adapters/opencode/README.md`](../../adapters/opencode/README.md#checks-by-hand), twenty steps. The adapter has not been run against a real OpenCode; it was tested against a server that speaks what the source of OpenCode 2.4.3 says. Steps 14 to 20 act on OpenCode and exist on the branch `opencode/acting`, whose adapter declares `start` and `prompt`: the branch waits for them, run against a real OpenCode, before it is merged, as "Acting on sessions" below asks of every adapter. Steps 14 to 18 use the reply panel and the switch of Settings > Agents; 19 and 20 drive the adapter over its standard input, since no screen starts or closes a session yet. They cover checks 12 and 13 of [acting.md](acting.md#not-verified).
+"Checks by hand" in [`../../adapters/opencode/README.md`](../../adapters/opencode/README.md#checks-by-hand), twenty-two steps. The adapter has not been run against a real OpenCode; it was tested against a server that speaks what the source of OpenCode 2.4.3 says. Steps 14 to 22 act on OpenCode and exist on the branch `opencode/acting`, whose adapter declares `start`, `prompt` and `cancel`: the branch waits for them, run against a real OpenCode, before it is merged, as "Acting on sessions" below asks of every adapter. Steps 14 to 18 and 21 use the reply panel, the steering form and the switch of Settings > Agents; 19, 20 and 22 drive the adapter over its standard input, since no screen closes a session. They cover checks 12 and 13 of [acting.md](acting.md#not-verified).
 
 ### 11. GitHub Copilot CLI
 

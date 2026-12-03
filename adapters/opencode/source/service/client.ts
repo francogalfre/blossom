@@ -114,8 +114,13 @@ export class ServiceClient implements OpencodeService {
     return answer.status;
   }
 
-  async interrupt(sessionIdentifier: string): Promise<void> {
-    await this.#send("POST", `${pathOfSession(sessionIdentifier)}/interrupt`, undefined);
+  async interrupt(sessionIdentifier: string): Promise<number> {
+    const answer = await this.#send(
+      "POST",
+      `${pathOfSession(sessionIdentifier)}/interrupt`,
+      undefined,
+    );
+    return answer.status;
   }
 
   async archive(sessionIdentifier: string): Promise<number> {

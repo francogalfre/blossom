@@ -304,6 +304,59 @@ test("a cancellation interrupts the turn and answers cancelled", async () => {
   expect(service.requests.at(-1)).toBe("POST /api/session/ses_1/interrupt");
 });
 
+test("a cancel interrupts a turn the user started in OpenCode, with no prompt of Blossom in flight", async () => {
+  const { service, host, sessions } = await connected();
+  service.send("session.execution.started", { sessionID: "ses_terminal" });
+  await until(() => host.calls.includes("started ses_terminal opencode"));
+
+  await sessions.cancelTurn({ sessionId: "ses_terminal", isPromptAborted: false });
+
+  expect(service.requests.at(-1)).toBe("POST /api/session/ses_terminal/interrupt");
+});
+
+test("a cancel of a prompt in flight interrupts its turn once", async () => {
+  const { service, sessions } = await connected();
+  await sessions.newSession({ agentId: "opencode", cwd: folder, approval: "ask_before_commands" });
+  working(service);
+  const cancellation = new AbortController();
+
+  const answered = sessions.prompt({ sessionId: "ses_1", text: secret }, cancellation.signal);
+  await until(() => service.requests.some((request) => request.includes("/prompt")));
+  cancellation.abort();
+  await sessions.cancelTurn({ sessionId: "ses_1", isPromptAborted: true });
+
+  expect(await answered).toBe("cancelled");
+  expect(service.requests.filter((request) => request.endsWith("/interrupt"))).toEqual([
+    "POST /api/session/ses_1/interrupt",
+  ]);
+});
+
+test("a cancel of a session the adapter does not follow is refused as unknown and sends nothing", async () => {
+  const { service, sessions } = await connected();
+
+  const refusal = await failureOf(
+    sessions.cancelTurn({ sessionId: "ses_404", isPromptAborted: false }),
+  );
+
+  expect((refusal as SessionRefusal).reason).toBe("unknown");
+  expect(service.requests).toEqual([]);
+});
+
+test("stopping interrupts the sessions Blossom started and no other", async () => {
+  const { service, host, sessions } = await connected();
+  await sessions.newSession({ agentId: "opencode", cwd: folder, approval: "ask_before_commands" });
+  await sessions.newSession({ agentId: "opencode", cwd: folder, approval: "ask_before_edits" });
+  service.send("session.execution.started", { sessionID: "ses_terminal" });
+  await until(() => host.calls.includes("started ses_terminal opencode"));
+
+  await sessions.stop();
+
+  expect(service.requests.filter((request) => request.endsWith("/interrupt")).toSorted()).toEqual([
+    "POST /api/session/ses_1/interrupt",
+    "POST /api/session/ses_2/interrupt",
+  ]);
+});
+
 test("a prompt to a session the adapter does not know, or the service does not, is refused as unknown", async () => {
   const { service, sessions } = await connected();
 

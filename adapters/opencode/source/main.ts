@@ -16,7 +16,7 @@ const manifest: AdapterManifest = {
       displayName: "OpenCode",
       colors: { background: "#f2f2f0", foreground: "#000000" },
       logo: { catalog: "opencode" },
-      capabilities: { start: true, prompt: true },
+      capabilities: { start: true, prompt: true, cancel: true },
     },
   ],
 };

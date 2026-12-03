@@ -123,10 +123,10 @@ When it is on:
 
 For OpenCode, with acting on:
 
-- **What it sends** to OpenCode's background service, on the loopback, with the password OpenCode keeps for it: for a new session, the folder you chose and the rules that make it ask, with no agent and no model, so your defaults apply; for a reply, what you typed, alone; to close a session Blossom started, an interrupt and the request to archive it.
+- **What it sends** to OpenCode's background service, on the loopback, with the password OpenCode keeps for it: for a new session, the folder you chose and the rules that make it ask, with no agent and no model, so your defaults apply; for a reply, what you typed, alone; for Stop or Interrupt, an interrupt of that session; to close a session Blossom started, an interrupt and the request to archive it; when Blossom quits or turns the adapter off, an interrupt of each session Blossom started.
 - **What it reads** for a new session: the permission rules of your default agent for that folder, to keep what your configuration denies. They are used for that request and not kept.
 - **What it keeps.** Nothing of the prompt: the adapter hands it to the service and does not log it, keep it or put it in an error. It keeps in memory which sessions Blossom started and which prompt waits for its turn to end. OpenCode keeps the session and its messages as it keeps any of yours.
-- **Where it runs.** In OpenCode's own service, not in a process of Blossom, so a session Blossom started stays in OpenCode after Blossom quits, working if it was, and closing it archives it rather than deleting it. The adapter never starts OpenCode: with no service running, nothing is sent.
+- **Where it runs.** In OpenCode's own service, not in a process of Blossom, so a session Blossom started stays in OpenCode after Blossom quits, its turn interrupted, and closing it archives it rather than deleting it. The adapter never starts OpenCode: with no service running, nothing is sent.
 
 Blossom never types into your terminal, never edits a file by itself, and never closes a session it did not start.
 

@@ -1,9 +1,10 @@
 import {
+  type Handlers,
   type NewSession,
   type Prompt,
   SessionRefusal,
-  type Sessions,
   type StopReason,
+  type TurnCancellation,
 } from "@blossom/adapter";
 import type { ServiceClient } from "../service/client.ts";
 import type { ServiceEvent } from "../service/event.ts";
@@ -22,7 +23,7 @@ interface Turn {
 
 const statusOfAnUnknownSession = 404;
 
-export class OpencodeSessions implements Sessions {
+export class OpencodeSessions implements Handlers {
   readonly #turns = new Map<string, Turn>();
   readonly #started = new Set<string>();
   #connection: Connection | undefined;
@@ -102,6 +103,21 @@ export class OpencodeSessions implements Sessions {
     return this.#endOf(sessionId, ended.promise, cancellation, connection.client);
   }
 
+  async cancelTurn(cancellation: TurnCancellation): Promise<void> {
+    const { sessionId, isPromptAborted } = cancellation;
+    if (isPromptAborted) {
+      return;
+    }
+    const connection = this.#connected();
+    if (!connection.tracker.isTracking(sessionId)) {
+      throw new SessionRefusal("unknown", "OpenCode reports no such session");
+    }
+    const status = await connection.client.interrupt(sessionId);
+    if (!isSuccess(status)) {
+      throw new Error(`OpenCode's service answered ${status} to an interrupt`);
+    }
+  }
+
   async closeSession(sessionId: string): Promise<void> {
     const connection = this.#connected();
     if (!this.#started.has(sessionId)) {
@@ -114,6 +130,16 @@ export class OpencodeSessions implements Sessions {
     }
     this.#started.delete(sessionId);
     connection.tracker.release(sessionId);
+  }
+
+  async stop(): Promise<void> {
+    const connection = this.#connection;
+    if (connection === undefined) {
+      return;
+    }
+    await Promise.all(
+      [...this.#started].map((sessionIdentifier) => connection.client.interrupt(sessionIdentifier)),
+    );
   }
 
   async #endOf(

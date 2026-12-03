@@ -99,7 +99,7 @@ A subagent is a session of its own whose `parentID` is the session that started 
 
 ## Acting on sessions
 
-Step 3 of [acting.md](acting.md) for OpenCode: the adapter's side of `session/new`, `session/prompt` and `session/close`, on the branch `opencode/acting`. **The branch waits:** it is merged only once checks 14 to 20 of [the adapter's guide](../../adapters/opencode/README.md#checks-by-hand), which cover checks 12 and 13 of [acting.md](acting.md#not-verified), have been run against a real OpenCode, as surface 30 of [checks.md](checks.md) asks before an adapter declares a capability. Read on 2 December 2026 from the source at the tag `v2.4.3`, commit [`4e517ca4`](https://github.com/anomalyco/opencode/tree/4e517ca4987fd57daffef1b47dd16c31c165b114), still the latest release that day, and the [server](https://opencode.ai/docs/server/) and [permissions](https://opencode.ai/docs/permissions/) pages of the documentation. OpenCode was not run; the adapter was tested against a server in the tests that speaks what the source says.
+Step 3 of [acting.md](acting.md) for OpenCode: the adapter's side of `session/new`, `session/prompt`, `session/cancel` and `session/close`, on the branch `opencode/acting`. **The branch waits:** it is merged only once checks 14 to 22 of [the adapter's guide](../../adapters/opencode/README.md#checks-by-hand), which cover checks 12 and 13 of [acting.md](acting.md#not-verified), have been run against a real OpenCode, as surface 30 of [checks.md](checks.md) asks before an adapter declares a capability. Read on 2 December 2026 from the source at the tag `v2.4.3`, commit [`4e517ca4`](https://github.com/anomalyco/opencode/tree/4e517ca4987fd57daffef1b47dd16c31c165b114), still the latest release that day, and the [server](https://opencode.ai/docs/server/) and [permissions](https://opencode.ai/docs/permissions/) pages of the documentation. OpenCode was not run; the adapter was tested against a server in the tests that speaks what the source says.
 
 ### What was read
 
@@ -125,11 +125,13 @@ Step 3 of [acting.md](acting.md) for OpenCode: the adapter's side of `session/ne
 | `session/new` | `GET /api/agent?location[directory]=<cwd>`, the first agent that is neither a subagent nor hidden; then `POST /api/session` with `location.directory` as Blossom sent it and the rules below, no agent and no model. It announces the session, named after its folder, and answers its identifier |
 | `session/prompt` | `POST /api/session/:id/prompt` with `{ text }` alone; the answer is `end_turn` at `succeeded` or `failed`, and `cancelled` at `interrupted` or when the session is deleted. Only a session the adapter follows is accepted; `404` is unknown |
 | A cancellation of that prompt | `POST /api/session/:id/interrupt`, then `cancelled` |
+| `session/cancel` of any session the adapter follows, with no prompt of Blossom in flight, such as a turn started in OpenCode | `POST /api/session/:id/interrupt`, once; with a prompt in flight, the interrupt of that prompt is the only one. A session the adapter does not follow is refused as unknown and nothing is sent |
+| The end of the adapter's input | `POST /api/session/:id/interrupt` for each session Blossom started, all at once, within the second the SDK gives; the sessions stay in OpenCode, not archived |
 | `session/close` | Only for a session Blossom started: `POST /api/session/:id/interrupt`, then `PATCH /api/session/:id` with `archived: true`, then `session/closed` |
 
 The rules of a new session, for `shell` with "commands" and for `shell` and `edit` with "every edit": `{action, resource: "*", effect: "ask"}`, then every rule of the default agent whose action matches, with that action, its resource, and `ask` in place of `allow`. Evaluated last, they give, for those actions, what the agent's own rules give, with nothing allowed that did not ask. They are computed once, for the default agent: if the user switches the session to another agent, these rules still apply over it for `shell` and `edit`.
 
-With `main` today, the reply panel sends `session/prompt` from the toast of done and from detail, once the user turns on "Let Blossom act on the sessions of OpenCode" in Settings > Agents; no screen sends `session/new` or `session/close` yet. The capabilities are `start` and `prompt`, so the steering form of an OpenCode session shows Queue and no Stop or Interrupt. `cancel` is not declared: the SDK hands a cancel to the adapter only as the signal of a prompt of Blossom's that waits, and the host also cancels a session that works without one, such as a turn started in OpenCode's terminal, which the adapter would never hear of. A prompt to a session open in the terminal is accepted, as decision 3 of [acting.md](acting.md) says for OpenCode: it is never refused with `-32010`. With no service the adapter refuses with a plain error, which the host counts as refused; it never starts OpenCode.
+With `main` today, the reply panel sends `session/prompt` from the toast of done and from detail, once the user turns on "Let Blossom act on the sessions of OpenCode" in Settings > Agents; the new session of the notch sends `session/new`, and no screen sends `session/close`. The capabilities are `start`, `prompt` and `cancel`, so the steering form of an OpenCode session shows Stop, Interrupt and Queue. The host cancels any session that works, also a turn started in OpenCode's terminal, and the SDK hands every cancel to the adapter with `cancelTurn`; a cancel of a prompt Blossom sent is interrupted once, by the signal of that prompt. A prompt to a session open in the terminal is accepted, as decision 3 of [acting.md](acting.md) says for OpenCode: it is never refused with `-32010`. With no service the adapter refuses with a plain error, which the host counts as refused; it never starts OpenCode.
 
 ## Scope
 
@@ -137,7 +139,7 @@ The adapter in `adapters/opencode`, written with the TypeScript SDK; how to run 
 
 ## Out of scope
 
-OpenCode 1.x. A plugin. Always for a permission. Several questions, a multiple choice or a custom answer from Blossom. The titles OpenCode generates. Stopping a turn from Blossom, until the SDK delivers every cancel. Interrupting the sessions Blossom started when Blossom quits, which the SDK gives the adapter no time for. Choosing the agent or the model of a new session. A worktree.
+OpenCode 1.x. A plugin. Always for a permission. Several questions, a multiple choice or a custom answer from Blossom. The titles OpenCode generates. Archiving the sessions Blossom started when Blossom quits. Choosing the agent or the model of a new session. A worktree.
 
 ## Tasks
 
@@ -159,3 +161,4 @@ Each of these needs OpenCode 2.x running with a provider. The checks are under "
 6. That the terminal shows a message sent to its session through the service, and its turn; check 15, and check 12 of [acting.md](acting.md#not-verified).
 7. That the queue of Blossom leaves only once the turn ends, and that an interrupt in the terminal publishes `session.execution.interrupted`; checks 17 and 18.
 8. That an archived session keeps its messages and leaves the lists of the terminal, and that with no service nothing starts OpenCode; checks 19 and 20.
+9. That an interrupt through the service stops a turn the terminal started, which the terminal then shows as interrupted, and that the interrupts sent when the adapter's input ends reach the service before the adapter exits; checks 21 and 22.
