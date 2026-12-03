@@ -122,6 +122,9 @@ pub enum Intent {
     ChooseForNewSession {
         choice: NewSessionChoice,
     },
+    RemoveWorktree {
+        folder: String,
+    },
 }
 
 impl From<Intent> for intent::Intent {
@@ -223,6 +226,7 @@ impl From<Intent> for intent::Intent {
             Intent::OpenNewSession => Self::OpenNewSession,
             Intent::CloseNewSession => Self::CloseNewSession,
             Intent::ChooseForNewSession { choice } => Self::ChooseForNewSession(choice.into()),
+            Intent::RemoveWorktree { folder } => Self::RemoveWorktree(folder),
         }
     }
 }

@@ -29,6 +29,7 @@ use crate::state::{
     Cue, Ear, InboxSubject, IntroductionStep, NotchState, PanelForm, PeekSelection, PendingRequest,
     PutAside, Renaming, Toast, ToastIdentifier, ToastKind, ToastSubject,
 };
+use crate::worktree;
 
 const REMEMBERED_DISMISSED_SESSIONS: usize = 100;
 const LONGEST_GIVEN_TITLE: usize = 60;
@@ -768,7 +769,7 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         Event::IntentReceived(Intent::OpenNewSession) => {
             if state.panel == Some(PanelForm::Peek) && fresh::changes::is_offered(&state) {
                 let folder = fresh::changes::folder_of_the_selection(&state);
-                state.panel = Some(PanelForm::NewSession(NewSessionForm::new(folder)));
+                state.panel = Some(PanelForm::NewSession(Box::new(NewSessionForm::new(folder))));
                 state.has_panel_opened_by_itself = false;
             }
         }
@@ -780,6 +781,10 @@ fn advance(mut state: NotchState, event: Event) -> NotchState {
         Event::IntentReceived(Intent::ChooseForNewSession(choice)) => {
             fresh::changes::choose(&mut state, choice);
         }
+        Event::IntentReceived(Intent::RemoveWorktree(path)) => {
+            worktree::changes::remove(&mut state, &path);
+        }
+        Event::WorktreeReported(report) => worktree::changes::report(&mut state, report),
         Event::IntentReceived(Intent::SearchCommands(query)) => {
             if let Some(PanelForm::Command(search)) = &mut state.panel {
                 search.query = query;
@@ -1230,7 +1235,7 @@ fn run_command(state: &mut NotchState, command: Command) {
             }
         }
         Command::NewSession => {
-            state.panel = Some(PanelForm::NewSession(NewSessionForm::new(None)));
+            state.panel = Some(PanelForm::NewSession(Box::new(NewSessionForm::new(None))));
             state.has_panel_opened_by_itself = false;
             state.has_panel_opened_from_the_command_bar = true;
         }
@@ -1315,6 +1320,7 @@ fn settle(mut state: NotchState) -> NotchState {
     changes::forget_sessions_that_left(&mut state);
     acting::changes::follow(&mut state);
     fresh::changes::follow(&mut state);
+    worktree::changes::follow(&mut state);
 
     let pending = PendingRequest::all(&state);
     let is_shown_request_pending = pending

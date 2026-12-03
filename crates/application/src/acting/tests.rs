@@ -770,6 +770,7 @@ fn start(folder: &str, prompt: &str) -> ActingIntent {
         folder: folder.to_owned(),
         approval: Approval::AskBeforeCommands,
         prompt: prompt.to_owned(),
+        worktree_name: String::new(),
     }
 }
 

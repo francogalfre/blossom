@@ -11,6 +11,7 @@ use super::{
 use crate::adapter::{Adapter, AdapterIdentifier, AdapterStatus};
 use crate::fresh;
 use crate::state::NotchState;
+use crate::worktree;
 
 pub(crate) fn act(state: &mut NotchState, intent: ActingIntent) {
     state.acting.failure = None;
@@ -24,12 +25,27 @@ pub(crate) fn act(state: &mut NotchState, intent: ActingIntent) {
             folder,
             approval,
             prompt,
+            worktree_name,
         } => {
             if let Some(prompt) = Prompt::typed(&prompt) {
-                let started = Folder::chosen(&folder)
-                    .ok_or(Refusal::UnusableFolder)
-                    .and_then(|folder| start(state, agent_identifier, folder, approval, prompt));
-                fresh::changes::follow_the_start(state, started);
+                match Folder::chosen(&folder) {
+                    Some(folder) if worktree::changes::is_chosen(state) => {
+                        worktree::changes::make(
+                            state,
+                            agent_identifier,
+                            folder,
+                            approval,
+                            prompt,
+                            &worktree_name,
+                        );
+                    }
+                    chosen => {
+                        let started = chosen.ok_or(Refusal::UnusableFolder).and_then(|folder| {
+                            start(state, agent_identifier, folder, approval, prompt)
+                        });
+                        fresh::changes::follow_the_start(state, started);
+                    }
+                }
             }
         }
         ActingIntent::Reply {
@@ -236,16 +252,13 @@ fn allow(state: &mut NotchState, agent_identifier: &AgentIdentifier, is_allowed:
     }
 }
 
-fn start(
-    state: &mut NotchState,
-    agent_identifier: AgentIdentifier,
-    folder: Folder,
-    approval: Approval,
-    prompt: Prompt,
-) -> Result<ActionIdentifier, Refusal> {
+pub(crate) fn may_start(
+    state: &NotchState,
+    agent_identifier: &AgentIdentifier,
+) -> Result<(AdapterIdentifier, u64), Refusal> {
     let Some(adapter) = state.adapters.iter().find(|adapter| {
         adapter.status == AdapterStatus::Running
-            && adapter.agent_identifiers.contains(&agent_identifier)
+            && adapter.agent_identifiers.contains(agent_identifier)
     }) else {
         return Err(Refusal::Unable);
     };
@@ -256,15 +269,25 @@ fn start(
         .filter(|action| matches!(action.request, ActionRequest::Start { .. }))
         .count();
     let has_room = state.acting.owned.len() + starting < MOST_OWNED_SESSIONS;
-    if !is_allowed(state, &agent_identifier)
-        || !state.acting.capabilities_of(&agent_identifier).can_start
+    if !is_allowed(state, agent_identifier)
+        || !state.acting.capabilities_of(agent_identifier).can_start
     {
         return Err(Refusal::Unable);
     }
     if !has_room {
         return Err(Refusal::Crowded);
     }
-    let (adapter_identifier, generation) = (adapter.identifier.clone(), adapter.generation);
+    Ok((adapter.identifier.clone(), adapter.generation))
+}
+
+pub(crate) fn start(
+    state: &mut NotchState,
+    agent_identifier: AgentIdentifier,
+    folder: Folder,
+    approval: Approval,
+    prompt: Prompt,
+) -> Result<ActionIdentifier, Refusal> {
+    let (adapter_identifier, generation) = may_start(state, &agent_identifier)?;
     Ok(mint(
         state,
         adapter_identifier,
@@ -279,6 +302,9 @@ fn start(
 }
 
 fn remember(state: &mut NotchState, folder: &Folder) {
+    if state.worktrees.holding(folder).is_some() {
+        return;
+    }
     let folders = &mut state.acting.folders;
     folders.retain(|remembered| remembered != folder);
     folders.insert(0, folder.clone());

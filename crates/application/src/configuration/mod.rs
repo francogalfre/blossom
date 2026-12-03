@@ -13,6 +13,7 @@ use crate::catalog::CatalogRecord;
 use crate::plugin::{PluginIdentifier, PluginRecord, PluginSettings};
 use crate::preferences::Preferences;
 use crate::state::IntroductionStep;
+use crate::worktree::MadeWorktree;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Configuration {
@@ -24,4 +25,5 @@ pub struct Configuration {
     pub catalog: CatalogRecord,
     pub introduction: Option<IntroductionStep>,
     pub folders: Vec<Folder>,
+    pub worktrees: Vec<MadeWorktree>,
 }

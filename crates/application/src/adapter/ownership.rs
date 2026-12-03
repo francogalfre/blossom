@@ -87,6 +87,7 @@ pub(crate) fn owned_by(adapter_identifier: &AdapterIdentifier, mut event: Event)
         | Event::CatalogReported(_)
         | Event::ConnectionReported(_)
         | Event::PackageReported(_)
+        | Event::WorktreeReported(_)
         | Event::IntentReceived(_)
         | Event::SignalReceived(_) => return None,
     }

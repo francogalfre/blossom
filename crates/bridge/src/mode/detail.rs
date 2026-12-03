@@ -21,6 +21,8 @@ pub struct SessionDetail {
     pub limits: Vec<PlanLimit>,
     #[uniffi(default = false)]
     pub can_reply: bool,
+    #[uniffi(default = None)]
+    pub worktree: Option<String>,
 }
 
 impl From<mode::SessionDetail> for SessionDetail {
@@ -39,6 +41,7 @@ impl From<mode::SessionDetail> for SessionDetail {
             output: detail.output,
             limits: detail.limits.into_iter().map(PlanLimit::from).collect(),
             can_reply: detail.can_reply,
+            worktree: detail.worktree,
         }
     }
 }

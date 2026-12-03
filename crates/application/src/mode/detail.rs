@@ -20,6 +20,7 @@ pub struct SessionDetail {
     pub output: Vec<String>,
     pub limits: Vec<ShownLimit>,
     pub can_reply: bool,
+    pub worktree: Option<String>,
 }
 
 impl SessionDetail {
@@ -38,6 +39,12 @@ impl SessionDetail {
             output: session.output.lines(),
             limits: ShownLimit::of(state, &session.agent_identifier),
             can_reply: can_reply(state, session_identifier),
+            worktree: state
+                .acting
+                .owned
+                .get(session_identifier)
+                .and_then(|folder| state.worktrees.holding(folder))
+                .map(|made| made.folder.path().to_owned()),
         })
     }
 }

@@ -14,6 +14,7 @@ pub enum ActingIntent {
         folder: String,
         approval: Approval,
         prompt: String,
+        worktree_name: String,
     },
     Reply {
         session_identifier: SessionIdentifier,

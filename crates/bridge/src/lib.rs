@@ -31,5 +31,6 @@ mod terminal;
 mod tile;
 mod uninstallation;
 mod updates;
+mod worktree;
 
 uniffi::setup_scaffolding!();
