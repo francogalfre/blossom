@@ -1,4 +1,4 @@
-import { type Host, SessionNames, type SessionStatus } from "@blossom/adapter";
+import { type Host, SessionNames, SessionPlaces, type SessionStatus } from "@blossom/adapter";
 import type { HookEvent } from "../hook/event.ts";
 import { planOf, type ToolStep, stepsAfter, toolInUseOf } from "./steps.ts";
 
@@ -31,6 +31,7 @@ export class SessionTracker {
   readonly #sessions = new Map<string, TrackedSession>();
   readonly #parentsOfSubagents = new Map<string, string>();
   readonly #names: SessionNames;
+  readonly #places: SessionPlaces;
   readonly #processExists: (processIdentifier: number) => boolean;
 
   constructor(
@@ -41,6 +42,7 @@ export class SessionTracker {
     this.#host = host;
     this.#agentIdentifier = agentIdentifier;
     this.#names = new SessionNames(host);
+    this.#places = new SessionPlaces(host);
     this.#processExists = processExists;
   }
 
@@ -61,6 +63,7 @@ export class SessionTracker {
       folder: event.folder,
       promptTitle: event.name === eventThatStartsASession ? event.promptTitle : undefined,
     });
+    this.#places.place(event.sessionIdentifier, event.terminal);
     const turnEnd = turnEndOf(event, session);
     const status = turnEnd ?? statusAfter(event, session.status);
     const steps = stepsAfter(
@@ -175,6 +178,7 @@ export class SessionTracker {
 
   #close(sessionIdentifier: string): void {
     this.#names.forget(sessionIdentifier);
+    this.#places.forget(sessionIdentifier);
     const session = this.#sessions.get(sessionIdentifier);
     if (session !== undefined) {
       this.#forgetSubagentsOf(session);

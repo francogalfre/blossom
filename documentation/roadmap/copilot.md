@@ -115,6 +115,7 @@ No. The rule is that no turn state is deduced from transcripts where hooks exist
 5. What reaches the adapter is the whole payload, read and dropped but for the named fields, as the Claude Code adapter does. A camelCase payload carries no name of its event (*documented*: its fields are listed without one, and only `notification` adds `hook_event_name`), so the hook wraps it: `{ /usr/bin/printf '{"event":"<event>","payload":'; /bin/cat; /usr/bin/printf '}'; } | /usr/bin/curl ... --json @-`. The event is the one the hook is installed on, so no text of the payload can pass for another. Nothing of `prompt`, `toolArgs`, `toolResult`, `message` or `error` is kept, logged or sent to Blossom.
 6. The process of a session: `Blossom-Process: ${PPID-}`, watched as for Cursor, only once two events in a row name it, because that `$PPID` is the `copilot` process is *supposed*.
 7. The adapter never sends `elicitation/create` or `session/request_permission`.
+8. The hook of `userPromptSubmitted` also runs `terminalCapture` of the SDK before the payload is wrapped, and sends what it finds with `terminalHeaders`; see [../decisions/place.md](../decisions/place.md). "When the session sandbox is enabled, command hooks from the repository, your user settings, and plugins run inside it" (*documented*: hooks reference), so the walk may be refused there, and the shell then keeps no device and prints nothing. Which environment a command hook gets is not documented; that it holds the variables of the terminal `copilot` runs in is *supposed*.
 
 ## Options
 
@@ -204,4 +205,5 @@ Each needs `copilot` signed in, in a home folder of its own. The checks of [../.
 5. What ends an interrupted or failed turn: `agentStop`, `errorOccurred`, or nothing.
 6. That `notification` carries `sessionId`, and what `message` holds.
 7. That Copilot CLI accepts `{"version": 1}` with no `hooks`, as Disconnect leaves the file.
+8. That the environment of a hook holds the variables of the terminal `copilot` runs in, and what the session sandbox lets the hook of a prompt read and reach.
 8. For B: the input of `permissionRequest`, and what the terminal shows while its hook waits.

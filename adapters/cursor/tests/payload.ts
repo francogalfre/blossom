@@ -12,6 +12,7 @@ test("a body gives its session, its event, its fields and the process", () => {
     status: undefined,
     folder: undefined,
     processIdentifier: 4821,
+    terminal: undefined,
   });
 });
 
@@ -25,6 +26,7 @@ test("a field that is not a string, or is empty, is no field", () => {
     status: undefined,
     folder: undefined,
     processIdentifier: undefined,
+    terminal: undefined,
   });
 });
 

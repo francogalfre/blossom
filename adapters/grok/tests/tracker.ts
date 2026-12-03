@@ -409,3 +409,14 @@ test("a step that still runs is kept when fifty later ones push the list past it
   expect(plan.match(/:(in_progress|completed)/g)).toHaveLength(50);
   expect(plan).toContain("Running a subagent:in_progress");
 });
+
+test("a session is placed in the terminal the hook of its prompt found", () => {
+  const { host, tracker } = scene();
+  const terminal = { device: "/dev/ttys004", program: "Apple_Terminal" };
+
+  tracker.observe(eventOf(prompt("first"), 4821, terminal));
+  tracker.observe(eventOf(prompt("first"), 4821, { ...terminal }));
+  tracker.observe(eventOf(tool("first", "PreToolUse", "call-1", "bash"), 4821));
+
+  expect(host.places).toEqual(["first in Apple_Terminal /dev/ttys004"]);
+});

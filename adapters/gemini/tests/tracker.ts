@@ -180,3 +180,15 @@ test("a session is named after the folder of its first hook that has one", () =>
 
   expect(host.titles).toEqual(["first blossom undefined undefined"]);
 });
+
+test("a session is placed in the terminal the first hook of its turn found", () => {
+  const host = new RecordingHost();
+  const tracker = new SessionTracker(host, "gemini", processThatLives);
+  const terminal = { device: "/dev/ttys004", program: "Apple_Terminal" };
+
+  tracker.observe(eventOf(hookBody("first", "SessionStart"), undefined, terminal));
+  tracker.observe(eventOf(hookBody("first", "BeforeAgent"), 4821, terminal));
+  tracker.observe(eventOf(hookBody("first", "BeforeTool"), 4821));
+
+  expect(host.places).toEqual(["first in Apple_Terminal /dev/ttys004"]);
+});

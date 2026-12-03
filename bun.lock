@@ -26,7 +26,7 @@
     },
     "adapters/antigravity": {
       "name": "@blossom/antigravity",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
@@ -40,35 +40,35 @@
     },
     "adapters/codex": {
       "name": "@blossom/codex",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
     },
     "adapters/copilot": {
       "name": "@blossom/copilot",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
     },
     "adapters/cursor": {
       "name": "@blossom/cursor",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
     },
     "adapters/gemini": {
       "name": "@blossom/gemini",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
     },
     "adapters/grok": {
       "name": "@blossom/grok",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },
@@ -82,7 +82,7 @@
     },
     "adapters/kiro": {
       "name": "@blossom/kiro",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
       },

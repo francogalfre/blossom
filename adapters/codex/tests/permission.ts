@@ -184,3 +184,99 @@ test("a permission request without a tool raises nothing and starts no session",
   expect(host.raised).toEqual([]);
   expect(host.calls).toEqual([]);
 });
+
+test("a command and a patch carry what they would do, and any other call only its title", async () => {
+  const patch = [
+    "*** Begin Patch",
+    "*** Update File: /project/source/reducer.rs",
+    "@@ fn advance(",
+    "     let next = state.next();",
+    "-    next",
+    "+    next.settled()",
+    "@@",
+    "-old tail",
+    "+new tail",
+    "*** End of File",
+    "*** Add File: notes.md",
+    "+# Notes",
+    "+",
+    "+Done.",
+    "*** End Patch",
+  ].join("\n");
+  const { host, tracker } = openScene();
+  void decide(tracker, shellCommand);
+  void decide(
+    tracker,
+    hook("first", "PermissionRequest", {
+      tool_name: "apply_patch",
+      tool_input: { command: patch },
+    }),
+  );
+  void decide(
+    tracker,
+    hook("first", "PermissionRequest", {
+      tool_name: "mcp__files__write",
+      tool_input: { command: "touch probe.txt" },
+    }),
+  );
+  await Bun.sleep(0);
+
+  expect(host.raised.map(({ request }) => request.toolCall.kind)).toEqual([
+    "execute",
+    "edit",
+    undefined,
+  ]);
+  expect(host.raised.map(({ request }) => request.toolCall.content)).toEqual([
+    [{ type: "content", content: { type: "text", text: "touch probe.txt" } }],
+    [
+      {
+        type: "diff",
+        path: "/project/source/reducer.rs",
+        oldText: "    let next = state.next();\n    next",
+        newText: "    let next = state.next();\n    next.settled()",
+      },
+      {
+        type: "diff",
+        path: "/project/source/reducer.rs",
+        oldText: "old tail",
+        newText: "new tail",
+      },
+      { type: "diff", path: "notes.md", oldText: null, newText: "# Notes\n\nDone.\n" },
+    ],
+    undefined,
+  ]);
+});
+
+test("a patch that deletes or moves a file, or that is not one, carries nothing but its title", async () => {
+  const patches = [
+    "*** Begin Patch\n*** Delete File: old.md\n*** End Patch",
+    "*** Begin Patch\n*** Update File: a.md\n*** Move to: b.md\n@@\n-a\n+b\n*** End Patch",
+    "*** Begin Patch\n*** Update File: a.md\n@@\n-a\n+b\n*** Delete File: c.md\n*** End Patch",
+    "*** Begin Patch\n*** Update File: a.md\n@@\n~a\n*** End Patch",
+    "*** Begin Patch\n*** Update File: a.md\n@@\n a\n*** End Patch",
+    "*** Begin Patch\n*** Add File: a.md\n*** End Patch",
+    "*** Begin Patch\n*** End Patch",
+    "--- a/a.md\n+++ b/a.md\n@@ -1 +1 @@\n-a\n+b",
+  ];
+  const { host, tracker } = openScene();
+  for (const patch of patches) {
+    void decide(
+      tracker,
+      hook("first", "PermissionRequest", {
+        tool_name: "apply_patch",
+        tool_input: { command: patch },
+      }),
+    );
+  }
+  void decide(
+    tracker,
+    hook("first", "PermissionRequest", { tool_name: "apply_patch", tool_input: { patch: "x" } }),
+  );
+  await Bun.sleep(0);
+
+  expect(host.raised).toHaveLength(patches.length + 1);
+  for (const { request } of host.raised) {
+    expect(request.toolCall.kind).toBeUndefined();
+    expect(request.toolCall.content).toBeUndefined();
+  }
+});
