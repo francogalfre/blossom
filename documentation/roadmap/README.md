@@ -58,6 +58,10 @@ In order. A phase is ready when its file says what done means. A phase that wait
 | 30. Twelfth real adapter | Connect Qoder CLI and answer its permission prompts from the notch | built from its documentation, the first agent read by the piece of the SDK that reads the format of the hooks of Claude Code; not run against a real Qoder CLI | [qoder.md](qoder.md) |
 | 31. Thirteenth real adapter | Connect Qwen Code and answer its permission prompts from the notch, with what they would do | built from its documentation and its source, with the same piece of the SDK; not run against a real Qwen Code | [qwen.md](qwen.md) |
 | 32. One list of what needs you | See every request, question, finished session and failed run in one list, answer the short ones in place and open the rest | built from the approved design in the core, the bridge and the app, with tests in a real window and the app run with the mock; not tried by hand with a pointer, a keyboard or VoiceOver | [../decisions/inbox.md](../decisions/inbox.md) |
+| 33. Fourteenth real adapter | Connect ZCode and answer its permission prompts from the notch | built from its documentation, the first agent whose hooks Blossom nests under `hooks.events` beside a switch it turns on; not run against a real ZCode | [zcode.md](zcode.md) |
+| 34. Fifteenth real adapter | Connect Devin CLI and answer its permission prompts from the notch | built from its documentation, with a dialect of the piece of the SDK that reads the format of Claude Code, and the folder from a header; not run against a real Devin CLI | [devin.md](devin.md) |
+| 35. Sixteenth real adapter | Connect CodeBuddy Code | built from its documentation, observing, since its only hook that could answer runs on every call; not run against a real CodeBuddy Code | [codebuddy.md](codebuddy.md) |
+| 36. Seventeenth real adapter | Connect Droid | built from its documentation, observing, with its hooks in its local settings; not run against a real Droid | [droid.md](droid.md) |
 
 Phases 3 and 4 can run in parallel: one works in the core and the adapters, the other in the theme. Phase 12 edits the same manifest as phase 3, so it follows it.
 
@@ -234,7 +238,7 @@ Decisions taken with the most conservative option, which may change. Each row sa
 | When the system refuses to add or remove the login item, the switch stays as the user set it and the General pane says that the system did not accept it. A request that fails while the system already has what the switch says is not a refusal. | Turning the switch back, which would also store the refusal as the user's choice. | `follow` in `apps/macos/sources/platform/login/item.swift` and the note of the Notch group in `apps/macos/sources/presentation/settings/general.swift`. |
 | When a recorded shortcut was refused and the one in force is taken by another app, the Shortcuts pane says it is taken, not that the recording was refused: the group has one note, and the taken one is about the shortcut in use. | Saying the refusal, which hides that the global shortcut does nothing. | `globalNote` in `apps/macos/sources/presentation/settings/shortcuts.swift`. |
 | First launch has the three steps of the design, welcome, agents and keyboard. Opening at login is offered only in the General pane. The maintainer decided both; what follows on this table is how. | Offering opening at login in the introduction, as an earlier build did; four steps. | `IntroductionStep::ALL` in `crates/application/src/state/introduction.rs`; see [../decisions/introduction.md](../decisions/introduction.md). |
-| The agents step lists the thirteen agents Blossom includes an adapter for, Claude Code, Codex, Gemini CLI, Cursor, OpenCode, Copilot CLI, Antigravity CLI, Grok Build, Kiro CLI, Kimi Code, Mistral Vibe, Qoder CLI and Qwen Code, in that order, "Looking on this Mac" until the core has looked. What is found is marked; the marks live in the core. Continue connects every marked agent and moves on without waiting. | Marks kept by the app; waiting on the step until every connection ended. | `Introduction::project` in `crates/application/src/mode/introduction.rs` and `connect_marked` in `crates/application/src/connection/changes.rs`. |
+| The agents step lists the seventeen agents Blossom includes an adapter for, Claude Code, Codex, Gemini CLI, Cursor, OpenCode, Copilot CLI, Antigravity CLI, Grok Build, Kiro CLI, Kimi Code, Mistral Vibe, Qoder CLI, Qwen Code, ZCode, Devin CLI, CodeBuddy Code and Droid, in that order, "Looking on this Mac" until the core has looked. What is found is marked; the marks live in the core. Continue connects every marked agent and moves on without waiting. | Marks kept by the app; waiting on the step until every connection ended. | `Introduction::project` in `crates/application/src/mode/introduction.rs` and `connect_marked` in `crates/application/src/connection/changes.rs`. |
 | The list of the agents step scrolls past 372, eight rows and half of the ninth, so the step fits the window of 480 under a notch of 38 with every agent Blossom includes; a test measures it. | Growing the window, which takes clicks from more of the screen; smaller rows, which the design draws at 42. | `introductionListLimit` in `apps/macos/sources/presentation/theme/sizes.swift` and `IntroductionRosterView`. |
 | The strip of the keyboard step stacks the tiles of the agents that are connecting or connected; the strip of the agents step those that are marked. | The ear's tiles, which are empty until a session works. | `chosen` in `crates/application/src/mode/introduction.rs`. |
 | The global shortcut pressed on the keyboard step ends the introduction and opens the command bar. Pressed on an earlier step it opens the bar over the introduction, which comes back. | Ending the introduction without opening the bar; ending it from any step. | The `ToggleCommandBar` arm of `crates/application/src/reducer.rs`. |
@@ -735,6 +739,49 @@ Provisional: built from the documentation and the source of Qwen Code, see [qwen
 | The hook of `StopFailure` names no process: Qwen Code runs it under a process that outlives the session. | Naming the parent of its shell, which would close the session within seconds. | `isRunOutsideTheAgent` in the template. |
 | The tile shows the mark `qwen` of the catalog on `#6950ef`, with white, and is named "Qwen Code". | Black, which contrasts less on that purple. | The manifest in `adapters/qwen/source/main.ts` and `IncludedAdapter` in the core. |
 
+### ZCode adapter
+
+Provisional: built from the documentation of ZCode, see [zcode.md](zcode.md).
+
+| Decided | Discarded | To revert |
+|---|---|---|
+| Its hooks are groups under `hooks.events` of the user's `~/.zcode/cli/config.json`, after the user's, with `"enabled": true` added when it is missing; a file whose `hooks.enabled` is `false` is left alone; Disconnect takes the switch out only when nothing else is left in `hooks`. | Turning the hooks of the user on; the configuration of a workspace, which needs a review. | `Shape::Nested` in `crates/infrastructure/src/connection/hooks` and `IncludedAdapter::ZCode` in `location.rs`. |
+| A permission prompt is held fifty seconds by its `PermissionRequest` hook, whose `timeout` is 55, below the sixty seconds ZCode gives a hook by default. | Sixty seconds, which would rest on the precedence of a `timeout` over a `timeoutMs` of the file, which is not documented. | `adapters/zcode/config.json` and its test. |
+| The guard of the hooks of Claude Code does not test `ZCODE_SESSION_ID`: ZCode runs them only once the user imports them, and the guide says not to. | Extending the guard, which makes every user of Claude Code repair its hooks. | `adapters/claude/settings.json`. |
+| The tile shows initials on `#f2f2f0` with black, and is named "ZCode". | `zdotai` of Simple Icons, the mark of Z.ai, the company. | The manifest in `adapters/zcode/source/main.ts` and `IncludedAdapter` in the core. |
+
+### Devin CLI adapter
+
+Provisional: built from the documentation of Devin CLI, see [devin.md](devin.md).
+
+| Decided | Discarded | To revert |
+|---|---|---|
+| Its hooks are the `hooks` of the user's `~/.config/devin/config.json`, merged after the user's; the files of a project are never touched. | `.devin/hooks.v1.json` of a project, which the user commits. | `IncludedAdapter::Devin` in `crates/infrastructure/src/connection/location.rs`. |
+| A permission is answered with `{"decision": "approve"}` or `{"decision": "block", "reason": ...}`, held sixty seconds under a `timeout` of 65, and `exec` carries its command. | The answer of Claude Code, which Devin CLI does not document. | `dialectOfDevin` in `adapters/devin/source/dialect.ts`. |
+| The folder of a session is `DEVIN_PROJECT_DIR`, sent by every hook in the header `Blossom-Folder`. | No folder, and no repository in the name. | `folder` of `HookCommands` and `folderOf` in the SDK. |
+| The tile shows initials on `#f2f2f0` with black, and is named "Devin CLI". | A mark taken from somewhere else. | The manifest in `adapters/devin/source/main.ts` and `IncludedAdapter` in the core. |
+
+### CodeBuddy Code adapter
+
+Provisional: built from the documentation of CodeBuddy Code, see [codebuddy.md](codebuddy.md).
+
+| Decided | Discarded | To revert |
+|---|---|---|
+| Its hooks are the `hooks` of the user's `~/.codebuddy/settings.json`, merged after the user's; a file with `"disableAllHooks": true` is left alone. | The settings of a project. | `IncludedAdapter::CodeBuddy` in `crates/infrastructure/src/connection/location.rs`. |
+| No permission is answered from the notch: `PermissionRequest` is listed without its input or answer, and `PreToolUse` runs on every call. A `Notification` of `permission_prompt` makes the session need you. | Holding `PreToolUse`, which would allow calls CodeBuddy Code was not going to ask about. | `adapters/codebuddy/settings.json`. |
+| Its row says to review the hooks in `/hooks`, which CodeBuddy Code asks before it runs changed hooks. | Saying nothing until a check by hand. | `requirement(of:)` in `apps/macos/sources/presentation/settings/agents/sentences.swift`. |
+| The tile shows the mark `codebuddy` of Simple Icons on `#6c4dff`, with white, and is named "CodeBuddy Code". | Initials. | The manifest in `adapters/codebuddy/source/main.ts` and `IncludedAdapter` in the core. |
+
+### Droid adapter
+
+Provisional: built from the documentation of Droid, see [droid.md](droid.md).
+
+| Decided | Discarded | To revert |
+|---|---|---|
+| Its hooks are the `hooks` of the user's `~/.factory/settings.local.json`, merged after the user's; a file whose `hooks` set `"hooksDisabled": true` is left alone. | `~/.factory/hooks.json`, whose events replace those of `settings.json`, and `~/.factory/settings.json`, whose events `hooks.json` replaces. | `IncludedAdapter::Droid` in `crates/infrastructure/src/connection/location.rs`. |
+| No permission is answered from the notch: Droid has no `PermissionRequest`, and `PreToolUse` runs on every call. A `Notification` of `permission_prompt` or `elicitation_dialog` makes the session need you. | Holding `PreToolUse`, whose `allow` skips the prompt even where Droid would not ask. | `adapters/droid/settings.json`. |
+| The tile shows initials on `#f2f2f0` with black, and is named "Droid". | A mark taken from somewhere else. | The manifest in `adapters/droid/source/main.ts` and `IncludedAdapter` in the core. |
+
 ### OpenCode adapter
 
 | Decided | Discarded | To revert |
@@ -874,6 +921,9 @@ Not phases, but things a task nearby should fix or at least not make worse.
 - The Qoder CLI adapter has not been run against a real Qoder CLI, which is not open source. Its hooks and payloads are written from docs.qoder.com, and that `$PPID` is the `qoder` of the terminal, the fields of `Edit` and the shape of its suggested rules are supposed; see [qoder.md](qoder.md#not-verified).
 - The Qwen Code adapter has not been run against a real Qwen Code. Its hooks and payloads are written from its documentation and its source at `8bdcf178`; a request answered in the terminal of Qwen Code may stay in the panel until its batch ends, since the source gives `PreToolUse` and `PermissionRequest` the input of a call written differently; see [qwen.md](qwen.md#not-verified).
 - The questions and plans of Qoder CLI and Qwen Code are answered in the agent: Blossom shows that the session needs you.
+- The ZCode, Devin CLI, CodeBuddy Code and Droid adapters have not been run against the real tools. Their hooks and payloads are written from their documentation, read on 2 December 2026, and that `$PPID` names the process of the agent is supposed for ZCode, Devin CLI and CodeBuddy Code; see [zcode.md](zcode.md#not-verified), [devin.md](devin.md#not-verified), [codebuddy.md](codebuddy.md#not-verified) and [droid.md](droid.md#not-verified).
+- A session of ZCode leaves only when the process its hooks name is gone: ZCode sends no end of a session.
+- A permission of CodeBuddy Code or Droid is answered in the agent: the only hook that could answer runs on every call, so Blossom only shows that the session needs you.
 - The OpenCode adapter has not been run against a real OpenCode. Its events and routes are written from the source of OpenCode 2.4.3, and "Checks by hand" in `adapters/opencode/README.md` lists what is left to see.
 - The OpenCode adapter holds the password of the user's OpenCode service, which allows any action on OpenCode; it uses it only to read events and sessions and to reply to permissions and forms. Any process of the user can read the same file.
 - A session of OpenCode that was already working when Blossom started shows from its next event, and the events of a stream that broke are lost until the adapter connects again.

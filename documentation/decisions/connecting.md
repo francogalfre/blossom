@@ -4,9 +4,9 @@
 
 ## Context
 
-Claude Code, Codex, Gemini CLI, the Cursor CLI, GitHub Copilot CLI, Antigravity CLI, Grok Build, Kiro CLI, Kimi Code, Mistral Vibe, Qoder CLI and Qwen Code report to their adapters through hooks, entries of a configuration file of the agent itself. Until now Blossom never edited that file: each adapter README gave `jq` commands that wrote a merged copy for the user to review and put in place, and seeing a real session meant starting the app with a configuration file named by hand. The maintainer wants a user who installs Blossom to connect their agents with one click, and does not want them to edit files.
+Claude Code, Codex, Gemini CLI, the Cursor CLI, GitHub Copilot CLI, Antigravity CLI, Grok Build, Kiro CLI, Kimi Code, Mistral Vibe, Qoder CLI, Qwen Code, ZCode, Devin CLI, CodeBuddy Code and Droid report to their adapters through hooks, entries of a configuration file of the agent itself. Until now Blossom never edited that file: each adapter README gave `jq` commands that wrote a merged copy for the user to review and put in place, and seeing a real session meant starting the app with a configuration file named by hand. The maintainer wants a user who installs Blossom to connect their agents with one click, and does not want them to edit files.
 
-The file is the user's. It holds their own hooks and, for Claude Code, Gemini CLI, Kimi Code, Qoder CLI and Qwen Code, every other setting, sometimes secrets. Qoder CLI shares its file with the IDE, the plugin and the desktop app of Qoder. Antigravity keeps the hooks of the user, for its app, its CLI and its IDE, in one file that Blossom shares with them. What Blossom writes there runs in every session of the agent.
+The file is the user's. It holds their own hooks and, for Claude Code, Gemini CLI, Kimi Code, Qoder CLI, Qwen Code, ZCode, Devin CLI, CodeBuddy Code and Droid, every other setting, sometimes secrets. Qoder CLI shares its file with the IDE, the plugin and the desktop app of Qoder. Antigravity keeps the hooks of the user, for its app, its CLI and its IDE, in one file that Blossom shares with them. What Blossom writes there runs in every session of the agent.
 
 This replaces the rule "Blossom never edits that file" of the adapter READMEs and "Blossom writes nothing" of [../roadmap/adapter.md](../roadmap/adapter.md).
 
@@ -41,6 +41,10 @@ The template comes from the package the adapter host would run for that agent, c
 | Mistral Vibe | `~/.vibe/hooks.toml` | The entries `[[hooks]]` of the template of the `vibe` package, `adapters/vibe/hooks.toml` in this repository, after the last entry of the user. The hooks file of a project, `./.vibe/hooks.toml`, is never touched. `VIBE_HOME` is not followed |
 | Qoder CLI | `~/.qoder/settings.json` | The `hooks` of the template of the `qoder` package, `adapters/qoder/settings.json` in this repository, merged after the user's as for Claude Code. The settings of a project, `.qoder/settings.json` and `.qoder/settings.local.json`, are never touched. `QODER_CONFIG_DIR` is not followed |
 | Qwen Code | `~/.qwen/settings.json` | The `hooks` of the template of the `qwen` package, `adapters/qwen/settings.json` in this repository, merged after the user's as for Claude Code. The settings of a project, `.qwen/settings.json`, are never touched. `QWEN_HOME` is not followed |
+| ZCode | `~/.zcode/cli/config.json` | The groups of the template of the `zcode` package, `adapters/zcode/config.json` in this repository, under `hooks.events` after the user's, and `"enabled": true` in `hooks` when it is missing. The configuration of a workspace, `<project>/.zcode/config.json` or `<project>/zcode.json`, and the hooks of plugins are never touched |
+| Devin CLI | `~/.config/devin/config.json` | The `hooks` of the template of the `devin` package, `adapters/devin/config.json` in this repository, merged after the user's as for Claude Code. The files of a project, `.devin/hooks.v1.json`, `.devin/config.json` and `.devin/config.local.json`, are never touched |
+| CodeBuddy Code | `~/.codebuddy/settings.json` | The `hooks` of the template of the `codebuddy` package, `adapters/codebuddy/settings.json` in this repository, merged after the user's as for Claude Code. The settings of a project, `.codebuddy/settings.json` and `.codebuddy/settings.local.json`, are never touched |
+| Droid | `~/.factory/settings.local.json` | The `hooks` of the template of the `droid` package, `adapters/droid/settings.json` in this repository, merged after the user's as for Claude Code. An event of `~/.factory/hooks.json` replaces the same event of `~/.factory/settings.json`, so hooks in either file would silence the user's or be silenced by them; `settings.local.json` is only added to the others. `hooks.json`, `settings.json` and the files of a project are never touched |
 | OpenCode | Nothing | The adapter connects to the service of OpenCode as one more client |
 | GitHub Actions | Nothing | The repositories the user picks become the arguments of the adapter |
 
@@ -50,9 +54,10 @@ Connecting also adds the adapter to Blossom's own configuration, as `{ "package"
 
 ### What is Blossom's
 
-A hook is Blossom's when its `command` contains `--unix-socket "$HOME/Library/Application Support/Blossom/<name>/socket"`, where `<name>` is `claude`, `codex`, `gemini`, `cursor`, `copilot`, `antigravity`, `grok`, `kiro`, `kimi`, `vibe`, `qoder` or `qwen`: the way every hook of the adapter posts to its socket. A hook of the user that only mentions the socket, such as one that tests whether it exists, is the user's.
+A hook is Blossom's when its `command` contains `--unix-socket "$HOME/Library/Application Support/Blossom/<name>/socket"`, where `<name>` is `claude`, `codex`, `gemini`, `cursor`, `copilot`, `antigravity`, `grok`, `kiro`, `kimi`, `vibe`, `qoder`, `qwen`, `zcode`, `devin`, `codebuddy` or `droid`: the way every hook of the adapter posts to its socket. A hook of the user that only mentions the socket, such as one that tests whether it exists, is the user's.
 
-- **Grouped shape** (Claude Code, Codex, Gemini CLI, Grok Build, Qoder CLI, Qwen Code): an event holds groups, each with a list of hooks. A group whose hooks are all Blossom's is Blossom's. A hook of Blossom's inside a group of the user is taken out on its own, and the group stays with the user's hooks in it.
+- **Grouped shape** (Claude Code, Codex, Gemini CLI, Grok Build, Qoder CLI, Qwen Code, Devin CLI, CodeBuddy Code, Droid): an event holds groups, each with a list of hooks. A group whose hooks are all Blossom's is Blossom's. A hook of Blossom's inside a group of the user is taken out on its own, and the group stays with the user's hooks in it.
+- **Nested shape** (ZCode): the grouped shape, under `hooks.events` in place of `hooks`, beside the switch `hooks.enabled`. Blossom adds `"enabled": true` when it is missing; Disconnect takes it out only when its own hooks were the last of `events` and nothing but the switch is left in `hooks`, so a file without `hooks` comes back as it was.
 - **Flat shape** (Cursor CLI, Copilot CLI): an event holds hooks; each one is Blossom's or not.
 - **Named shape** (Antigravity CLI): the events are under the key `blossom` of the root, not under `hooks`, and every other key of the root is a hook of the user, kept whole. An item of an event that holds `hooks` is a group, as in the grouped shape, and any other item a hook, as in the flat shape. What the user adds inside `blossom`, `"enabled": false` among it, stays theirs.
 - **Listed shape** (Kiro CLI): `hooks` is a list of hooks, each naming its event in `trigger` and its command in `action.command`; each one is Blossom's or not. What the other shapes do for each event, this one does for the list.
@@ -67,7 +72,7 @@ The file is left exactly as it was, and the row of the agent in Settings says wh
 - it is not strict JSON: comments, a trailing comma, a key given twice or a byte order mark. Gemini CLI and the Cursor CLI accept comments; Blossom does not keep them, so it does not touch such a file;
 - its root is not an object, `hooks`, or `blossom` for Antigravity, is not an object, or `hooks` is not a list for Kiro CLI, or an event Blossom uses is not a list;
 - it is larger than 8 MiB, has other hard links (a rename would leave them with the old content), is not a regular file, is a link to nothing or a folder, belongs to another user, is read-only (the owner may not write it), cannot be read, or is not UTF-8. A file of nothing but the whitespace of JSON is blank; any other content that is not JSON is refused.
-- for Qwen Code, its root sets `"disableAllHooks": true`: the user turned the hooks of Qwen Code off, and Blossom does not turn them on. The row says that its configuration turns its hooks off, as for a file in TOML below.
+- for Qwen Code, its root sets `"disableAllHooks": true`: the user turned the hooks of Qwen Code off, and Blossom does not turn them on. The row says that its configuration turns its hooks off, as for a file in TOML below. The same holds for CodeBuddy Code, whose root sets `"disableAllHooks": true`, for ZCode, whose `hooks.enabled` is `false`, and for Droid, whose `hooks` set `"hooksDisabled": true`.
 
 ### Connecting, which is also repairing
 
@@ -118,14 +123,16 @@ It is said in the row of the agent in Settings, never in the introduction:
 - Kiro CLI reads `~/.kiro/hooks` only in its V3 sessions, the default since 3.0.0, and asks the permission hook only from 3.4.0. The row says nothing of it until a check by hand does, see [../roadmap/kiro.md](../roadmap/kiro.md).
 - Kimi Code and Mistral Vibe read their hooks when a session starts, so a session open while Blossom connects reports from its next start. Kimi Code skips them where a managed policy allows managed hooks only. The row says nothing of it, see [../roadmap/kimi.md](../roadmap/kimi.md) and [../roadmap/vibe.md](../roadmap/vibe.md).
 - Qoder CLI says a change of its settings takes effect at once, and that it blocks hooks in a folder that is not trusted; whether that holds for the hooks of the user is not said. Qwen Code runs the hooks of the user in every folder and reads them when a session starts. The row says nothing of either, see [../roadmap/qoder.md](../roadmap/qoder.md) and [../roadmap/qwen.md](../roadmap/qwen.md).
+- ZCode reads its hooks when a session starts, or at `/reload`. Devin CLI also runs the hooks of Claude Code, whose guard ends them. Droid reloads its hooks when a file changes and runs none in a folder that is not trusted. The row says nothing of these, see [../roadmap/zcode.md](../roadmap/zcode.md), [../roadmap/devin.md](../roadmap/devin.md) and [../roadmap/droid.md](../roadmap/droid.md).
+- CodeBuddy Code applies changed hooks only after the user reviews them in `/hooks`, and its row says so, see [../roadmap/codebuddy.md](../roadmap/codebuddy.md).
 
 ### Finding the agents
 
 The core looks for each agent when it starts and whenever the Agents pane opens.
 
 - **The path of the user.** The login shell, `$SHELL -l -c`, or `/bin/zsh` without one, is asked for its `PATH` once per launch, with `HOME` and the path of the system, for 3 seconds at most; one that takes longer is killed with its process group and gives nothing.
-- **Usual folders.** `~/.local/bin`, `~/.bun/bin`, `~/.npm-global/bin`, `/opt/homebrew/bin` and `/usr/local/bin`, and for Claude Code `~/.claude/local`, for OpenCode `~/.opencode/bin`, for Grok Build `~/.grok/bin`, for Kimi Code `~/.kimi-code/bin`. Qoder CLI and Qwen Code are looked for in the usual folders, where their install scripts, npm and Homebrew put them.
-- **Commands.** `claude`, `codex`, `gemini`, `cursor-agent`, `opencode`, `copilot`, `agy`, `grok`, `kiro-cli`, `kimi`, `vibe`, `qoder`, `qwen` and, for GitHub Actions, `gh`. An agent is found when one of the folders holds an executable file by that name. Nothing found is ever run, except `gh repo list` when the user asks for the repositories.
+- **Usual folders.** `~/.local/bin`, `~/.bun/bin`, `~/.npm-global/bin`, `/opt/homebrew/bin` and `/usr/local/bin`, and for Claude Code `~/.claude/local`, for OpenCode `~/.opencode/bin`, for Grok Build `~/.grok/bin`, for Kimi Code `~/.kimi-code/bin`. Qoder CLI, Qwen Code, ZCode, Devin CLI, CodeBuddy Code and Droid are looked for in the usual folders, where their install scripts, npm and Homebrew put them.
+- **Commands.** `claude`, `codex`, `gemini`, `cursor-agent`, `opencode`, `copilot`, `agy`, `grok`, `kiro-cli`, `kimi`, `vibe`, `qoder`, `qwen`, `zcode`, `devin`, `codebuddy`, `droid` and, for GitHub Actions, `gh`. An agent is found when one of the folders holds an executable file by that name. Nothing found is ever run, except `gh repo list` when the user asks for the repositories.
 
 ## Consequences
 

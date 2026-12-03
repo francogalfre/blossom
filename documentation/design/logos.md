@@ -103,7 +103,8 @@ Codex is not in this table: its shape is taken from OpenAI's official brand asse
 
 | Product | Note |
 |---|---|
-| Aider, Goose, Devin, Kiro, Roo Code, Continue, Tabnine, Cody, Bolt, Lovable, Grok, Antigravity, Qoder | No entry |
+| Aider, Goose, Devin, Kiro, Roo Code, Continue, Tabnine, Cody, Bolt, Lovable, Grok, Antigravity, Qoder, Droid | No entry |
+| ZCode | The entry `zdotai` of Simple Icons is the mark of Z.ai, the company that makes ZCode, not a mark of ZCode, so it does not ship under that name |
 | Amp | The entry `amp` of Simple Icons is the logo of AMP, the web framework at amp.dev, and `#005AF0` is its color. It is not the mark of the Amp agent, so it does not ship under that name |
 | Azure DevOps, AWS CodeBuild | No entry |
 
