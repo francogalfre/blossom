@@ -23,6 +23,7 @@
     "@blossom/devin": "workspace:*",
     "@blossom/droid": "workspace:*",
     "@blossom/gemini": "workspace:*",
+    "@blossom/gjc": "workspace:*",
     "@blossom/grok": "workspace:*",
     "@blossom/hermes": "workspace:*",
     "@blossom/kimi": "workspace:*",

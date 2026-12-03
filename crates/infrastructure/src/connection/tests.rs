@@ -711,10 +711,11 @@ fn hermes_is_found_and_its_entries_join_the_hooks_of_the_user_and_leave_again() 
 }
 
 #[test]
-fn pi_and_oh_my_pi_get_a_module_of_blossom_that_repair_replaces_and_disconnect_deletes() {
+fn every_agent_of_a_module_gets_one_of_blossom_that_repair_replaces_and_disconnect_deletes() {
     for (adapter, folder) in [
         (IncludedAdapter::Pi, ".pi/agent/extensions"),
         (IncludedAdapter::Omp, ".omp/agent/extensions"),
+        (IncludedAdapter::Gjc, ".gjc/agent/extensions"),
     ] {
         let home = TemporaryFolder::new(&format!("connections-{}", adapter.name()));
         program(&home.0.join(".local/bin").join(adapter.name()));
@@ -1384,6 +1385,10 @@ impl AdapterPackages for Packages {
             "omp" => (
                 "omp",
                 &[("extension.ts", ".omp/agent/extensions/blossom.ts")],
+            ),
+            "gjc" => (
+                "gjc",
+                &[("extension.ts", ".gjc/agent/extensions/blossom.ts")],
             ),
             "opencode" => ("opencode", &[]),
             "actions" => ("gh", &[]),

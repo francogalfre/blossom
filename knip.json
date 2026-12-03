@@ -114,6 +114,9 @@
     },
     "adapters/omp": {
       "entry": ["source/main.ts", "extension.ts"]
+    },
+    "adapters/gjc": {
+      "entry": ["source/main.ts", "extension.ts"]
     }
   }
 }

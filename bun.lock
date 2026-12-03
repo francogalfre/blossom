@@ -94,6 +94,13 @@
         "@blossom/adapter": "workspace:*",
       },
     },
+    "adapters/gjc": {
+      "name": "@blossom/gjc",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
     "adapters/grok": {
       "name": "@blossom/grok",
       "version": "0.2.0",
@@ -241,6 +248,7 @@
         "@blossom/devin": "workspace:*",
         "@blossom/droid": "workspace:*",
         "@blossom/gemini": "workspace:*",
+        "@blossom/gjc": "workspace:*",
         "@blossom/grok": "workspace:*",
         "@blossom/hermes": "workspace:*",
         "@blossom/kimi": "workspace:*",
@@ -775,6 +783,8 @@
     "@blossom/focus": ["@blossom/focus@workspace:plugins/focus"],
 
     "@blossom/gemini": ["@blossom/gemini@workspace:adapters/gemini"],
+
+    "@blossom/gjc": ["@blossom/gjc@workspace:adapters/gjc"],
 
     "@blossom/grok": ["@blossom/grok@workspace:adapters/grok"],
 

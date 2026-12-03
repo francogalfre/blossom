@@ -52,6 +52,7 @@ impl Location {
             IncludedAdapter::QwenWork => (&[], Some(".qwenwork/settings.json"), Shape::Grouped),
             IncludedAdapter::Pi => (&[], Some(".pi/agent/extensions/blossom.ts"), Shape::Flat),
             IncludedAdapter::Omp => (&[], Some(".omp/agent/extensions/blossom.ts"), Shape::Flat),
+            IncludedAdapter::Gjc => (&[], Some(".gjc/agent/extensions/blossom.ts"), Shape::Flat),
         };
         Self {
             folders,
