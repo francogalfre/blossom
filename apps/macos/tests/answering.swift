@@ -47,7 +47,6 @@ struct RequestWindowTests {
     foreground: TileColor(red: 255, green: 255, blue: 255),
     logo: nil
   )
-  private static let plain = RequestDescription(parts: [], isCut: false, hasMarks: false)
   private let canvas = CGRect(origin: .zero, size: ThemeSizes.canvas)
 
   @Test func theDiffIsDrawnInColorsAndAClickOnAllowAllows() async throws {
