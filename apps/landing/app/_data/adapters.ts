@@ -1,98 +1,119 @@
 import type { LogoName, TileColors } from "../_components/logo";
 
-export type Adapter = {
+type Identity = {
+  kind: "Agent" | "Pipelines";
+  logo: LogoName | undefined;
+  colors: TileColors;
+};
+
+export type Adapter = Identity & {
   identifier: string;
   name: string;
-  kind: "Agent" | "Pipelines";
   shows: string;
   answers: string;
   state: string;
   guide: string;
-  logo: LogoName;
-  colors: TileColors;
+};
+
+type Manifest = {
+  blossom?: { adapter?: unknown };
 };
 
 const neutral: TileColors = { background: "#f2f2f0", foreground: "#000000" };
 
-export const claude: Adapter = {
-  identifier: "claude",
-  name: "Claude Code",
-  kind: "Agent",
-  shows: "Sessions, status, steps and subagents.",
-  answers: "Permission requests and questions of one choice.",
-  state: "Tested with headless runs, not yet in an interactive session.",
-  guide: "adapters/claude/README.md",
-  logo: "claude",
-  colors: { background: "#d97757", foreground: "#ffffff" },
+function agent(logo: LogoName | undefined, colors: TileColors = neutral): Identity {
+  return { kind: "Agent", logo, colors };
+}
+
+const identities: Readonly<Record<string, Identity>> = {
+  claude: agent("claude", { background: "#d97757", foreground: "#ffffff" }),
+  codex: agent("codex"),
+  gemini: agent("gemini", { background: "#8e75b2", foreground: "#000000" }),
+  cursor: agent("cursor"),
+  copilot: agent("copilot"),
+  antigravity: agent(undefined),
+  grok: agent(undefined),
+  kiro: agent(undefined),
+  kimi: agent("kimi"),
+  vibe: agent("mistral", { background: "#fa520f", foreground: "#000000" }),
+  qoder: agent(undefined),
+  qwen: agent("qwen", { background: "#6950ef", foreground: "#ffffff" }),
+  zcode: agent(undefined),
+  devin: agent(undefined),
+  codebuddy: agent("codebuddy", { background: "#6c4dff", foreground: "#ffffff" }),
+  droid: agent(undefined),
+  opencode: agent("opencode"),
+  actions: {
+    kind: "Pipelines",
+    logo: "actions",
+    colors: { background: "#2088ff", foreground: "#ffffff" },
+  },
 };
 
-export const adapters: readonly Adapter[] = [
-  claude,
-  {
-    identifier: "codex",
-    name: "Codex",
-    kind: "Agent",
-    shows: "Sessions and status.",
-    answers: "Approvals.",
-    state: "Not run against the real tool yet.",
-    guide: "adapters/codex/README.md",
-    logo: "codex",
-    colors: neutral,
-  },
-  {
-    identifier: "gemini",
-    name: "Gemini CLI",
-    kind: "Agent",
-    shows: "Sessions, status, and when it waits for a confirmation.",
-    answers: "Nothing: confirmations are answered in Gemini CLI.",
-    state: "Not run against the real tool yet.",
-    guide: "adapters/gemini/README.md",
-    logo: "gemini",
-    colors: { background: "#8e75b2", foreground: "#000000" },
-  },
-  {
-    identifier: "cursor",
-    name: "Cursor CLI",
-    kind: "Agent",
-    shows: "Sessions, status, the tool in use, steps and subagents.",
-    answers: "Nothing: approvals and questions stay in Cursor, unseen.",
-    state: "Not run against the real tool yet.",
-    guide: "adapters/cursor/README.md",
-    logo: "cursor",
-    colors: neutral,
-  },
-  {
-    identifier: "copilot",
-    name: "GitHub Copilot CLI",
-    kind: "Agent",
-    shows:
-      "Sessions, status, the tool in use, steps, subagents, and when it waits for a permission or a question.",
-    answers: "Nothing: permissions and questions are answered in Copilot CLI.",
-    state: "Written from its documentation; not run against the real tool yet.",
-    guide: "adapters/copilot/README.md",
-    logo: "copilot",
-    colors: neutral,
-  },
-  {
-    identifier: "opencode",
-    name: "OpenCode 2",
-    kind: "Agent",
-    shows: "Sessions, status, the tool in use, steps and subagents.",
-    answers: "Permission requests and questions of one choice.",
-    state: "Not run against the real tool yet.",
-    guide: "adapters/opencode/README.md",
-    logo: "opencode",
-    colors: neutral,
-  },
-  {
-    identifier: "actions",
-    name: "GitHub Actions",
-    kind: "Pipelines",
-    shows: "Runs of the repositories you name, with their jobs as stages.",
-    answers: "Nothing: a run waiting for a review raises a request that opens GitHub.",
-    state: "Read from real repositories, not yet followed in the notch.",
-    guide: "adapters/actions/README.md",
-    logo: "github",
-    colors: { background: "#f2f2f0", foreground: "#181717" },
-  },
-];
+const readme = Object.values(
+  import.meta.glob<string>("../../../../README.md", { eager: true, import: "default" }),
+).join("");
+
+const manifests = import.meta.glob<Manifest>("../../../../adapters/*/package.json", {
+  eager: true,
+  import: "default",
+});
+
+const row =
+  /^\| \[(?<name>[^\]]+)\]\(adapters\/(?<identifier>[a-z]+)\/README\.md\) \| (?<shows>[^|]+) \| (?<answers>[^|]+) \| (?<state>[^|]+) \|$/gm;
+
+function rowsOfTheReadme(): Adapter[] {
+  return [...readme.matchAll(row)].map((match) => {
+    const { name = "", identifier = "", shows = "", answers = "", state = "" } = match.groups ?? {};
+    const identity = identities[identifier];
+    if (identity === undefined) {
+      throw new Error(`The README lists ${identifier}, which has no tile in the landing`);
+    }
+    return {
+      ...identity,
+      identifier,
+      name,
+      shows,
+      answers,
+      state,
+      guide: `adapters/${identifier}/README.md`,
+    };
+  });
+}
+
+function includedAdapters(): string[] {
+  return Object.entries(manifests)
+    .filter(([, manifest]) => manifest.blossom?.adapter !== undefined)
+    .map(([path]) => path.split("/").at(-2) ?? path);
+}
+
+function checked(rows: Adapter[]): Adapter[] {
+  const listed = new Set(rows.map((adapter) => adapter.identifier));
+  const included = includedAdapters();
+  const unlisted = included.filter((identifier) => !listed.has(identifier));
+  const unknown = [...listed].filter((identifier) => !included.includes(identifier));
+  const unused = Object.keys(identities).filter((identifier) => !listed.has(identifier));
+  const disagreements = [
+    { reason: "adapters missing from the table of the README", identifiers: unlisted },
+    { reason: "rows of the README without an adapter", identifiers: unknown },
+    { reason: "tiles of the landing without a row in the README", identifiers: unused },
+  ].filter((disagreement) => disagreement.identifiers.length > 0);
+  if (disagreements.length > 0) {
+    throw new Error(
+      disagreements
+        .map((disagreement) => `${disagreement.reason}: ${disagreement.identifiers.join(", ")}`)
+        .join("; "),
+    );
+  }
+  return rows;
+}
+
+export const adapters: readonly Adapter[] = checked(rowsOfTheReadme());
+
+export function adapterNamed(identifier: string): Adapter {
+  const adapter = adapters.find((candidate) => candidate.identifier === identifier);
+  if (adapter === undefined) {
+    throw new Error(`The landing shows ${identifier}, which the README does not list`);
+  }
+  return adapter;
+}

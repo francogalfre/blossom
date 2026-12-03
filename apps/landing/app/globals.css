@@ -127,6 +127,7 @@
   --animate-fall: fall 0.5s ease-in backwards;
   --animate-pop: pop 0.5s ease-in backwards;
   --animate-marquee: marquee 48s linear infinite;
+  --animate-parade: marquee 120s linear infinite;
   --animate-flip: flip 1s steps(1) infinite;
   --animate-blink: blink 2s linear infinite;
   --animate-fly: fly 28s linear infinite;
