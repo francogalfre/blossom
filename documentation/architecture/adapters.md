@@ -152,7 +152,7 @@ A template is the file a tool reads, with the hooks of the adapter in it; instal
 | `vibe` | `hooks/hooks.toml` | `.vibe/hooks.toml`, the hooks file of Mistral Vibe, where its entries `[[hooks]]` follow the user's |
 | `opencode`, `actions` | none | |
 
-The hook of a prompt of `claude` also runs the shell of the SDK that finds the terminal of its session, `terminalCapture`, which calls `/bin/ps` and names every variable with a default, and sends what it finds in headers, `terminalHeaders`; see [../decisions/place.md](../decisions/place.md). The other templates adopt it later.
+The hook of a prompt of every template, and the hook of `SessionStart` of `antigravity`, which has no event of a prompt, also runs the shell of the SDK that finds the terminal of its session, `terminalCapture`, which calls `/bin/ps` and names every variable with a default, and sends what it finds in headers, `terminalHeaders`; see [../decisions/place.md](../decisions/place.md). No other hook runs it. `SessionPlaces` of the SDK sends the terminal of a session when it changes, and forgets it when the session closes.
 
 Codex, Gemini CLI, Copilot CLI, Grok Build, Kiro CLI, Kimi Code and Mistral Vibe move their folder with `CODEX_HOME`, `GEMINI_CLI_HOME`, `COPILOT_HOME`, `GROK_HOME`, `KIRO_HOME`, `KIMI_CODE_HOME` and `VIBE_HOME`; the target is where it is without them.
 

@@ -38,5 +38,7 @@ Blossom has not been released yet. This is what the first release brings. It run
 - A permission request can say what it would do: the change of a file, the text of a command or a plan to approve. It is kept only while the request waits, only in memory, and only for the panel of that request; "Show what a request would do" in Settings > General, on by default, turns it off. The Claude Code adapter sends it for its commands, edits, writes and plans. The panels that draw it come later.
 - Claude Code's plans come to the notch to approve, and "Keep planning" can carry a note that tells Claude why. Its questions can come up to four at once and take a typed answer, as in the terminal. Not tried against a real Claude Code.
 - The hook of a prompt of Claude Code finds which terminal its session runs in, so Blossom can bring that terminal forward. Nothing of it is shown or kept. Hooks connected before this change need Repair in Settings > Agents.
+- The hooks of Codex, Gemini CLI, the Cursor CLI, Copilot CLI, Grok Build and Kiro CLI find the terminal of a session at each prompt too, and those of Antigravity CLI at the start of a conversation. Hooks connected before this change need Repair in Settings > Agents, and Codex a new review of the changed hook in `/hooks`. Not tried with the real tools.
+- A permission request of Codex says what it would do: the text of a shell command, or the changes of a patch that adds or updates files. Not tried with a real Codex.
 
 [Unreleased]: https://github.com/galfrevn/blossom/commits/main
