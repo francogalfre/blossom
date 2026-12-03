@@ -1,6 +1,4 @@
-import type { SessionTerminal } from "@blossom/adapter";
-import type { HookEvent } from "../source/hook/event.ts";
-import { readHookEvent } from "../source/hook/payload.ts";
+import { type HookEvent, readHookEvent, type SessionTerminal } from "@blossom/adapter";
 
 export function hook(sessionIdentifier: string, eventName: string, fields: object = {}): object {
   return {
