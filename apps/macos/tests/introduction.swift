@@ -39,6 +39,7 @@ struct IntroductionTests {
           "Claude Code", "Codex", "Gemini CLI", "Cursor", "OpenCode", "Copilot CLI",
           "Antigravity CLI", "Grok Build", "Kiro CLI", "Kimi Code", "Mistral Vibe", "Qoder CLI",
           "Qwen Code", "ZCode", "Devin CLI", "CodeBuddy Code", "Droid", "Codewhale", "Hermes Agent",
+          "Trae", "QoderWork", "QwenWork",
           "Pi", "Oh My Pi",
         ]
     )

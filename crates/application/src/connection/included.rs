@@ -22,13 +22,16 @@ pub enum IncludedAdapter {
     Droid,
     Codewhale,
     Hermes,
+    Trae,
+    QoderWork,
+    QwenWork,
     Pi,
     Omp,
     Actions,
 }
 
 impl IncludedAdapter {
-    pub const ALL: [Self; 22] = [
+    pub const ALL: [Self; 25] = [
         Self::Claude,
         Self::Codex,
         Self::Gemini,
@@ -48,12 +51,15 @@ impl IncludedAdapter {
         Self::Droid,
         Self::Codewhale,
         Self::Hermes,
+        Self::Trae,
+        Self::QoderWork,
+        Self::QwenWork,
         Self::Pi,
         Self::Omp,
         Self::Actions,
     ];
 
-    pub const AGENTS: [Self; 21] = [
+    pub const AGENTS: [Self; 24] = [
         Self::Claude,
         Self::Codex,
         Self::Gemini,
@@ -73,6 +79,9 @@ impl IncludedAdapter {
         Self::Droid,
         Self::Codewhale,
         Self::Hermes,
+        Self::Trae,
+        Self::QoderWork,
+        Self::QwenWork,
         Self::Pi,
         Self::Omp,
     ];
@@ -98,6 +107,9 @@ impl IncludedAdapter {
             Self::Droid => "droid",
             Self::Codewhale => "codewhale",
             Self::Hermes => "hermes",
+            Self::Trae => "trae",
+            Self::QoderWork => "qoderwork",
+            Self::QwenWork => "qwenwork",
             Self::Pi => "pi",
             Self::Omp => "omp",
             Self::Actions => "actions",
@@ -129,6 +141,9 @@ impl IncludedAdapter {
             Self::Droid => "Droid",
             Self::Codewhale => "Codewhale",
             Self::Hermes => "Hermes Agent",
+            Self::Trae => "Trae",
+            Self::QoderWork => "QoderWork",
+            Self::QwenWork => "QwenWork",
             Self::Pi => "Pi",
             Self::Omp => "Oh My Pi",
             Self::Actions => "GitHub Actions",
@@ -138,6 +153,7 @@ impl IncludedAdapter {
     fn logo_name(self) -> &'static str {
         match self {
             Self::Vibe => "mistral",
+            Self::QwenWork => "qwen",
             _ => self.name(),
         }
     }
@@ -163,11 +179,13 @@ impl IncludedAdapter {
             | Self::Droid
             | Self::Codewhale
             | Self::Hermes
+            | Self::QoderWork
             | Self::Pi
             | Self::Omp => (0x00f2_f2f0, 0x0000_0000),
             Self::Vibe => (0x00fa_520f, 0x0000_0000),
-            Self::Qwen => (0x0069_50ef, 0x00ff_ffff),
+            Self::Qwen | Self::QwenWork => (0x0069_50ef, 0x00ff_ffff),
             Self::CodeBuddy => (0x006c_4dff, 0x00ff_ffff),
+            Self::Trae => (0x0032_f08c, 0x0000_0000),
             Self::Gemini => (0x008e_75b2, 0x0000_0000),
             Self::Actions => (0x0020_88ff, 0x00ff_ffff),
         };
