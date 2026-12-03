@@ -12,14 +12,19 @@ struct OfferingTests {
   {
     let bench = ReplyBench()
     defer { bench.panel.orderOut(nil) }
-    try await bench.show(.toast(toast: toast(offersAReply: offersAReply)))
+    try await bench.show(.toast(toast: toast(offersAReply: offersAReply))) {
+      offersAReply ? $0.region?.frame.width == ThemeSizes.toastWidth : $0.region == nil
+    }
 
     #expect((bench.region != nil) == offersAReply)
     #expect(bench.region?.canTakeKeys != true)
     #expect(bench.region?.takesTheKeyboard != true)
-    if let frame = bench.region?.frame {
-      bench.click(at: CGPoint(x: frame.midX, y: bench.canvas.height - frame.midY))
-      try await Task.sleep(for: .milliseconds(100))
+    if offersAReply {
+      try await Eventually.click(
+        in: bench.panel, within: { bench.region?.frame },
+        along: { [CGPoint(x: $0.midX, y: $0.midY)] },
+        until: { !bench.sent.isEmpty }
+      )
     }
 
     #expect(bench.sent == (offersAReply ? [.openReply(sessionIdentifier: "aurora-session")] : []))
@@ -29,7 +34,9 @@ struct OfferingTests {
   func theDetailOffersTheReplyOnlyWhenTheCoreSaysItCan(canReply: Bool) async throws {
     let bench = ReplyBench()
     defer { bench.panel.orderOut(nil) }
-    try await bench.show(.panel(panel: .detail(detail: detail(canReply: canReply))))
+    try await bench.show(.panel(panel: .detail(detail: detail(canReply: canReply)))) {
+      $0.region?.subject == "aurora-session"
+    }
     let frame = try #require(bench.region?.frame)
     bench.panel.interact(
       within: frame, canTakeKeys: true, takesTheKeyboard: true, hasOpenedWithoutAClick: false,
@@ -38,14 +45,15 @@ struct OfferingTests {
       within: frame, canTakeKeys: true, takesTheKeyboard: false, hasOpenedWithoutAClick: false,
       keepsTheKeysWhereItWas: false, showing: "aurora-session")
 
-    let footer =
-      bench.canvas.height - frame.maxY + ThemeSpacing.footerBottom + ThemeSizes.keycap / 2
-    var column = frame.maxX - ThemeSpacing.panelEdge
-    while column > frame.midX, bench.sent.isEmpty {
-      bench.click(at: CGPoint(x: column, y: footer))
-      try await Task.sleep(for: .milliseconds(20))
-      column -= 4
-    }
+    try await Eventually.click(
+      in: bench.panel, within: { bench.region?.frame },
+      along: { frame in
+        Eventually.leftward(
+          frame.maxY - ThemeSpacing.footerBottom - ThemeSizes.keycap / 2, of: frame
+        ).filter { frame.midX < $0.x && $0.x < frame.maxX - ThemeSpacing.panelEdge }
+      },
+      until: { !bench.sent.isEmpty }
+    )
 
     #expect(
       bench.sent.first
