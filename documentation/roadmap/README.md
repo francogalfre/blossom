@@ -64,6 +64,9 @@ In order. A phase is ready when its file says what done means. A phase that wait
 | 36. Seventeenth real adapter | Connect Droid | built from its documentation, observing, with its hooks in its local settings; not run against a real Droid | [droid.md](droid.md) |
 | 37. Eighteenth real adapter | Connect Codewhale | built from its documentation and its source, observing, with its hooks and its switch in TOML in a file of the user, and the context of its variables posted as a form; not run against a real Codewhale | [codewhale.md](codewhale.md) |
 | 38. Nineteenth real adapter | Connect Hermes Agent | built from its documentation and its source, observing, the first agent whose hooks Blossom writes in YAML, run without a shell and allowed one by one by the user; not run against a real Hermes Agent | [hermes.md](hermes.md) |
+| 39. Twentieth real adapter | Connect Trae | built from its documentation, observing, the first agent found as an app and whose hooks must run outside its sandbox; not run against a real Trae | [trae.md](trae.md) |
+| 40. Twenty-first real adapter | Connect QoderWork | built from its documentation, observing, with a permission request seen and never held; not run against a real QoderWork | [qoderwork.md](qoderwork.md) |
+| 41. Twenty-second real adapter | Connect QwenWork | built from its documentation, observing, the adapter of QoderWork with its own package; not run against a real QwenWork | [qwenwork.md](qwenwork.md) |
 
 Phases 3 and 4 can run in parallel: one works in the core and the adapters, the other in the theme. Phase 12 edits the same manifest as phase 3, so it follows it.
 
@@ -239,7 +242,7 @@ Decisions taken with the most conservative option, which may change. Each row sa
 | When the system refuses to add or remove the login item, the switch stays as the user set it and the General pane says that the system did not accept it. A request that fails while the system already has what the switch says is not a refusal. | Turning the switch back, which would also store the refusal as the user's choice. | `follow` in `apps/macos/sources/platform/login/item.swift` and the note of the Notch group in `apps/macos/sources/presentation/settings/general.swift`. |
 | When a recorded shortcut was refused and the one in force is taken by another app, the Shortcuts pane says it is taken, not that the recording was refused: the group has one note, and the taken one is about the shortcut in use. | Saying the refusal, which hides that the global shortcut does nothing. | `globalNote` in `apps/macos/sources/presentation/settings/shortcuts.swift`. |
 | First launch has the three steps of the design, welcome, agents and keyboard. Opening at login is offered only in the General pane. The maintainer decided both; what follows on this table is how. | Offering opening at login in the introduction, as an earlier build did; four steps. | `IntroductionStep::ALL` in `crates/application/src/state/introduction.rs`; see [../decisions/introduction.md](../decisions/introduction.md). |
-| The agents step lists the nineteen agents Blossom includes an adapter for, Claude Code, Codex, Gemini CLI, Cursor, OpenCode, Copilot CLI, Antigravity CLI, Grok Build, Kiro CLI, Kimi Code, Mistral Vibe, Qoder CLI, Qwen Code, ZCode, Devin CLI, CodeBuddy Code, Droid, Codewhale and Hermes Agent, in that order, "Looking on this Mac" until the core has looked. What is found is marked; the marks live in the core. Continue connects every marked agent and moves on without waiting. | Marks kept by the app; waiting on the step until every connection ended. | `Introduction::project` in `crates/application/src/mode/introduction.rs` and `connect_marked` in `crates/application/src/connection/changes.rs`. |
+| The agents step lists the twenty-two agents Blossom includes an adapter for, Claude Code, Codex, Gemini CLI, Cursor, OpenCode, Copilot CLI, Antigravity CLI, Grok Build, Kiro CLI, Kimi Code, Mistral Vibe, Qoder CLI, Qwen Code, ZCode, Devin CLI, CodeBuddy Code, Droid, Codewhale, Hermes Agent, Trae, QoderWork and QwenWork, in that order, "Looking on this Mac" until the core has looked. What is found is marked; the marks live in the core. Continue connects every marked agent and moves on without waiting. | Marks kept by the app; waiting on the step until every connection ended. | `Introduction::project` in `crates/application/src/mode/introduction.rs` and `connect_marked` in `crates/application/src/connection/changes.rs`. |
 | The list of the agents step scrolls past 372, eight rows and half of the ninth, so the step fits the window of 480 under a notch of 38 with every agent Blossom includes; a test measures it. | Growing the window, which takes clicks from more of the screen; smaller rows, which the design draws at 42. | `introductionListLimit` in `apps/macos/sources/presentation/theme/sizes.swift` and `IntroductionRosterView`. |
 | The strip of the keyboard step stacks the tiles of the agents that are connecting or connected; the strip of the agents step those that are marked. | The ear's tiles, which are empty until a session works. | `chosen` in `crates/application/src/mode/introduction.rs`. |
 | The global shortcut pressed on the keyboard step ends the introduction and opens the command bar. Pressed on an earlier step it opens the bar over the introduction, which comes back. | Ending the introduction without opening the bar; ending it from any step. | The `ToggleCommandBar` arm of `crates/application/src/reducer.rs`. |
@@ -819,6 +822,30 @@ Provisional: built from the documentation and the source of Hermes Agent, see [h
 | The row of Hermes Agent says to allow its hooks in `hermes chat`. | Saying nothing, which leaves a user who never allowed them with no session. | `requirement(of:)` in `apps/macos/sources/presentation/settings/agents/sentences.swift`. |
 | The tile shows initials on `#f2f2f0` with black, and is named "Hermes Agent". | The entry `hermes` of Simple Icons, the mark of a parcel service. | The manifest in `adapters/hermes/source/main.ts` and `IncludedAdapter` in the core. |
 
+### Trae adapter
+
+Provisional: built from the documentation of Trae, see [trae.md](trae.md).
+
+| Decided | Discarded | To revert |
+|---|---|---|
+| Its hooks are the `hooks` of the user's `~/.trae/hooks.json`, merged after the user's, the `version` of the file kept. | The hooks of a project; the settings of Claude Code, which Trae can import. | `IncludedAdapter::Trae` in `crates/infrastructure/src/connection/location.rs`. |
+| Trae is found by `Trae.app` in `~/Applications` or `/Applications`, which its package names as its program. | A program in the `PATH`, which Trae does not install. | `Finder::find` in `crates/infrastructure/src/connection/finder.rs` and `adapters/trae/package.json`. |
+| No permission is answered from the notch: Trae has no `PermissionRequest`, and an `allow` of `PreToolUse`, which runs on every call, does not skip the confirmation of a tool that asks. A `Notification` of `permission_prompt`, `ask_user_question`, `document_review` or `browser_interaction` makes the session need you. | Holding `PreToolUse`. | `adapters/trae/source/dialect.ts`. |
+| Its row says to turn its global hooks on and to choose Run Automatically Locally, since a hook in the sandbox may not reach the socket. | Saying nothing, which leaves a user in the sandbox with no session and no error. | `requirement(of:)` in `apps/macos/sources/presentation/settings/agents/sentences.swift`. |
+| The tile shows the mark `trae` of Simple Icons on `#32f08c`, with black, and is named "Trae". | Initials. | The manifest in `adapters/trae/source/main.ts` and `IncludedAdapter` in the core. |
+
+### QoderWork and QwenWork adapters
+
+Provisional: built from the documentation of each, see [qoderwork.md](qoderwork.md) and [qwenwork.md](qwenwork.md).
+
+| Decided | Discarded | To revert |
+|---|---|---|
+| Their hooks are the `hooks` of the user's `~/.qoderwork/settings.json` and `~/.qwenwork/settings.json`, merged after the user's. | Nothing else: neither documents another file. | `IncludedAdapter::QoderWork` and `IncludedAdapter::QwenWork` in `crates/infrastructure/src/connection/location.rs`. |
+| Two packages, one per app, with the same code of the SDK and their own data. | One package with two agents, which the core would have to connect to two files and two sockets under one row. | `adapters/qoderwork` and `adapters/qwenwork`. |
+| A `PermissionRequest`, which neither documents an answer to, is read as a notification: it makes the session need you and is never held. A `Notification` of `permission` needs you, and one of `result` ends the turn. | Holding the request and answering in the format of Claude Code, which neither documents. | `adapters/qoderwork/source/dialect.ts` and `adapters/qwenwork/source/dialect.ts`. |
+| Their rows say to quit and open the app again after connecting: neither reloads its hooks. | Saying nothing. | `requirement(of:)` in `apps/macos/sources/presentation/settings/agents/sentences.swift`. |
+| The tile of QoderWork shows initials on `#f2f2f0` with black; that of QwenWork the mark `qwen` on `#6950ef`, with white. | A mark taken from somewhere else for QoderWork. | The manifests in `adapters/qoderwork/source/main.ts` and `adapters/qwenwork/source/main.ts` and `IncludedAdapter` in the core. |
+
 ### OpenCode adapter
 
 | Decided | Discarded | To revert |
@@ -966,6 +993,9 @@ Not phases, but things a task nearby should fix or at least not make worse.
 - The Hermes Agent adapter has not been run against a real Hermes Agent. Its hooks and payloads are written from its documentation and its source at `1c491527`, and that the hooks of `on_human_input_request` run from the gateway with the `session_id` of the session is supposed; see [hermes.md](hermes.md#not-verified).
 - A session of Hermes Agent has no project, no branch and no terminal: its hooks run in the gateway of Hermes. Hermes asks the user to allow each of the nine hooks once, and only in a `hermes chat` in the foreground.
 - An approval, a question or a password of Codewhale or Hermes Agent is answered in the agent: no hook of either can approve, so Blossom only shows that the session needs you.
+- The Trae, QoderWork and QwenWork adapters have not been run against the real apps. Their hooks and payloads are written from their documentation, read on 3 December 2026, and that `$PPID` names a process of the app that lives as long as its sessions is supposed; see [trae.md](trae.md#not-verified), [qoderwork.md](qoderwork.md#not-verified) and [qwenwork.md](qwenwork.md#not-verified).
+- A session of Trae leaves only when the process its hooks name is gone: Trae sends no end of a session. Its hooks reach Blossom only in the mode Run Automatically Locally.
+- A permission of Trae, QoderWork or QwenWork is answered in the app: none documents a way to approve only what it was going to ask, so Blossom only shows that the session needs you.
 - The OpenCode adapter has not been run against a real OpenCode. Its events and routes are written from the source of OpenCode 2.4.3, and "Checks by hand" in `adapters/opencode/README.md` lists what is left to see.
 - The OpenCode adapter holds the password of the user's OpenCode service, which allows any action on OpenCode; it uses it only to read events and sessions and to reply to permissions and forms. Any process of the user can read the same file.
 - A session of OpenCode that was already working when Blossom started shows from its next event, and the events of a stream that broke are lost until the adapter connects again.
