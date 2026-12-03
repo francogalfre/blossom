@@ -7,6 +7,7 @@ use crate::acting::ActingIntent;
 use crate::catalog::CatalogIntent;
 use crate::command::Command;
 use crate::connection::ConnectionIntent;
+use crate::fresh::NewSessionChoice;
 use crate::mode::InboxSubject;
 use crate::plugin::PluginIntent;
 use crate::preferences::PreferenceChange;
@@ -116,6 +117,11 @@ pub enum Intent {
         session_identifier: String,
     },
     CloseReply,
+    OpenNewSession,
+    CloseNewSession,
+    ChooseForNewSession {
+        choice: NewSessionChoice,
+    },
 }
 
 impl From<Intent> for intent::Intent {
@@ -214,6 +220,9 @@ impl From<Intent> for intent::Intent {
                 Self::OpenReply(SessionIdentifier(session_identifier))
             }
             Intent::CloseReply => Self::CloseReply,
+            Intent::OpenNewSession => Self::OpenNewSession,
+            Intent::CloseNewSession => Self::CloseNewSession,
+            Intent::ChooseForNewSession { choice } => Self::ChooseForNewSession(choice.into()),
         }
     }
 }

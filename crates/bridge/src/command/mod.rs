@@ -24,6 +24,7 @@ pub enum Command {
     OpenPluginPanel {
         plugin_identifier: String,
     },
+    NewSession,
     DismissFinishedSessions,
     OpenSettings,
     HideUntilNeeded,
@@ -50,6 +51,7 @@ impl From<command::Command> for Command {
             command::Command::OpenPluginPanel(plugin) => Self::OpenPluginPanel {
                 plugin_identifier: plugin.0,
             },
+            command::Command::NewSession => Self::NewSession,
             command::Command::DismissFinishedSessions => Self::DismissFinishedSessions,
             command::Command::OpenSettings => Self::OpenSettings,
             command::Command::HideUntilNeeded => Self::HideUntilNeeded,
@@ -79,6 +81,7 @@ impl From<Command> for command::Command {
             Command::OpenPluginPanel { plugin_identifier } => {
                 Self::OpenPluginPanel(PluginIdentifier(plugin_identifier))
             }
+            Command::NewSession => Self::NewSession,
             Command::DismissFinishedSessions => Self::DismissFinishedSessions,
             Command::OpenSettings => Self::OpenSettings,
             Command::HideUntilNeeded => Self::HideUntilNeeded,

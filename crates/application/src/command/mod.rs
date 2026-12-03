@@ -19,6 +19,7 @@ pub enum Command {
         command: CommandIdentifier,
     },
     OpenPluginPanel(PluginIdentifier),
+    NewSession,
     DismissFinishedSessions,
     OpenSettings,
     HideUntilNeeded,
@@ -37,6 +38,7 @@ impl Command {
             | Self::ShowRequest(_)
             | Self::OpenSession(_)
             | Self::ToggleProject(_)
+            | Self::NewSession
             | Self::DismissFinishedSessions
             | Self::OpenSettings
             | Self::HideUntilNeeded
