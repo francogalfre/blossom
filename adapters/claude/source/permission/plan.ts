@@ -1,10 +1,12 @@
 import {
+  allowWithInput,
+  deny,
+  type HookDecision,
   isRecord,
   type PermissionOption,
   type PermissionOutcome,
   type ToolCall,
 } from "@blossom/adapter";
-import { allowWithInput, deny, type HookDecision } from "../hook/decision.ts";
 
 export interface AskedPlan {
   input: Record<string, unknown>;

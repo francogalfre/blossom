@@ -67,6 +67,8 @@ The Homebrew cask `kiro-cli` "links it into Homebrew's binary directory", `/opt/
 - A session starts with a prompt or a permission request, works on a prompt, a tool or a request, completes on `Stop` and closes on `SessionEnd`, or when its process is gone. Steps pair a `PostToolUse` with the oldest running call of the same tool, since there is no identifier.
 - The permission rules are those of the Claude Code adapter: a request leaves the panel when the call it is for runs, when the turn ends or a new prompt comes, when the session ends, or when the hook gives up. A request that ends without an answer and was not withdrawn by Kiro leaves the session needing you, because Kiro then shows its prompt.
 - Subagents are the `invoke_sub_agent` calls under way, since only their stop has a trigger.
+- The hook of `UserPromptSubmit` also runs `terminalCapture` of the SDK and sends what it finds with `terminalHeaders`; see [../decisions/place.md](../decisions/place.md). Which shell and environment a hook gets is not documented, and the local command sandbox does not list hooks (*documented*), so that the variables of the terminal and `/bin/ps` reach it is *supposed*; without them it sends less or nothing and prints nothing.
+- A permission request carries its title alone. `tool_input` of `PermissionRequest` is "the effective input, after any Pre Tool Use rewrite", and the `permission` object "carries whichever of `capability`, `resource`, `command`, and `paths` apply to the call" (*documented*: Hook types), but neither the fields of a tool's input nor what each of those holds is documented beyond `read_file` with `path`. Sending a command or a change read from a guessed field could show the user something other than what runs, so the adapter sends no `kind` and no `content`.
 - No logo: Simple Icons does not carry the mark of Kiro at the pinned version, see [../design/logos.md](../design/logos.md), so the tile shows initials.
 
 ## Not verified
@@ -83,3 +85,4 @@ Each needs `kiro-cli` 3.4.0 or later, signed in. The checks of [../../adapters/k
 8. That the global hooks folder loads in every folder, and that `{"version": "v1", "hooks": []}` loads without an error.
 9. That hooks run outside the local command sandbox.
 10. Where the install script puts `kiro-cli` on macOS.
+11. That the hook of a prompt finds the terminal of the session, and what `permission.command` and the input of `execute_bash`, `fs_write` and `str_replace` hold, which would let a request carry what it would do.

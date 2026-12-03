@@ -74,6 +74,12 @@
     },
     "adapters/vibe": {
       "entry": ["source/main.ts"]
+    },
+    "adapters/qoder": {
+      "entry": ["source/main.ts"]
+    },
+    "adapters/qwen": {
+      "entry": ["source/main.ts"]
     }
   }
 }

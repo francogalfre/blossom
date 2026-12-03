@@ -1,5 +1,10 @@
-import { isRecord, type QuestionsOutcome, type QuestionsRequest } from "@blossom/adapter";
-import { allowWithInput, type HookDecision } from "../hook/decision.ts";
+import {
+  allowWithInput,
+  type HookDecision,
+  isRecord,
+  type QuestionsOutcome,
+  type QuestionsRequest,
+} from "@blossom/adapter";
 
 export interface AskedQuestions {
   input: Record<string, unknown>;

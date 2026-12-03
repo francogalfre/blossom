@@ -6,6 +6,7 @@ import type {
   QuestionOutcome,
   SessionStarted,
   SessionStatus,
+  SessionTerminal,
 } from "@blossom/adapter";
 
 interface RaisedRequest {
@@ -16,6 +17,7 @@ interface RaisedRequest {
 }
 
 export class RecordingHost implements Host {
+  readonly places: string[] = [];
   readonly calls: string[] = [];
   readonly work: string[] = [];
   readonly raised: RaisedRequest[] = [];
@@ -30,6 +32,10 @@ export class RecordingHost implements Host {
 
   nameSession(sessionIdentifier: string, title?: string, branch?: string, project?: string): void {
     this.work.push(`${sessionIdentifier} titled ${title} of ${project}`);
+  }
+
+  placeSession(sessionIdentifier: string, terminal: SessionTerminal): void {
+    this.places.push(`${sessionIdentifier} in ${terminal.program} ${terminal.device}`);
   }
 
   reportActivity(sessionIdentifier: string, activity: string): void {

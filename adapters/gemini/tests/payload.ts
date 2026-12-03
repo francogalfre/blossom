@@ -8,6 +8,7 @@ test("a body gives its session, its event and the process", () => {
     name: "Notification",
     folder: undefined,
     processIdentifier: 4821,
+    terminal: undefined,
   });
 });
 
@@ -19,6 +20,7 @@ test("a body with more fields gives the same event", () => {
     name: "AfterAgent",
     folder: undefined,
     processIdentifier: undefined,
+    terminal: undefined,
   });
 });
 
@@ -30,6 +32,7 @@ test("the folder of the first hook of a turn is read, and nothing else of it", (
     name: "BeforeAgent",
     folder: "/Users/someone/blossom",
     processIdentifier: 4821,
+    terminal: undefined,
   });
   expect(readHookEvent({ ...body, cwd: 7 }, 4821)?.folder).toBeUndefined();
 });

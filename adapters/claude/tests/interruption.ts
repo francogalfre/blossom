@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { HookDecision } from "../source/hook/decision.ts";
+import type { HookDecision } from "@blossom/adapter";
 import { SessionTracker } from "../source/session/tracker.ts";
 import type { TranscriptEnd } from "../source/transcript/end.ts";
 import { Clock } from "./clock.ts";

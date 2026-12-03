@@ -1,6 +1,7 @@
 import { afterAll, afterEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { terminalCapture, terminalHeaders } from "@blossom/adapter";
 import type { HookEvent } from "../source/hook/event.ts";
 import { listenForGeminiCliHooks } from "../source/hook/server.ts";
 
@@ -54,7 +55,9 @@ function commandFor(eventName: string): string {
   const readFolder = isTheFirstOfATurn
     ? `case \${GEMINI_CWD-} in ''|[!/]*|*[!\\ +,./0123456789@ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz~-]*|${"?".repeat(257)}*) blossom_folder=;; *) blossom_folder=",\\"cwd\\":\\"\${GEMINI_CWD}\\"";; esac; `
     : "";
-  const curl = `/usr/bin/curl -q --silent --max-time 1 --unix-socket "$HOME/Library/Application Support/Blossom/gemini/socket" --header "Blossom-Process: $PPID" --json "${body}" http://localhost/`;
+  const capture = isTheFirstOfATurn ? `${terminalCapture} ` : "";
+  const headers = isTheFirstOfATurn ? ` ${terminalHeaders}` : "";
+  const curl = `${capture}/usr/bin/curl -q --silent --max-time 1 --unix-socket "$HOME/Library/Application Support/Blossom/gemini/socket" --header "Blossom-Process: $PPID"${headers} --json "${body}" http://localhost/`;
   return `{ case \${GEMINI_SESSION_ID-} in ''|*[!0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz._-]*|${"?".repeat(65)}*) ;; *) ${readFolder}${curl} || /usr/bin/true;; esac; } >/dev/null 2>&1`;
 }
 
@@ -321,4 +324,33 @@ test("a listener that never answers costs a hook one second, and the hook prints
   expect(hookRun).toEqual(quiet);
   expect(elapsed).toBeGreaterThan(900);
   expect(elapsed).toBeLessThan(3_000);
+});
+
+test("only the first hook of a turn finds the terminal, and the adapter reads it", async () => {
+  const home = homeNamed("terminal");
+  const observed = await adapterIn(home);
+  const terminal = {
+    TERM_PROGRAM: "Apple_Terminal",
+    __CFBundleIdentifier: "com.apple.Terminal",
+    TMUX_PANE: "%3\r\nBlossom-Process: 1",
+  };
+
+  for (const command of commands) {
+    expect(await run(command, { ...hostileSurroundings(home), ...terminal })).toEqual(quiet);
+  }
+  await Bun.sleep(10);
+
+  expect(observed.map((event) => event.name)).toEqual(commands.map(({ eventName }) => eventName));
+  for (const event of observed) {
+    if (event.name === "BeforeAgent") {
+      expect(event.terminal).toMatchObject({
+        program: "Apple_Terminal",
+        bundleIdentifier: "com.apple.Terminal",
+      });
+      expect(event.terminal?.processes?.[0]).toBe(process.pid);
+      expect(event.terminal?.tmuxPane).toBeUndefined();
+    } else {
+      expect(event.terminal).toBeUndefined();
+    }
+  }
 });

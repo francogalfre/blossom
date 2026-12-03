@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { readHookEvent } from "../source/hook/payload.ts";
+import { readHookEvent } from "@blossom/adapter";
 import { SessionTracker } from "../source/session/tracker.ts";
 import { Clock } from "./clock.ts";
 import { RecordingHost } from "./host.ts";

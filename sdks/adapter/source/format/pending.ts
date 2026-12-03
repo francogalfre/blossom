@@ -1,20 +1,10 @@
-import type { Host } from "@blossom/adapter";
-import type { HookDecision } from "../hook/decision.ts";
-import type { HookEvent } from "../hook/event.ts";
-import { titleOfToolCall } from "../hook/title.ts";
-import { decisionAfter, optionsFor } from "../permission/answer.ts";
-import { whatTheCallWouldDo } from "../permission/content.ts";
-import {
-  type AskedPlan,
-  decisionAfterPlan,
-  planOptions,
-  toolCallOfPlan,
-} from "../permission/plan.ts";
-import {
-  type AskedQuestions,
-  decisionAfterAnswers,
-  questionsRequestOf,
-} from "../question/answer.ts";
+import type { Host } from "../host.ts";
+import { whatTheCallWouldDo } from "./content.ts";
+import type { HookDecision } from "./decision.ts";
+import type { HookEvent } from "./event.ts";
+import { decisionAfter, optionsFor } from "./answer.ts";
+import { titleOfToolCall } from "./title.ts";
+import type { AgentTools } from "./tools.ts";
 
 interface ToolCall {
   sessionIdentifier: string;
@@ -29,23 +19,25 @@ interface PendingRequest extends ToolCall {
 
 export class PendingRequests {
   readonly #host: Host;
+  readonly #tools: AgentTools;
   readonly #requests = new Set<PendingRequest>();
   readonly #expectedRuns = new Set<ToolCall>();
 
-  constructor(host: Host) {
+  constructor(host: Host, tools: AgentTools) {
     this.#host = host;
+    this.#tools = tools;
   }
 
   requestPermission(event: HookEvent, abandoned: AbortSignal): Promise<HookDecision | undefined> {
-    return this.#hold(event, abandoned, (toolName, withdrawn) =>
+    return this.hold(event, abandoned, (toolName, withdrawn) =>
       this.#host
         .requestPermission(
           {
             sessionId: event.sessionIdentifier,
             toolCall: {
               toolCallId: crypto.randomUUID(),
-              title: titleOfToolCall(toolName, event.toolInput, event.agentType),
-              ...whatTheCallWouldDo(toolName, event.toolInput),
+              title: titleOfToolCall(this.#tools, toolName, event.toolInput, event.agentType),
+              ...whatTheCallWouldDo(this.#tools, toolName, event.toolInput),
             },
             options: optionsFor(event.suggestedRule),
           },
@@ -55,54 +47,7 @@ export class PendingRequests {
     );
   }
 
-  approvePlan(
-    event: HookEvent,
-    plan: AskedPlan,
-    abandoned: AbortSignal,
-  ): Promise<HookDecision | undefined> {
-    return this.#hold(event, abandoned, (_, withdrawn) =>
-      this.#host
-        .requestPermission(
-          {
-            sessionId: event.sessionIdentifier,
-            toolCall: toolCallOfPlan(plan),
-            options: planOptions,
-          },
-          withdrawn,
-        )
-        .then((outcome) => decisionAfterPlan(outcome, plan)),
-    );
-  }
-
-  askQuestions(
-    event: HookEvent,
-    questions: AskedQuestions,
-    abandoned: AbortSignal,
-  ): Promise<HookDecision | undefined> {
-    return this.#hold(event, abandoned, async (_, withdrawn) =>
-      decisionAfterAnswers(
-        await this.#host.askQuestions?.(
-          questionsRequestOf(event.sessionIdentifier, questions),
-          withdrawn,
-        ),
-        questions,
-      ),
-    );
-  }
-
-  settleBy(event: HookEvent): void {
-    if (isTheRunOfATool(event)) {
-      this.#settleTheCallThatRan(event);
-    } else {
-      this.#settleEvery((call) => isLeftBehindBy(event, call));
-    }
-  }
-
-  settleEverythingOf(sessionIdentifier: string): void {
-    this.#settleEvery((call) => call.sessionIdentifier === sessionIdentifier);
-  }
-
-  #hold(
+  hold(
     event: HookEvent,
     abandoned: AbortSignal,
     ask: (toolName: string, withdrawn: AbortSignal) => Promise<HookDecision | undefined>,
@@ -130,6 +75,18 @@ export class PendingRequests {
       .finally(() => {
         this.#requests.delete(request);
       });
+  }
+
+  settleBy(event: HookEvent): void {
+    if (isTheRunOfATool(event)) {
+      this.#settleTheCallThatRan(event);
+    } else {
+      this.#settleEvery((call) => isLeftBehindBy(event, call));
+    }
+  }
+
+  settleEverythingOf(sessionIdentifier: string): void {
+    this.#settleEvery((call) => call.sessionIdentifier === sessionIdentifier);
   }
 
   #settleTheCallThatRan(toolRun: HookEvent): void {

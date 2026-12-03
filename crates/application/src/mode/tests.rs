@@ -2022,7 +2022,9 @@ fn the_introduction_lists_the_included_agents_and_teaches_the_shortcut_the_user_
             "Grok Build",
             "Kiro CLI",
             "Kimi Code",
-            "Mistral Vibe"
+            "Mistral Vibe",
+            "Qoder CLI",
+            "Qwen Code"
         ]
     );
     assert!(shown.agents.iter().all(|agent| !agent.is_marked));

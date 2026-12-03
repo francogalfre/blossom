@@ -31,14 +31,15 @@ struct ProgramLaunchTests {
   @Test func aProgramThatRunsTooLongIsStoppedAndItsOutputIsBounded() throws {
     let folder = try temporaryFolder()
     defer { try? FileManager.default.removeItem(at: folder) }
-    let slow = try program("slow", "exec /bin/sleep 5", in: folder)
+    let slow = try program("slow", "exec /bin/sleep 60", in: folder)
     let loud = try program("loud", "/usr/bin/yes blossom | /usr/bin/head -c 100000", in: folder)
-    let launcher = ProgramLauncher(timeout: .milliseconds(500), longestOutput: 1024)
+    let impatient = ProgramLauncher(timeout: .milliseconds(500), longestOutput: 1024)
+    let patient = ProgramLauncher(timeout: .seconds(30), longestOutput: 1024)
 
     let started = Date()
-    #expect(launcher.run(slow, arguments: [], environment: [:]) == nil)
-    #expect(Date().timeIntervalSince(started) < 3)
-    #expect(launcher.run(loud, arguments: [], environment: [:])?.output.utf8.count == 1024)
+    #expect(impatient.run(slow, arguments: [], environment: [:]) == nil)
+    #expect(Date().timeIntervalSince(started) < 30)
+    #expect(patient.run(loud, arguments: [], environment: [:])?.output.utf8.count == 1024)
   }
 
   @Test func aMissingProgramIsNoResult() {

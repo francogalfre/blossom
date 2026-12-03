@@ -89,6 +89,7 @@ One JSON object, camelCase, with `hookEventName` (the event of Grok Build, `pre_
 3. Each command is the one of the Copilot CLI adapter: it wraps the payload as `{"event":"<its event>","payload":<the payload>}`, runs `/usr/bin/curl -q`, sends all it writes to `/dev/null` and ends with `|| /usr/bin/true`. It names `$HOME`, which Grok Build always has, and `${PPID-}`, which it leaves to the shell, and no other variable.
 4. The adapter keeps the session, the turn, the call, the title, the tool and the words of its step, the folder, the type of a notification, the subagent and the reason of a stop; the rest is dropped at once.
 5. The adapter never sends `elicitation/create` or `session/request_permission`.
+6. The hook of `UserPromptSubmit` also runs `terminalCapture` of the SDK before the payload is wrapped, and sends what it finds with `terminalHeaders`; see [../decisions/place.md](../decisions/place.md). Grok Build starts `sh -c` with its own environment and the variables of the hook added, detached from the terminal, and with no sandbox on macOS (*source*: `runner/command.rs`), so the device comes from Grok Build or a process above it. Every variable of the capture is a form with a modifier, `${TERM_PROGRAM-}`, which `find_unresolved_env_vars` does not refuse and the load of the file leaves to the shell instead of writing its value into the command (*source*: `env_expand.rs`, `mask_modifier_forms`), so no value of the environment becomes text the shell parses. The test that only `HOME` is named without a default covers the capture too.
 
 ## Decisions
 
@@ -128,3 +129,4 @@ The checks of [../../adapters/grok/README.md](../../adapters/grok/README.md#chec
 5. What follows an interrupt.
 6. The names of the fields of the tools.
 7. That a session of Grok Build shows once, with Claude Code connected too.
+8. That the hook of a prompt finds the terminal of the session within about 50 ms, and that Grok Build runs it without a failed hook in the scrollback.

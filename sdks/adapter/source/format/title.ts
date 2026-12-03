@@ -1,20 +1,28 @@
-import { isRecord, withEveryCharacterVisible } from "@blossom/adapter";
+import { withEveryCharacterVisible } from "../text/visible.ts";
+import { isRecord } from "../value/record.ts";
+import type { AgentTools } from "./tools.ts";
 
 const fieldsThatNameTheSubject = ["file_path", "notebook_path", "path", "url", "query", "pattern"];
 const fieldsAShellCommandLeavesOut = new Set(["command", "description"]);
 const prefixOfServerTools = "mcp__";
 
 export function titleOfToolCall(
+  tools: AgentTools,
   toolName: string,
   toolInput: unknown,
   agentType: string | undefined,
 ): string {
-  const toolCall = shellCommandOf(toolName, toolInput) ?? withItsSubject(toolName, toolInput);
+  const toolCall =
+    shellCommandOf(tools, toolName, toolInput) ?? withItsSubject(toolName, toolInput);
   return withEveryCharacterVisible(agentType ? `${agentType}: ${toolCall}` : toolCall);
 }
 
-function shellCommandOf(toolName: string, toolInput: unknown): string | undefined {
-  const command = toolName === "Bash" ? firstTextIn(toolInput, ["command"]) : undefined;
+function shellCommandOf(
+  tools: AgentTools,
+  toolName: string,
+  toolInput: unknown,
+): string | undefined {
+  const command = tools.shell.has(toolName) ? firstTextIn(toolInput, ["command"]) : undefined;
   if (command === undefined || !isRecord(toolInput)) {
     return undefined;
   }

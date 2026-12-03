@@ -1,6 +1,7 @@
 import { afterAll, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { terminalCapture, terminalHeaders } from "@blossom/adapter";
 import type { HookEvent } from "../source/hook/event.ts";
 import { listenForCodexHooks } from "../source/hook/server.ts";
 import { hook } from "./payload.ts";
@@ -24,6 +25,9 @@ interface HookCommand {
 
 interface Surroundings {
   HOME: string;
+  TERM_PROGRAM?: string;
+  __CFBundleIdentifier?: string;
+  TMUX_PANE?: string;
   CURL_HOME?: string;
   XDG_CONFIG_HOME?: string;
   SHELLOPTS?: string;
@@ -53,6 +57,7 @@ const shellsOfTheUser = ["/bin/sh", "/bin/zsh", "/bin/bash"];
 const quiet: HookRun = { exitCode: 0, output: "" };
 const processThatRunsTheHooks = String(process.pid);
 const longerThanAnyTest = 75_000;
+const variablesAnotherAgentChecksBeforeAHookRuns = /\$(?:\{([A-Za-z_]\w*)\}|([A-Za-z_]\w*))/gu;
 
 const settings: HookSettings = await Bun.file(join(import.meta.dir, "..", "hooks.json")).json();
 const commands: HookCommand[] = Object.entries(settings.hooks).flatMap(([eventName, groups]) =>
@@ -158,6 +163,7 @@ test("every event the adapter translates has one hook", () => {
 
 test("every hook runs the curl of the system without the configuration of the user, and ends with success", () => {
   for (const { eventName, handler } of commands) {
+    const capture = eventName === "UserPromptSubmit" ? `${terminalCapture} ` : "";
     const bound =
       eventName === "PermissionRequest"
         ? "/usr/bin/curl -q --silent --fail --max-time 60 "
@@ -165,11 +171,33 @@ test("every hook runs the curl of the system without the configuration of the us
 
     expect(handler.type).toBe("command");
     expect(handler.async).toBeUndefined();
-    expect(handler.command.startsWith(bound)).toBe(true);
+    expect(handler.command.startsWith(`${capture}${bound}`)).toBe(true);
     expect(handler.command).toContain(
       ' --unix-socket "$HOME/Library/Application Support/Blossom/codex/socket" --header "Blossom-Process: ${PPID-}" ',
     );
     expect(handler.command.endsWith(" --json @- http://localhost/ || /usr/bin/true")).toBe(true);
+  }
+});
+
+test("the only variable a hook names without a default is HOME", () => {
+  for (const { handler } of commands) {
+    const named = [...handler.command.matchAll(variablesAnotherAgentChecksBeforeAHookRuns)].map(
+      (match) => match[1] ?? match[2],
+    );
+    expect(named).toEqual(["HOME"]);
+  }
+});
+
+test("only the hook of a prompt finds the terminal, with the capture of the sdk", () => {
+  for (const { eventName, handler } of commands) {
+    const findsIt = eventName === "UserPromptSubmit";
+
+    expect(handler.command.includes(terminalCapture)).toBe(findsIt);
+    expect(
+      handler.command.includes(
+        ` --header "Blossom-Process: \${PPID-}" ${terminalHeaders} --json @- `,
+      ),
+    ).toBe(findsIt);
   }
 });
 
@@ -290,5 +318,49 @@ test("the adapter reads the process each hook names", async () => {
     await Bun.sleep(1);
   }
   expect(kept).toEqual(commands.map(() => process.pid));
+  stopListening();
+});
+
+test("the adapter reads the terminal the hook of a prompt found, and no other hook finds one", async () => {
+  const surroundings = hostileSurroundings("terminal");
+  const found: HookEvent[] = [];
+  const stopListening = await listenForCodexHooks(
+    {
+      observe: (event) => found.push(event),
+      decide: (event) => {
+        found.push(event);
+        return Promise.resolve(undefined);
+      },
+    },
+    socketIn(surroundings.HOME),
+    longerThanAnyTest,
+  );
+  const terminal = {
+    TERM_PROGRAM: "Apple_Terminal",
+    __CFBundleIdentifier: "com.apple.Terminal",
+    TMUX_PANE: "%3\r\nBlossom-Process: 1",
+  };
+
+  for (const shell of shellsOfTheUser) {
+    for (const command of commands) {
+      expect(await run(command, { ...surroundings, ...terminal }, shell)).toEqual(quiet);
+    }
+  }
+  while (found.length < shellsOfTheUser.length * commands.length) {
+    await Bun.sleep(1);
+  }
+  for (const event of found) {
+    if (event.name === "UserPromptSubmit") {
+      expect(event.terminal).toMatchObject({
+        program: "Apple_Terminal",
+        bundleIdentifier: "com.apple.Terminal",
+      });
+      expect(event.terminal?.processes?.[0]).toBe(process.pid);
+      expect(event.terminal?.tmuxPane).toBeUndefined();
+      expect(event.processIdentifier).toBe(process.pid);
+    } else {
+      expect(event.terminal).toBeUndefined();
+    }
+  }
   stopListening();
 });

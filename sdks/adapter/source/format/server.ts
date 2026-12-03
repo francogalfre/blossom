@@ -1,4 +1,4 @@
-import { listenForHooks } from "@blossom/adapter";
+import { listenForHooks } from "../hook/listener.ts";
 import type { HookDecision } from "./decision.ts";
 import type { HookEvent } from "./event.ts";
 import { readHookEvent } from "./payload.ts";
@@ -8,14 +8,15 @@ interface HookListener {
   decide(event: HookEvent, abandoned: AbortSignal): Promise<HookDecision | undefined>;
 }
 
-export function listenForClaudeCodeHooks(
+export function listenForHookEvents(
+  adapterName: string,
   listener: HookListener,
   socketPath: string,
   millisecondsAHookIsHeld: number,
 ): Promise<() => void> {
   return listenForHooks(
     {
-      adapterName: "claude",
+      adapterName,
       read: readHookEvent,
       awaitsADecision: (event) => event.name === "PermissionRequest",
       observe: (event) => listener.observe(event),

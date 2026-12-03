@@ -327,3 +327,33 @@ test("a step that still runs is kept when fifty later ones push the list past it
   expect(plan.match(/:(in_progress|completed)/g)).toHaveLength(50);
   expect(plan).toContain("Running a subagent:in_progress");
 });
+
+test("the terminal the start of a conversation found places its session once the session starts", () => {
+  const { host, tracker } = scene();
+  const terminal = { device: "/dev/ttys004", program: "Apple_Terminal" };
+
+  tracker.observe(eventOf(hookBody("first", "SessionStart"), 4821, terminal));
+  tracker.observe(eventOf(hookBody("second", "SessionStart"), 4822));
+
+  expect(host.calls).toEqual([]);
+  expect(host.places).toEqual([]);
+
+  tracker.observe(eventOf(invocation("first"), 4821));
+  tracker.observe(eventOf(tool("first", "PreToolUse", "run_command"), 4821));
+  tracker.observe(eventOf(invocation("second"), 4822));
+
+  expect(host.places).toEqual(["first in Apple_Terminal /dev/ttys004"]);
+});
+
+test("a terminal waits for at most as many conversations as the adapter keeps sessions", () => {
+  const { host, tracker } = scene();
+  const terminal = { device: "/dev/ttys004", program: "Apple_Terminal" };
+
+  for (let index = 0; index <= 64; index += 1) {
+    tracker.observe(eventOf(hookBody(`waiting-${index}`, "SessionStart"), 4821, terminal));
+  }
+  tracker.observe(eventOf(invocation("waiting-0"), 4821));
+  tracker.observe(eventOf(invocation("waiting-64"), 4821));
+
+  expect(host.places).toEqual(["waiting-64 in Apple_Terminal /dev/ttys004"]);
+});
