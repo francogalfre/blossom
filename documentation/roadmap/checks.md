@@ -63,6 +63,8 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 36 | Mistral Vibe | high | The sixteen checks of its guide, starting with the payloads, the process of a hook and the identifiers of a subagent; and its `hooks.toml` kept byte for byte; nobody has run them yet |
 | 37 | Going to the terminal | high | Each terminal by hand, with Automation allowed and refused; nobody has done any of it yet |
 | 38 | The request panel | medium | The diff, the command, the plan, a note, several questions and a typed answer, with a hand, a trackpad and VoiceOver; not seen with a real agent |
+| 39 | Qoder CLI | high | The seven checks of its guide, starting with a permission answered from Blossom and the IDE of Qoder; nobody has run them yet |
+| 40 | Qwen Code | high | The eight checks of its guide, starting with a permission and an edit answered from Blossom, and a file that turns hooks off; nobody has run them yet |
 
 ### 1. Requests and the keyboard
 
@@ -724,6 +726,14 @@ The window tests in `apps/macos/tests/answering.swift` click and type into a rea
 7. **Typing elsewhere.** With a request open by itself and an editor in front, keep typing in the editor while the pointer rests away from the notch: nothing lands in a field of the panel. Then move the pointer onto the panel and keep typing: still nothing lands in a field until a click on it or its key. Open a note, move the pointer off the panel and type: the letters go to the note, not to the editor; click in the editor: the note closes and the keys go back.
 8. **VoiceOver.** Move through a diff: the name of a file says its counts, each line says "Added", "Removed" or "Unchanged" and its text; a plan reads its items with their number or "Done" and "To do"; a field says what it is for.
 9. **Dictation.** Note whether dictation and the writing tools of macOS offer themselves in the field, and whether that matters to the maintainer: the field turns off corrections, completions and predictions only.
+
+### 39. Qoder CLI
+
+"Checks by hand" in [`../../adapters/qoder/README.md`](../../adapters/qoder/README.md#checks-by-hand), seven steps. The adapter was written from the documentation of Qoder CLI, which is not open source, and has not been run against a real one. The first steps start `qoder --settings` with the template, so nothing of the user changes: a turn, a permission answered with Allow and Reject in Blossom, one left a minute, a question, a subagent and a kill. The last opens the IDE of Qoder with the hooks connected, to see that its sessions do not show. Write down the release of `qoder`. What the documentation does not show is "Not verified" in [qoder.md](qoder.md#not-verified).
+
+### 40. Qwen Code
+
+"Checks by hand" in [`../../adapters/qwen/README.md`](../../adapters/qwen/README.md#checks-by-hand), eight steps. The adapter was written from the documentation and the source of Qwen Code at commit `8bdcf178` and has not been run against a real one. Qwen Code reads no settings file named on its command line, so the checks need Qwen Code connected: a turn, a permission answered with Allow and Reject in Blossom, an edit with its change, one left past fifty seconds, a question, a subagent, a kill, and `"disableAllHooks": true` read by the row. Write down the release of `qwen`. What the source leaves open is "Not verified" in [qwen.md](qwen.md#not-verified).
 
 ## Afterwards
 

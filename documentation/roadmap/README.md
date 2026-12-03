@@ -55,6 +55,8 @@ In order. A phase is ready when its file says what done means. A phase that wait
 | 27. Tenth real adapter | Connect Kimi Code | built from its documentation and its source, the first agent whose hooks Blossom writes in TOML, into a file of the user; not run against a real Kimi Code | [kimi.md](kimi.md) |
 | 28. Eleventh real adapter | Connect Mistral Vibe | built from its documentation and its source, with its hooks in TOML in a file of the user; not run against a real Vibe | [vibe.md](vibe.md) |
 | 29. Going to the terminal | Go from detail to the tab or the pane where a session runs | built: the plan in the core, the steps in the app, Automation for Terminal, iTerm2 and Ghostty, the command lines of tmux, Zellij, WezTerm and kitty, and the control of detail; not tried with a real terminal, and every agent with hooks says where its sessions run, OpenCode none | [../decisions/jumping.md](../decisions/jumping.md) |
+| 30. Twelfth real adapter | Connect Qoder CLI and answer its permission prompts from the notch | built from its documentation, the first agent read by the piece of the SDK that reads the format of the hooks of Claude Code; not run against a real Qoder CLI | [qoder.md](qoder.md) |
+| 31. Thirteenth real adapter | Connect Qwen Code and answer its permission prompts from the notch, with what they would do | built from its documentation and its source, with the same piece of the SDK; not run against a real Qwen Code | [qwen.md](qwen.md) |
 
 Phases 3 and 4 can run in parallel: one works in the core and the adapters, the other in the theme. Phase 12 edits the same manifest as phase 3, so it follows it.
 
@@ -231,7 +233,7 @@ Decisions taken with the most conservative option, which may change. Each row sa
 | When the system refuses to add or remove the login item, the switch stays as the user set it and the General pane says that the system did not accept it. A request that fails while the system already has what the switch says is not a refusal. | Turning the switch back, which would also store the refusal as the user's choice. | `follow` in `apps/macos/sources/platform/login/item.swift` and the note of the Notch group in `apps/macos/sources/presentation/settings/general.swift`. |
 | When a recorded shortcut was refused and the one in force is taken by another app, the Shortcuts pane says it is taken, not that the recording was refused: the group has one note, and the taken one is about the shortcut in use. | Saying the refusal, which hides that the global shortcut does nothing. | `globalNote` in `apps/macos/sources/presentation/settings/shortcuts.swift`. |
 | First launch has the three steps of the design, welcome, agents and keyboard. Opening at login is offered only in the General pane. The maintainer decided both; what follows on this table is how. | Offering opening at login in the introduction, as an earlier build did; four steps. | `IntroductionStep::ALL` in `crates/application/src/state/introduction.rs`; see [../decisions/introduction.md](../decisions/introduction.md). |
-| The agents step lists the eleven agents Blossom includes an adapter for, Claude Code, Codex, Gemini CLI, Cursor, OpenCode, Copilot CLI, Antigravity CLI, Grok Build, Kiro CLI, Kimi Code and Mistral Vibe, in that order, "Looking on this Mac" until the core has looked. What is found is marked; the marks live in the core. Continue connects every marked agent and moves on without waiting. | Marks kept by the app; waiting on the step until every connection ended. | `Introduction::project` in `crates/application/src/mode/introduction.rs` and `connect_marked` in `crates/application/src/connection/changes.rs`. |
+| The agents step lists the thirteen agents Blossom includes an adapter for, Claude Code, Codex, Gemini CLI, Cursor, OpenCode, Copilot CLI, Antigravity CLI, Grok Build, Kiro CLI, Kimi Code, Mistral Vibe, Qoder CLI and Qwen Code, in that order, "Looking on this Mac" until the core has looked. What is found is marked; the marks live in the core. Continue connects every marked agent and moves on without waiting. | Marks kept by the app; waiting on the step until every connection ended. | `Introduction::project` in `crates/application/src/mode/introduction.rs` and `connect_marked` in `crates/application/src/connection/changes.rs`. |
 | The list of the agents step scrolls past 372, eight rows and half of the ninth, so the step fits the window of 480 under a notch of 38 with every agent Blossom includes; a test measures it. | Growing the window, which takes clicks from more of the screen; smaller rows, which the design draws at 42. | `introductionListLimit` in `apps/macos/sources/presentation/theme/sizes.swift` and `IntroductionRosterView`. |
 | The strip of the keyboard step stacks the tiles of the agents that are connecting or connected; the strip of the agents step those that are marked. | The ear's tiles, which are empty until a session works. | `chosen` in `crates/application/src/mode/introduction.rs`. |
 | The global shortcut pressed on the keyboard step ends the introduction and opens the command bar. Pressed on an earlier step it opens the bar over the introduction, which comes back. | Ending the introduction without opening the bar; ending it from any step. | The `ToggleCommandBar` arm of `crates/application/src/reducer.rs`. |
@@ -695,6 +697,30 @@ Provisional: built from the documentation and the source of Mistral Vibe, see [v
 | A subagent is a session with a parent: it is counted from its `pre_agent` to its `post_agent`, and its events are never steps. | Showing it as a session of its own. | `#observeASubagent` in the tracker. |
 | The tile is named "Mistral Vibe", on `#fa520f` with the black mark `mistral` the catalog ships, the logo of Mistral AI. | Initials: Simple Icons 16.39.0 has no mark of Vibe alone. | The manifest in `adapters/vibe/source/main.ts` and `logo_name` of `IncludedAdapter` in the core. |
 
+### Qoder CLI adapter
+
+Provisional: built from the documentation of Qoder CLI, see [qoder.md](qoder.md).
+
+| Decided | Discarded | To revert |
+|---|---|---|
+| Its hooks are the `hooks` of the user's `~/.qoder/settings.json`, merged after the user's with the code of Claude Code; the settings of a project are never touched. | The settings of a project, which the user commits. | `IncludedAdapter::Qoder` in `crates/infrastructure/src/connection/location.rs`. |
+| A permission prompt is held by its `PermissionRequest` hook and answered with Allow and Reject, with the rules of the Claude Code adapter; `Bash` and `Write` carry what they would do, `Edit`, whose fields are not documented, its title alone. | Content for every tool with a `file_path`. | `qoderCli` in `adapters/qoder/source/agent.ts`. |
+| `AskUserQuestion`, `ExitPlanMode` and elicitations make the session need you and are answered in Qoder CLI. | Answering them through `updatedInput`, which its documentation does not describe. | `questionTools` in `adapters/qoder/source/agent.ts`. |
+| Every hook ends before it posts when `QODER_CWD` has a value: the IDE and the JetBrains plugin of Qoder read the same file, set it, and answer a permission with another shape. | Posting their events as sessions of Qoder CLI. | The guard in `adapters/qoder/settings.json` and its test. |
+| The tile shows initials on `#f2f2f0` with black, and is named "Qoder CLI". Simple Icons 16.39.0 has no mark of Qoder. | A mark taken from somewhere else. | The manifest in `adapters/qoder/source/main.ts` and `IncludedAdapter` in the core. |
+
+### Qwen Code adapter
+
+Provisional: built from the documentation and the source of Qwen Code, see [qwen.md](qwen.md).
+
+| Decided | Discarded | To revert |
+|---|---|---|
+| Its hooks are the `hooks` of the user's `~/.qwen/settings.json`, merged after the user's with the code of Claude Code; the settings of a project are never touched. A file with `"disableAllHooks": true` is left alone, and its row says that its configuration turns its hooks off. | Turning the hooks of the user on; writing the settings of a project, which need an approval. | `switch` of `Location` in `crates/infrastructure/src/connection/location.rs` and `is_turned_off` in `mod.rs`. |
+| A permission prompt is held fifty seconds by its `PermissionRequest` hook, whose timeout is 55: Qwen Code waits sixty for its answer whatever the hook says, and reads a timeout of 1000 or more as milliseconds. | Sixty seconds, as for Claude Code, which Qwen Code would cut. | `adapters/qwen/settings.json` and its test. |
+| `run_shell_command`, `edit` and `write_file` carry what they would do, read with the fields the source gives them. | Leaving content out until a run shows it. | `qwenCode` in `adapters/qwen/source/agent.ts`. |
+| The hook of `StopFailure` names no process: Qwen Code runs it under a process that outlives the session. | Naming the parent of its shell, which would close the session within seconds. | `isRunOutsideTheAgent` in the template. |
+| The tile shows the mark `qwen` of the catalog on `#6950ef`, with white, and is named "Qwen Code". | Black, which contrasts less on that purple. | The manifest in `adapters/qwen/source/main.ts` and `IncludedAdapter` in the core. |
+
 ### OpenCode adapter
 
 | Decided | Discarded | To revert |
@@ -831,6 +857,9 @@ Not phases, but things a task nearby should fix or at least not make worse.
 - The Mistral Vibe adapter has not been run against a real Vibe. Its hooks and payloads are written from its documentation and its source at `4f1f29be`, and that `$PPID` is its app server for the session and the identifiers of a subagent are supposed. "Checks by hand" in `adapters/vibe/README.md` lists what is left to see.
 - An interrupted turn of Mistral Vibe stays working in Blossom until the next prompt: Vibe sends no hook for an interrupt.
 - A permission or a question of Kimi Code or Mistral Vibe is answered in the agent: no hook of either can approve a call, so Blossom only shows that the session needs you.
+- The Qoder CLI adapter has not been run against a real Qoder CLI, which is not open source. Its hooks and payloads are written from docs.qoder.com, and that `$PPID` is the `qoder` of the terminal, the fields of `Edit` and the shape of its suggested rules are supposed; see [qoder.md](qoder.md#not-verified).
+- The Qwen Code adapter has not been run against a real Qwen Code. Its hooks and payloads are written from its documentation and its source at `8bdcf178`; a request answered in the terminal of Qwen Code may stay in the panel until its batch ends, since the source gives `PreToolUse` and `PermissionRequest` the input of a call written differently; see [qwen.md](qwen.md#not-verified).
+- The questions and plans of Qoder CLI and Qwen Code are answered in the agent: Blossom shows that the session needs you.
 - The OpenCode adapter has not been run against a real OpenCode. Its events and routes are written from the source of OpenCode 2.4.3, and "Checks by hand" in `adapters/opencode/README.md` lists what is left to see.
 - The OpenCode adapter holds the password of the user's OpenCode service, which allows any action on OpenCode; it uses it only to read events and sessions and to reply to permissions and forms. Any process of the user can read the same file.
 - A session of OpenCode that was already working when Blossom started shows from its next event, and the events of a stream that broke are lost until the adapter connects again.
