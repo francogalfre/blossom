@@ -4,21 +4,38 @@ import SwiftUI
 
 struct NewSessionPlacesView: View {
   let model: NotchModel
-  let folders: [OfferedFolder]
+  let form: ShownNewSession
   @State private var listHeight: CGFloat = 0
 
   var body: some View {
     VStack(alignment: .leading, spacing: ThemeSpacing.replyBlock) {
-      Text("Project")
-        .font(ThemeTypography.label)
-        .foregroundStyle(ThemeColors.textSecondary)
-        .accessibilityHidden(true)
+      HStack(spacing: ThemeSpacing.rowItem) {
+        Text("Project")
+          .font(ThemeTypography.label)
+          .foregroundStyle(ThemeColors.textSecondary)
+          .accessibilityHidden(true)
+        Spacer(minLength: ThemeSpacing.rowItem)
+        if case .offered = form.inspection {
+          SegmentedView(
+            label: "Works in",
+            options: [(.folder, "The folder"), (.newWorktree, "A new worktree")],
+            selection: Binding(
+              get: { form.workPlace },
+              set: { model.choose($0) }
+            ),
+            palette: .notch
+          )
+        }
+      }
       ScrollView {
         VStack(alignment: .leading, spacing: ThemeSpacing.listRow) {
-          ForEach(folders, id: \.path) { folder in
+          ForEach(form.folders, id: \.path) { folder in
             row(for: folder)
           }
           choosing
+          if !form.made.isEmpty || form.removed != nil {
+            MadeWorktreesView(model: model, made: form.made, removed: form.removed)
+          }
         }
         .onGeometryChange(for: CGFloat.self) { geometry in
           geometry.size.height

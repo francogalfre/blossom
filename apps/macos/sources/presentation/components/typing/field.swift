@@ -1,12 +1,21 @@
 import AppKit
 
 final class LineTextField: NSTextField {
+  var isFocusedWhenShown = true
+
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
+    guard isFocusedWhenShown else { return }
     window?.makeFirstResponder(self)
-    guard let editor = currentEditor() as? NSTextView else { return }
-    editor.insertionPointColor = NSColor(ThemeColors.text)
-    TypedText.typeOnlyWhatIsTyped(in: editor)
+  }
+
+  override func becomeFirstResponder() -> Bool {
+    let hasBecome = super.becomeFirstResponder()
+    if hasBecome, let editor = currentEditor() as? NSTextView {
+      editor.insertionPointColor = NSColor(ThemeColors.text)
+      TypedText.typeOnlyWhatIsTyped(in: editor)
+    }
+    return hasBecome
   }
 
   override func performKeyEquivalent(with event: NSEvent) -> Bool {
