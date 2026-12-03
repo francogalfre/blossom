@@ -24,6 +24,8 @@ public final class NotchModel {
   private var descriptionReading = DescriptionReading()
   private var draft: AnswerDraft?
   private(set) var nameDraft = ""
+  private var stopAskedSessionIdentifier: String?
+  private var stopAskedInstant = -TimeInterval.infinity
   private var renamedSessionIdentifier: String?
   private let isArmed: (String) -> Bool
   private let canAnswer: (String) -> Bool
@@ -379,6 +381,10 @@ public final class NotchModel {
   }
 
   public func press(_ keystroke: Keystroke) -> Bool {
+    if let reply = shownReply, keystroke.holdsAnotherModifier, keystroke.typed == "." {
+      stop(reply)
+      return true
+    }
     guard let key = answerKey(keystroke: keystroke) else { return false }
     if shownPeek != nil {
       return pressInPeek(key)
@@ -643,10 +649,6 @@ public final class NotchModel {
     send(.openReply(sessionIdentifier: sessionIdentifier))
   }
 
-  func answers(_ reply: ShownReply) -> Bool {
-    canAnswer(subject(of: reply))
-  }
-
   func submit(_ text: String, to reply: ShownReply) -> ReplyOutcome {
     let outcome = outcome(of: text, in: reply)
     if outcome == .sent {
@@ -666,9 +668,25 @@ public final class NotchModel {
     return outcome
   }
 
+  func isStopAsked(in reply: ShownReply) -> Bool {
+    stopAskedSessionIdentifier == reply.detail.row.identifier
+  }
+
   func stop(_ reply: ShownReply) {
     guard reply.canInterrupt, answers(reply) else { return }
-    send(.act(intent: .cancel(sessionIdentifier: reply.detail.row.identifier)))
+    let instant = ProcessInfo.processInfo.systemUptime
+    let sessionIdentifier = reply.detail.row.identifier
+    if isStopAsked(in: reply), instant - stopAskedInstant < ThemeMotion.stopConfirmation {
+      stopAskedSessionIdentifier = nil
+      send(.act(intent: .cancel(sessionIdentifier: sessionIdentifier)))
+    } else {
+      stopAskedSessionIdentifier = sessionIdentifier
+      stopAskedInstant = instant
+    }
+  }
+
+  func forgetStop() {
+    stopAskedSessionIdentifier = nil
   }
 
   func unqueue(_ prompt: String, in reply: ShownReply) {
@@ -686,6 +704,10 @@ public final class NotchModel {
 
   func cueHeld(_ number: UInt64) {
     report(.cueElapsed(number: number))
+  }
+
+  private func answers(_ reply: ShownReply) -> Bool {
+    canAnswer(subject(of: reply))
   }
 
   private func subject(of reply: ShownReply) -> String {

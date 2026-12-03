@@ -6,7 +6,6 @@ struct ReplyPanelView: View {
   let reply: ShownReply
   @State private var draft = ""
   @State private var refusal: String?
-  @State private var isStopAsked = false
 
   var body: some View {
     VStack(spacing: 0) {
@@ -46,11 +45,11 @@ struct ReplyPanelView: View {
         draft = failedPrompt
       }
     }
-    .task(id: isStopAsked) {
-      guard isStopAsked else { return }
+    .task(id: model.isStopAsked(in: reply)) {
+      guard model.isStopAsked(in: reply) else { return }
       try? await Task.sleep(for: .seconds(ThemeMotion.stopConfirmation))
       guard !Task.isCancelled else { return }
-      isStopAsked = false
+      model.forgetStop()
     }
   }
 
@@ -66,14 +65,14 @@ struct ReplyPanelView: View {
         },
         submit: { submit() },
         interrupt: { interrupt() },
-        stop: { stop() },
+        stop: { model.stop(reply) },
         close: { model.stepBack() }
       )
       if reply.isWorking {
         ReplySteeringView(
           canInterrupt: reply.canInterrupt,
-          isStopAsked: isStopAsked,
-          stop: { stop() },
+          isStopAsked: model.isStopAsked(in: reply),
+          stop: { model.stop(reply) },
           interrupt: { interrupt() },
           queue: { submit() }
         )
@@ -118,18 +117,10 @@ struct ReplyPanelView: View {
     follow(model.interrupt(with: draft, in: reply))
   }
 
-  private func stop() {
-    guard reply.canInterrupt, model.answers(reply) else { return }
-    if isStopAsked {
-      model.stop(reply)
-    }
-    isStopAsked.toggle()
-  }
-
   private func follow(_ outcome: ReplyOutcome) {
     if outcome == .sent {
       draft = ""
-      isStopAsked = false
+      model.forgetStop()
     }
     if outcome != .paused {
       refusal = ReplyRefusals.sentence(of: outcome)
