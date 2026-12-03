@@ -444,7 +444,7 @@
     },
     "sdks/adapter": {
       "name": "@blossom/adapter",
-      "version": "0.8.0",
+      "version": "0.10.0",
       "bin": {
         "blossom-adapter": "tools/package.ts",
       },

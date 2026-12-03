@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { Dispatcher } from "../source/acting/dispatcher.ts";
 import { SessionRefusal } from "../source/acting/refusal.ts";
-import type { Prompt, Sessions } from "../source/acting/sessions.ts";
+import type { Prompt, Sessions, TurnCancellation } from "../source/acting/sessions.ts";
 import type { StopReason } from "../source/protocol/acting.ts";
 import type { Message } from "../source/protocol/message.ts";
 
@@ -13,9 +13,21 @@ class RecordingTransport {
   }
 }
 
-function dispatching(sessions: Sessions): { dispatcher: Dispatcher; sent: Message[] } {
+function dispatching(sessions: Sessions): {
+  dispatcher: Dispatcher;
+  sent: Message[];
+  reported: string[];
+} {
   const transport = new RecordingTransport();
-  return { dispatcher: new Dispatcher(transport, sessions), sent: transport.sent };
+  const reported: string[] = [];
+  const report = (problem: string): void => {
+    reported.push(problem);
+  };
+  return {
+    dispatcher: new Dispatcher(transport, sessions, report),
+    sent: transport.sent,
+    reported,
+  };
 }
 
 function request(id: number, method: string, params: unknown): Message {
@@ -24,6 +36,10 @@ function request(id: number, method: string, params: unknown): Message {
 
 function prompt(id: number, sessionId: string, text: string): Message {
   return request(id, "session/prompt", { sessionId, prompt: [{ type: "text", text }] });
+}
+
+function cancel(sessionId: string): Message {
+  return { jsonrpc: "2.0", method: "session/cancel", params: { sessionId } };
 }
 
 describe("a new session", () => {
@@ -79,18 +95,10 @@ describe("a prompt", () => {
     });
 
     const answered = dispatcher.receive(prompt(3, "aurora-1", "Keep going"));
-    await dispatcher.receive({
-      jsonrpc: "2.0",
-      method: "session/cancel",
-      params: { sessionId: "another" },
-    });
+    await dispatcher.receive(cancel("another"));
     expect(sent).toEqual([]);
 
-    await dispatcher.receive({
-      jsonrpc: "2.0",
-      method: "session/cancel",
-      params: { sessionId: "aurora-1" },
-    });
+    await dispatcher.receive(cancel("aurora-1"));
     await answered;
 
     expect(sent).toEqual([{ jsonrpc: "2.0", id: 3, result: { stopReason: "cancelled" } }]);
@@ -111,6 +119,69 @@ describe("a prompt", () => {
       { jsonrpc: "2.0", id: 4, error: { code: -32010, message: "The terminal holds it" } },
       { jsonrpc: "2.0", id: 5, error: { code: -32603, message: "Error: broken" } },
     ]);
+  });
+});
+
+describe("cancelling a turn", () => {
+  test("reaches the adapter for a session with no prompt of blossom in flight", async () => {
+    const cancelled: TurnCancellation[] = [];
+    const { dispatcher, sent } = dispatching({
+      cancelTurn: (cancellation) => {
+        cancelled.push(cancellation);
+        return Promise.resolve();
+      },
+    });
+
+    await dispatcher.receive(cancel("aurora-terminal"));
+
+    expect(cancelled).toEqual([{ sessionId: "aurora-terminal", isPromptAborted: false }]);
+    expect(sent).toEqual([]);
+  });
+
+  test("aborts the prompt in flight first and then tells the adapter it did", async () => {
+    const seen: { cancellation: TurnCancellation; wasSignalAborted: boolean }[] = [];
+    let promptSignal: AbortSignal | undefined;
+    const { dispatcher, sent } = dispatching({
+      prompt: (_, cancellation) => {
+        promptSignal = cancellation;
+        return new Promise<StopReason>((resolve) => {
+          cancellation.addEventListener("abort", () => resolve("cancelled"));
+        });
+      },
+      cancelTurn: (cancellation) => {
+        seen.push({ cancellation, wasSignalAborted: promptSignal?.aborted === true });
+        return Promise.resolve();
+      },
+    });
+
+    const answered = dispatcher.receive(prompt(7, "aurora-1", "Keep going"));
+    await dispatcher.receive(cancel("aurora-1"));
+    await answered;
+
+    expect(seen).toEqual([
+      { cancellation: { sessionId: "aurora-1", isPromptAborted: true }, wasSignalAborted: true },
+    ]);
+    expect(sent).toEqual([{ jsonrpc: "2.0", id: 7, result: { stopReason: "cancelled" } }]);
+  });
+
+  test("that fails is reported and answers nothing", async () => {
+    const { dispatcher, sent, reported } = dispatching({
+      cancelTurn: (cancellation) => {
+        if (cancellation.sessionId === "thrown") {
+          throw new Error("gone");
+        }
+        return Promise.reject(new Error("unreachable"));
+      },
+    });
+
+    await dispatcher.receive(cancel("thrown"));
+    await dispatcher.receive(cancel("rejected"));
+
+    expect(reported).toEqual([
+      "the turn of thrown could not be cancelled. Error: gone",
+      "the turn of rejected could not be cancelled. Error: unreachable",
+    ]);
+    expect(sent).toEqual([]);
   });
 });
 
