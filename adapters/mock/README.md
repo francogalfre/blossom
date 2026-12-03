@@ -36,3 +36,16 @@ The 5 h window resets 2 h 10 min after the mock starts, the weekly one 3 days an
 - With "Warn when a plan limit passes" at 75 %, the first read after a minute and a half, while peek shows Aurora or after a turn of Aurora ends, raises one toast for its 5 h window. It shows once no panel is open, and that window raises no second one.
 
 `bun test ./tests/limits.ts` checks the numbers.
+
+## Acting
+
+Aurora Code declares `start`, `prompt` and `cancel`, and Borealis only `prompt`; see [the study](../../documentation/roadmap/acting.md). Acting is off for both until it is turned on, in Settings > Agents or in the configuration, under `acting` of the mock's entry:
+
+```json
+{ "adapters": [{ "command": "bun", "arguments": ["run", "source/main.ts"], "acting": ["aurora", "borealis"] }] }
+```
+
+- A reply to Aurora's session, from the toast it raises when it completes after four seconds or from its detail with `R`, works three steps of 400 ms and completes, so the reply panel shows its steering form for a moment and comes back to done.
+- A reply to Borealis's session is refused as held by its terminal, so the panel says "Not sent: another process holds this session" and gives the text back to the field.
+- A turn that a reply started stops on a cancel. The scripted turns the mock plays by itself do not: Stop and Interrupt reach the mock, and what waits is sent once the script completes the session.
+- A session Blossom starts asks a permission on its first turn, the command or the edit of its approval preset.

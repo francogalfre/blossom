@@ -3,6 +3,7 @@ use serde_json::Value;
 use super::super::layout::{Layout, Shape};
 use super::super::text::line_indent;
 use super::document::{Kind, Node, parse};
+use super::nest;
 
 const VERSION: &str = "version";
 
@@ -35,12 +36,16 @@ impl Template {
             return None;
         }
         let container = root.member(layout.container())?;
-        let read = match (&container.value.kind, layout.shape) {
+        let events = match layout.shape {
+            Shape::Nested => nest::template_events(text, &container.value)?,
+            _ => &container.value,
+        };
+        let read = match (&events.kind, layout.shape) {
             (Kind::Array(items), Shape::Listed) => vec![TemplateEvent {
                 key: container.key.clone(),
                 items: template_items(text, items, layout)?,
             }],
-            (Kind::Object(events), Shape::Grouped | Shape::Flat | Shape::Named) => {
+            (Kind::Object(events), Shape::Grouped | Shape::Nested | Shape::Flat | Shape::Named) => {
                 let mut read = Vec::new();
                 for event in events {
                     let Kind::Array(items) = &event.value.kind else {

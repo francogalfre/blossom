@@ -275,6 +275,9 @@ fn the_settings_of_the_agents_that_copied_claude_code_lose_the_hooks_of_blossom_
     for (adapter, target) in [
         (IncludedAdapter::Qoder, ".qoder/settings.json"),
         (IncludedAdapter::Qwen, ".qwen/settings.json"),
+        (IncludedAdapter::Devin, ".config/devin/config.json"),
+        (IncludedAdapter::CodeBuddy, ".codebuddy/settings.json"),
+        (IncludedAdapter::Droid, ".factory/settings.local.json"),
     ] {
         let home = TemporaryFolder::new(&format!("uninstallation-{}", adapter.name()));
         let folder = data(&home.0, "Blossom");
@@ -290,6 +293,28 @@ fn the_settings_of_the_agents_that_copied_claude_code_lose_the_hooks_of_blossom_
         assert!(plan.carry_out().is_empty());
         assert_eq!(fs::read_to_string(&settings).unwrap(), THEIRS);
     }
+}
+
+#[test]
+fn the_configuration_of_zcode_loses_the_hooks_of_blossom_and_the_switch_they_needed() {
+    let home = TemporaryFolder::new("uninstallation-zcode");
+    let folder = data(&home.0, "Blossom");
+    let configuration = home.0.join(".zcode/cli/config.json");
+    write(
+        &configuration,
+        "{\n  \"theme\": \"dark\",\n  \"hooks\": {\n    \"enabled\": true,\n    \"events\": {\n      \"Stop\": [\n        {\n          \"hooks\": [\n            {\n              \"type\": \"command\",\n              \"command\": \"curl --unix-socket \\\"$HOME/Library/Application Support/Blossom/zcode/socket\\\" http://localhost/\"\n            }\n          ]\n        }\n      ]\n    }\n  }\n}\n",
+    );
+    write(&folder.join("configuration.json"), "{}");
+
+    let plan = Uninstallation::plan(&home.0, &folder, false).unwrap();
+
+    assert_eq!(plan.hooks.len(), 1);
+    assert_eq!(plan.hooks[0].adapter, IncludedAdapter::ZCode);
+    assert!(plan.carry_out().is_empty());
+    assert_eq!(
+        fs::read_to_string(&configuration).unwrap(),
+        "{\n  \"theme\": \"dark\"\n}\n"
+    );
 }
 
 #[test]

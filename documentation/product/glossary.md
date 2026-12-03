@@ -115,7 +115,10 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Prompt** | The text the user sends to an agent from Blossom, by a reply or a new session. It leaves only from an intent of the user. |
 | **Reply** | The intent that sends a prompt to a session. It leaves at once when the session finished its turn and waits in the queue otherwise. |
 | **Queue** | The prompts that wait for a session to stop, in order, in the core and in memory. Interrupt is a cancel followed by a reply. |
-| **Cancel** | The intent that stops the turn a session works on. The session stays. |
+| **Cancel** | The intent that stops the turn a session works on. The session stays. The reply panel calls it Stop, and asks for it twice. |
+| **Interrupt** | A cancel followed by a reply: the turn stops and what the user typed is sent once the session stops, after what already waited in the queue. |
+| **Reply panel** | The panel where the user writes to one session: a reply to a session that finished, or, while it works, a prompt to queue, an interrupt or a stop. It opens from detail or from the toast of done, only for an agent the user turned acting on for. |
+| **Quick reply** | A fixed sentence of the app, such as "Run the tests", that the user can put in the field of the reply panel. It is sent only with `↩`, like what the user types. |
 | **Approval preset** | How a session Blossom starts asks before acting: before commands, or before every edit. There is none that asks nothing. |
 | **Action** | A request Blossom sent to an adapter on a session, a start, a prompt or a close, while it waits for the answer. Not something the user does: that is an intent. |
 | **Port** | A trait the application defines for something it needs from outside. |
@@ -130,8 +133,8 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Origin** | Where an adapter comes from: included with Blossom, installed from the catalog, both as packages, or the user's own command. |
 | **Runtime** | The Bun executable the app brings, inside it, in which every package runs. Not the engine, which runs scripts. |
 | **Hook template** | A file of hooks a package carries for one file of one tool, merged into that file when its hooks are installed. |
-| **Hook** | A command an agent runs by itself at one of its events. The adapters of Claude Code, Codex, Gemini CLI, the Cursor CLI, GitHub Copilot CLI, Antigravity CLI, Grok Build, Kiro CLI, Kimi Code, Mistral Vibe, Qoder CLI and Qwen Code install hooks that post each event to a socket in the user's folder, where the adapter listens. |
-| **Included adapter** | An adapter that ships with Blossom, for Claude Code, Codex, Gemini CLI, the Cursor CLI, OpenCode, GitHub Copilot CLI, Antigravity CLI, Grok Build, Kiro CLI, Kimi Code, Mistral Vibe, Qoder CLI, Qwen Code or GitHub Actions. Its entry in the configuration names it as `package`, and settings say "Included with Blossom" under its name. |
+| **Hook** | A command an agent runs by itself at one of its events. The adapters of Claude Code, Codex, Gemini CLI, the Cursor CLI, GitHub Copilot CLI, Antigravity CLI, Grok Build, Kiro CLI, Kimi Code, Mistral Vibe, Qoder CLI, Qwen Code, ZCode, Devin CLI, CodeBuddy Code and Droid install hooks that post each event to a socket in the user's folder, where the adapter listens. |
+| **Included adapter** | An adapter that ships with Blossom, for Claude Code, Codex, Gemini CLI, the Cursor CLI, OpenCode, GitHub Copilot CLI, Antigravity CLI, Grok Build, Kiro CLI, Kimi Code, Mistral Vibe, Qoder CLI, Qwen Code, ZCode, Devin CLI, CodeBuddy Code, Droid or GitHub Actions. Its entry in the configuration names it as `package`, and settings say "Included with Blossom" under its name. |
 | **Own adapter** | An adapter the user adds by its command. Blossom downloads nothing for it. |
 | **Connect** | What the user does to have Blossom watch an agent: Blossom adds the included adapter, starts it and puts its hooks in the agent's configuration. Only an action of the user connects. |
 | **Disconnect** | Taking out exactly what connecting put in: the adapter from Blossom's configuration and Blossom's hooks from the agent's file. |

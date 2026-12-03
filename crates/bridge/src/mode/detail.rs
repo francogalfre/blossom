@@ -16,6 +16,8 @@ pub struct SessionDetail {
     pub steps: Vec<Step>,
     pub output: Vec<String>,
     pub limits: Vec<PlanLimit>,
+    #[uniffi(default = false)]
+    pub can_reply: bool,
 }
 
 impl From<mode::SessionDetail> for SessionDetail {
@@ -32,6 +34,7 @@ impl From<mode::SessionDetail> for SessionDetail {
             steps: detail.steps.into_iter().map(Step::from).collect(),
             output: detail.output,
             limits: detail.limits.into_iter().map(PlanLimit::from).collect(),
+            can_reply: detail.can_reply,
         }
     }
 }

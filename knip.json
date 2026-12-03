@@ -82,6 +82,18 @@
     "adapters/qwen": {
       "entry": ["source/main.ts"]
     },
+    "adapters/zcode": {
+      "entry": ["source/main.ts"]
+    },
+    "adapters/devin": {
+      "entry": ["source/main.ts"]
+    },
+    "adapters/codebuddy": {
+      "entry": ["source/main.ts"]
+    },
+    "adapters/droid": {
+      "entry": ["source/main.ts"]
+    },
     "adapters/codewhale": {
       "entry": ["source/main.ts"]
     },

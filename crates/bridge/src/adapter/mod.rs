@@ -10,6 +10,7 @@ use activity::AdapterActivity;
 use blossom_application::adapter::AdapterSummary;
 use origin::AdapterOrigin;
 
+use crate::acting::ActingAgent;
 use crate::connection::AgentConnection;
 use crate::tile::Tile;
 
@@ -26,6 +27,8 @@ pub struct Adapter {
     pub can_be_disconnected: bool,
     pub connection: Option<AgentConnection>,
     pub is_working: bool,
+    #[uniffi(default = [])]
+    pub acting: Vec<ActingAgent>,
 }
 
 impl From<AdapterSummary> for Adapter {
@@ -42,6 +45,7 @@ impl From<AdapterSummary> for Adapter {
             can_be_disconnected: summary.can_be_disconnected,
             connection: summary.connection.map(AgentConnection::from),
             is_working: summary.is_working,
+            acting: summary.acting.into_iter().map(ActingAgent::from).collect(),
         }
     }
 }

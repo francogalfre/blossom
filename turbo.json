@@ -78,6 +78,18 @@
     "@blossom/qwen#build": {
       "outputs": ["build/**"]
     },
+    "@blossom/zcode#build": {
+      "outputs": ["build/**"]
+    },
+    "@blossom/devin#build": {
+      "outputs": ["build/**"]
+    },
+    "@blossom/codebuddy#build": {
+      "outputs": ["build/**"]
+    },
+    "@blossom/droid#build": {
+      "outputs": ["build/**"]
+    },
     "@blossom/vibe#build": {
       "outputs": ["build/**"]
     },
