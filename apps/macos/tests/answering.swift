@@ -67,9 +67,9 @@ struct RequestWindowTests {
     defer { bench.panel.orderOut(nil) }
 
     let region = try #require(bench.region)
-    let bitmap = try #require(bitmap(of: bench.panel))
-    #expect(hasPixel(in: region, of: bitmap) { $0.green > 0.55 && $0.red < 0.4 })
-    #expect(hasPixel(in: region, of: bitmap) { $0.red > 0.75 && $0.green < 0.5 && $0.blue < 0.45 })
+    let drawn = try #require(bitmap(of: bench.panel))
+    #expect(hasPixel(in: region, of: drawn) { $0.green > 0.55 && $0.red < 0.4 })
+    #expect(hasPixel(in: region, of: drawn) { $0.red > 0.75 && $0.green < 0.5 && $0.blue < 0.45 })
 
     try await clickTheFirstAnswer(in: bench, at: 0.2)
 
@@ -81,7 +81,7 @@ struct RequestWindowTests {
     let lines = (1...2000).map { ChangedLine.added(text: "let line\($0) = \($0)") }
     let change = FileChange(
       fileName: "generated.swift", isNew: true, addedCount: 2000, removedCount: 0, lines: lines)
-    let longTitle = String(repeating: "bun run build --filter everything ", count: 20)
+    let longTitle = String(repeating: "bun run build --filter everything ", count: 4)
     let bench = try await open(
       permission(content: .changes(changes: [change], isCut: true), title: longTitle))
     defer { bench.panel.orderOut(nil) }
@@ -94,6 +94,24 @@ struct RequestWindowTests {
 
     #expect(
       bench.sent == [.resolveRequest(requestIdentifier: "permitted", optionIdentifier: "allow")])
+  }
+
+  @Test func aLongTitleOverALongDiffStillFitsTheCanvasAndRejectAnswers() async throws {
+    let lines = (1...2000).map { ChangedLine.removed(text: "let line\($0) = \($0)") }
+    let change = FileChange(
+      fileName: "generated.swift", isNew: false, addedCount: 0, removedCount: 2000, lines: lines)
+    let longTitle = String(repeating: "bun run build --filter everything ", count: 30)
+    let bench = try await open(
+      permission(content: .changes(changes: [change], isCut: true), title: longTitle))
+    defer { bench.panel.orderOut(nil) }
+
+    let region = try #require(bench.region)
+    #expect(region.maxY <= canvas.height)
+
+    try await clickTheFirstAnswer(in: bench, at: 0.8)
+
+    #expect(
+      bench.sent == [.resolveRequest(requestIdentifier: "permitted", optionIdentifier: "reject")])
   }
 
   @Test func theCommandIsDrawnAndItsKeysStillAnswer() async throws {

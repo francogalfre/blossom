@@ -12,7 +12,7 @@ struct PlanBlockView: View {
       .overlay(alignment: .leading) {
         if block.isQuoted {
           Rectangle()
-            .fill(ThemeColors.hairline)
+            .fill(ThemeColors.textTertiary)
             .frame(width: ThemeSizes.quoteBar)
         }
       }
