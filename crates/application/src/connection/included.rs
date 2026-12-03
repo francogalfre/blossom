@@ -19,11 +19,12 @@ pub enum IncludedAdapter {
     ZCode,
     Devin,
     CodeBuddy,
+    Droid,
     Actions,
 }
 
 impl IncludedAdapter {
-    pub const ALL: [Self; 17] = [
+    pub const ALL: [Self; 18] = [
         Self::Claude,
         Self::Codex,
         Self::Gemini,
@@ -40,10 +41,11 @@ impl IncludedAdapter {
         Self::ZCode,
         Self::Devin,
         Self::CodeBuddy,
+        Self::Droid,
         Self::Actions,
     ];
 
-    pub const AGENTS: [Self; 16] = [
+    pub const AGENTS: [Self; 17] = [
         Self::Claude,
         Self::Codex,
         Self::Gemini,
@@ -60,6 +62,7 @@ impl IncludedAdapter {
         Self::ZCode,
         Self::Devin,
         Self::CodeBuddy,
+        Self::Droid,
     ];
 
     pub fn name(self) -> &'static str {
@@ -80,6 +83,7 @@ impl IncludedAdapter {
             Self::ZCode => "zcode",
             Self::Devin => "devin",
             Self::CodeBuddy => "codebuddy",
+            Self::Droid => "droid",
             Self::Actions => "actions",
         }
     }
@@ -106,6 +110,7 @@ impl IncludedAdapter {
             Self::ZCode => "ZCode",
             Self::Devin => "Devin CLI",
             Self::CodeBuddy => "CodeBuddy Code",
+            Self::Droid => "Droid",
             Self::Actions => "GitHub Actions",
         }
     }
@@ -134,7 +139,8 @@ impl IncludedAdapter {
             | Self::Kimi
             | Self::Qoder
             | Self::ZCode
-            | Self::Devin => (0x00f2_f2f0, 0x0000_0000),
+            | Self::Devin
+            | Self::Droid => (0x00f2_f2f0, 0x0000_0000),
             Self::Vibe => (0x00fa_520f, 0x0000_0000),
             Self::Qwen => (0x0069_50ef, 0x00ff_ffff),
             Self::CodeBuddy => (0x006c_4dff, 0x00ff_ffff),

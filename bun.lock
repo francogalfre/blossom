@@ -73,6 +73,13 @@
         "@blossom/adapter": "workspace:*",
       },
     },
+    "adapters/droid": {
+      "name": "@blossom/droid",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
     "adapters/gemini": {
       "name": "@blossom/gemini",
       "version": "0.3.0",
@@ -182,6 +189,7 @@
         "@blossom/copilot": "workspace:*",
         "@blossom/cursor": "workspace:*",
         "@blossom/devin": "workspace:*",
+        "@blossom/droid": "workspace:*",
         "@blossom/gemini": "workspace:*",
         "@blossom/grok": "workspace:*",
         "@blossom/kimi": "workspace:*",
@@ -703,6 +711,8 @@
     "@blossom/devin": ["@blossom/devin@workspace:adapters/devin"],
 
     "@blossom/domain": ["@blossom/domain@workspace:crates/domain"],
+
+    "@blossom/droid": ["@blossom/droid@workspace:adapters/droid"],
 
     "@blossom/focus": ["@blossom/focus@workspace:plugins/focus"],
 

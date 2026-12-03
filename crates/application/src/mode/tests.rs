@@ -2027,7 +2027,8 @@ fn the_introduction_lists_the_included_agents_and_teaches_the_shortcut_the_user_
             "Qwen Code",
             "ZCode",
             "Devin CLI",
-            "CodeBuddy Code"
+            "CodeBuddy Code",
+            "Droid"
         ]
     );
     assert!(shown.agents.iter().all(|agent| !agent.is_marked));

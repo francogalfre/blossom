@@ -90,6 +90,9 @@
     },
     "adapters/codebuddy": {
       "entry": ["source/main.ts"]
+    },
+    "adapters/droid": {
+      "entry": ["source/main.ts"]
     }
   }
 }

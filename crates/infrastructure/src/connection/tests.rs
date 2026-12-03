@@ -467,6 +467,58 @@ fn hooks_codebuddy_code_was_told_to_turn_off_are_left_as_they_are() {
 }
 
 #[test]
+fn droid_is_found_and_its_hooks_follow_those_of_the_user_in_its_local_settings_and_leave_again() {
+    connects_in_json(
+        IncludedAdapter::Droid,
+        ".local/bin/droid",
+        ".factory/settings.local.json",
+    );
+}
+
+#[test]
+fn hooks_droid_was_told_to_turn_off_are_left_as_they_are() {
+    let home = TemporaryFolder::new("connections-droid-off");
+    program(&home.0.join(".local/bin/droid"));
+    let path = home.0.join(".factory/settings.local.json");
+    let theirs = THEIRS.replacen(
+        "\"hooks\": {",
+        "\"hooks\": {\n    \"hooksDisabled\": true,",
+        1,
+    );
+    write(&path, &theirs);
+    let (connections, reports) = started(&home.0, &home.0.join("tools"));
+    assert_eq!(
+        inspection(&next(&reports), IncludedAdapter::Droid),
+        (Installation::Found, Hooks::LeftAlone(HooksFault::TurnedOff))
+    );
+
+    connections.perform(ConnectionTask::Connect {
+        adapter: IncludedAdapter::Droid,
+        arguments: Vec::new(),
+        trust: PackageTrust::default(),
+    });
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::NotConnected {
+            adapter: IncludedAdapter::Droid,
+            hooks: Hooks::LeftAlone(HooksFault::TurnedOff),
+        }
+    );
+    assert_eq!(fs::read_to_string(&path).unwrap(), theirs);
+
+    write(&path, &theirs.replacen("true", "false", 1));
+    connections.perform(ConnectionTask::Connect {
+        adapter: IncludedAdapter::Droid,
+        arguments: Vec::new(),
+        trust: PackageTrust::default(),
+    });
+    assert!(matches!(
+        report(&reports),
+        ConnectionReport::Connected { .. }
+    ));
+}
+
+#[test]
 fn zcode_is_found_and_its_hooks_nest_turned_on_beside_those_of_the_user_and_leave_again() {
     let home = TemporaryFolder::new("connections-zcode");
     program(&home.0.join(".local/bin/zcode"));
@@ -1010,6 +1062,10 @@ impl AdapterPackages for Packages {
             "codebuddy" => (
                 "codebuddy",
                 &[("settings.json", ".codebuddy/settings.json")],
+            ),
+            "droid" => (
+                "droid",
+                &[("settings.json", ".factory/settings.local.json")],
             ),
             "opencode" => ("opencode", &[]),
             "actions" => ("gh", &[]),

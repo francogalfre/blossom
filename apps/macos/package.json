@@ -20,6 +20,7 @@
     "@blossom/copilot": "workspace:*",
     "@blossom/cursor": "workspace:*",
     "@blossom/devin": "workspace:*",
+    "@blossom/droid": "workspace:*",
     "@blossom/gemini": "workspace:*",
     "@blossom/grok": "workspace:*",
     "@blossom/kimi": "workspace:*",

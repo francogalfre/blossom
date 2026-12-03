@@ -44,13 +44,17 @@ impl Location {
             IncludedAdapter::ZCode => (&[], Some(".zcode/cli/config.json"), Shape::Nested),
             IncludedAdapter::Devin => (&[], Some(".config/devin/config.json"), Shape::Grouped),
             IncludedAdapter::CodeBuddy => (&[], Some(".codebuddy/settings.json"), Shape::Grouped),
+            IncludedAdapter::Droid => (&[], Some(".factory/settings.local.json"), Shape::Grouped),
         };
         Self {
             folders,
             target,
             shape,
-            switch: matches!(adapter, IncludedAdapter::Qwen | IncludedAdapter::CodeBuddy)
-                .then_some("disableAllHooks"),
+            switch: match adapter {
+                IncludedAdapter::Qwen | IncludedAdapter::CodeBuddy => Some("/disableAllHooks"),
+                IncludedAdapter::Droid => Some("/hooks/hooksDisabled"),
+                _ => None,
+            },
         }
     }
 
