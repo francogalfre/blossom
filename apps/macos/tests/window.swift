@@ -79,7 +79,7 @@ struct SettingsWindowTests {
       contentView.cacheDisplay(in: contentView.bounds, to: bitmap)
       return bitmap
     }
-    try await Eventually.wait {
+    try await Eventually.wait(every: Eventually.drawing) {
       painted().map { isOpaque(row: 0, of: $0) && isOpaque(row: $0.pixelsHigh - 1, of: $0) }
         ?? false
     }

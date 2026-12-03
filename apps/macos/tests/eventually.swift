@@ -3,13 +3,14 @@ import AppKit
 @MainActor
 enum Eventually {
   private static let patience = Duration.seconds(10)
-  private static let interval = Duration.milliseconds(20)
+  static let interval = Duration.milliseconds(20)
+  static let drawing = Duration.milliseconds(500)
   private static let step: CGFloat = 4
 
-  static func wait(until isDone: () -> Bool) async throws {
+  static func wait(every pause: Duration = interval, until isDone: () -> Bool) async throws {
     let deadline = ContinuousClock.now + patience
     while !isDone(), ContinuousClock.now < deadline {
-      try await Task.sleep(for: interval)
+      try await Task.sleep(for: pause)
     }
   }
 

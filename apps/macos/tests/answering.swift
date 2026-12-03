@@ -68,15 +68,14 @@ struct RequestWindowTests {
     let bench = try await open(permission(content: .changes(changes: [change], isCut: false)))
     defer { bench.panel.orderOut(nil) }
 
-    let region = try #require(bench.region)
     let added: (Pixel) -> Bool = { $0.green > 0.55 && $0.red < 0.4 }
     let removed: (Pixel) -> Bool = { $0.red > 0.75 && $0.green < 0.5 && $0.blue < 0.45 }
-    try await Eventually.wait {
-      bitmap(of: bench.panel).map {
-        hasPixel(in: region, of: $0, matching: added)
-          && hasPixel(in: region, of: $0, matching: removed)
-      } ?? false
+    try await Eventually.wait(every: Eventually.drawing) {
+      guard let region = bench.region, let drawn = bitmap(of: bench.panel) else { return false }
+      return hasPixel(in: region, of: drawn, matching: added)
+        && hasPixel(in: region, of: drawn, matching: removed)
     }
+    let region = try #require(bench.region)
     let drawn = try #require(bitmap(of: bench.panel))
     #expect(hasPixel(in: region, of: drawn, matching: added))
     #expect(hasPixel(in: region, of: drawn, matching: removed))

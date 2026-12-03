@@ -60,7 +60,7 @@ struct AlertWindowTests {
       contentView.cacheDisplay(in: contentView.bounds, to: bitmap)
       return hasLetters(in: region.insetBy(dx: 0, dy: model.notchSize.height), of: bitmap)
     }
-    try await Eventually.wait { lettered() }
+    try await Eventually.wait(every: Eventually.drawing) { lettered() }
 
     let drawn: CGRect? = toastRegions.last ?? nil
     let region = try #require(drawn)

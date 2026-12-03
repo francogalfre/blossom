@@ -126,11 +126,10 @@ struct ReachTests {
     )
 
     let tileSide = ThemeSpacing.earTrailing + ThemeSizes.tile + ThemeSpacing.earLeading
+    let notchStart: CGFloat = canvas.midX - notch.width / 2
+    let reachesTheTile: (CGRect) -> Bool = { abs(notchStart - $0.minX - tileSide) < 1 }
     model.show(snapshot(in: .live(session: session)))
-    try await Eventually.wait {
-      (regions.last ?? nil).map { abs(canvas.midX - notch.width / 2 - $0.minX - tileSide) < 1 }
-        ?? false
-    }
+    try await Eventually.wait { (regions.last ?? nil).map(reachesTheTile) ?? false }
 
     let reported: CGRect? = regions.last ?? nil
     let region = try #require(reported)
