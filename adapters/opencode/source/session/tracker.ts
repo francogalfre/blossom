@@ -75,6 +75,19 @@ export class SessionTracker {
     }
   }
 
+  adopt(sessionIdentifier: string, directory: string): void {
+    this.#remember(sessionIdentifier, { parentIdentifier: undefined, directory });
+    this.#change(sessionIdentifier, (session) => session, true);
+  }
+
+  isTracking(sessionIdentifier: string): boolean {
+    return this.#sessions.has(sessionIdentifier);
+  }
+
+  release(sessionIdentifier: string): void {
+    this.#close(sessionIdentifier);
+  }
+
   forgetEverything(): void {
     for (const sessionIdentifier of Array.from(this.#sessions.keys())) {
       this.#close(sessionIdentifier);
