@@ -49,6 +49,7 @@ Read the rest when the task touches it.
 | [roadmap/hermes.md](roadmap/hermes.md) | How does Hermes Agent connect through its shell hooks in YAML, run without a shell and allowed by the user one by one, and what of it rests on its documentation and its source alone? Answered: built from its hooks, observing, not yet run against a real Hermes Agent |
 | [roadmap/signin.md](roadmap/signin.md) | Can a plugin sign in to GitHub, GitLab, Linear, Sentry, Vercel or Jira instead of taking a pasted token, and does the OAuth of their MCP servers help? |
 | [roadmap/acting.md](roadmap/acting.md) | Can Blossom reply to, start, queue, interrupt and stop agent sessions from the notch, and what happens to a session the terminal still holds? |
+| [roadmap/remote.md](roadmap/remote.md) | Can Blossom show and answer the sessions of agents on another machine reached with SSH, without a server of its own, and what could a hostile machine do through it? |
 | [roadmap/waiting.md](roadmap/waiting.md) | Can the transcript of the Cursor CLI tell that a session waits for an approval or a question? |
 | [roadmap/typescript.md](roadmap/typescript.md) | Can a plugin be written in TypeScript, and what would the host have to accept? Answered: in AssemblyScript, and in JavaScript run by an engine Blossom brings. |
 | [contributing.md](contributing.md) | How do I set up, work, commit and hand off? |
