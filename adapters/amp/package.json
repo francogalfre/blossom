@@ -1,0 +1,30 @@
+{
+  "name": "@blossom/amp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shows the sessions of Amp: whether a turn works or is done, its first prompt and its folder.",
+  "type": "module",
+  "scripts": {
+    "build": "blossom-adapter",
+    "lint": "tsc --project tsconfig.json",
+    "test": "bun test --timeout 60000 ./tests/module.ts"
+  },
+  "dependencies": {
+    "@blossom/adapter": "workspace:*"
+  },
+  "blossom": {
+    "adapter": {
+      "displayName": "Amp",
+      "tool": {
+        "displayName": "Amp",
+        "program": "amp"
+      },
+      "hooks": [
+        {
+          "template": "plugin.ts",
+          "target": ".config/amp/plugins/blossom.ts"
+        }
+      ]
+    }
+  }
+}

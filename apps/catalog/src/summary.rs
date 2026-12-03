@@ -84,22 +84,36 @@ pub(crate) fn summary(previous: Option<&CatalogIndex>, next: &CatalogIndex) -> V
 }
 
 fn hooks(adapter: &CatalogAdapter, old: Option<&CatalogAdapter>) -> Vec<String> {
-    let installs = match old {
-        Some(_) => "installs other hooks into",
-        None => "installs hooks into",
-    };
     adapter
         .hooks
         .iter()
         .filter(|hook| old.is_none_or(|old| !old.hooks.contains(hook)))
-        .map(move |hook| format!("  {installs} ~/{}", hook.target))
+        .map(move |hook| {
+            let (new, other) = installed(&hook.target);
+            let what = if old.is_some() { other } else { new };
+            format!("  installs {what} into ~/{}", hook.target)
+        })
         .chain(
             old.map_or(&[][..], |old| &old.hooks)
                 .iter()
                 .filter(|hook| !adapter.hooks.iter().any(|kept| kept.target == hook.target))
-                .map(|hook| format!("  no longer installs hooks into ~/{}", hook.target)),
+                .map(|hook| {
+                    format!(
+                        "  no longer installs {} into ~/{}",
+                        installed(&hook.target).0,
+                        hook.target
+                    )
+                }),
         )
         .collect()
+}
+
+fn installed(target: &str) -> (&'static str, &'static str) {
+    if target.ends_with(".ts") {
+        ("a module", "another module")
+    } else {
+        ("hooks", "other hooks")
+    }
 }
 
 fn asks(entry: &CatalogEntry, old: Option<&CatalogEntry>) -> Vec<String> {
@@ -131,6 +145,10 @@ fn asks(entry: &CatalogEntry, old: Option<&CatalogEntry>) -> Vec<String> {
                 .filter(move |value| before.is_none_or(|before| !before.contains(value)))
                 .map(move |value| format!("  asks for {role} {value}"))
         })
+        .chain(
+            (entry.alerts == Some(true) && old.is_none_or(|old| old.alerts != Some(true)))
+                .then(|| "  asks for alerts".to_owned()),
+        )
         .collect()
 }
 
@@ -157,6 +175,7 @@ mod tests {
         .unwrap();
         let mut changed = entry("status", "0.2.0", b"two");
         changed.network.push("api.github.com".to_owned());
+        changed.alerts = Some(true);
         let next = assemble(
             vec![changed, entry("todos", "0.1.0", b"todos")],
             Vec::new(),
@@ -174,6 +193,7 @@ mod tests {
                 format!("Sequence 2, built from commit {COMMIT}."),
                 "Changes status from 0.1.0 to 0.2.0.".to_owned(),
                 "  asks for the host api.github.com".to_owned(),
+                "  asks for alerts".to_owned(),
                 "Adds todos 0.1.0.".to_owned(),
                 "  asks for the host www.githubstatus.com".to_owned(),
                 "Removes news 0.1.0.".to_owned(),
@@ -222,6 +242,17 @@ mod tests {
                     .to_owned(),
                 "  installs hooks into ~/.codex/hooks.json".to_owned(),
             ]
+        );
+    }
+
+    #[test]
+    fn it_says_that_an_adapter_installs_a_module_into_its_agent() {
+        let pi = adapter("pi", "0.1.0", &[(".pi/agent/extensions/blossom.ts", "{}")]).entry;
+        let first = assemble(Vec::new(), vec![pi], None, Vec::new(), COMMIT.to_owned()).unwrap();
+
+        assert_eq!(
+            summary(None, &first)[2],
+            "  installs a module into ~/.pi/agent/extensions/blossom.ts"
         );
     }
 }

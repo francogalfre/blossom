@@ -65,8 +65,9 @@ impl Sandbox {
         situation: Situation,
     ) -> (Result<Answer, PluginFailure>, Changes) {
         let version = situation.contract_version;
+        let opened: BTreeSet<String> = self.hosts.union(&situation.links).cloned().collect();
         self.capabilities.begin(situation);
-        let answer = self.answer(question, version);
+        let answer = self.answer(question, version, &opened);
         (answer, self.capabilities.end())
     }
 
@@ -75,7 +76,12 @@ impl Sandbox {
         self.ask(question, Situation::default()).0
     }
 
-    fn answer(&mut self, question: &Question, version: u32) -> Result<Answer, PluginFailure> {
+    fn answer(
+        &mut self,
+        question: &Question,
+        version: u32,
+        opened: &BTreeSet<String>,
+    ) -> Result<Answer, PluginFailure> {
         match question {
             Question::Indicator => {
                 translation::indicator(&self.call(INDICATOR_EXPORT, &[])?, version)
@@ -85,15 +91,9 @@ impl Sandbox {
                     command_identifier: command.0.clone(),
                 })
                 .map_err(|error| PluginFailure::Unreadable(error.to_string()))?;
-                translation::command(
-                    &self.call(COMMAND_EXPORT, &invocation)?,
-                    &self.hosts,
-                    version,
-                )
+                translation::command(&self.call(COMMAND_EXPORT, &invocation)?, opened, version)
             }
-            Question::Panel => {
-                translation::panel(&self.call(PANEL_EXPORT, &[])?, &self.hosts, version)
-            }
+            Question::Panel => translation::panel(&self.call(PANEL_EXPORT, &[])?, opened, version),
             Question::Wake => translation::wake(&self.call(WAKE_EXPORT, &[])?),
         }
     }

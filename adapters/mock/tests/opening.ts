@@ -22,6 +22,12 @@ test("--waiting leaves several things waiting three seconds in and nothing else 
   expect(new Opening(["--first=edit"]).leavesSeveralWaiting).toBe(false);
 });
 
+test("--without-cancel leaves cancel out of what aurora declares and keeps the rest", () => {
+  expect(new Opening([]).declaresCancel).toBe(true);
+  expect(new Opening(["--without-cancel"]).declaresCancel).toBe(false);
+  expect(new Opening(["--without-cancel"]).agentCount).toBe(2);
+});
+
 test("a name the mock does not ask is ignored", () => {
   const opening = new Opening(["--first=deploy"]);
 

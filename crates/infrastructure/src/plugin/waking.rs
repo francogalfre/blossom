@@ -91,6 +91,7 @@ fn a_plugin_of_the_first_version_keeps_nothing_and_sets_no_alarm() {
         contract_version: 1,
         is_alerting: true,
         kept: String::new(),
+        links: Default::default(),
     };
 
     let (outcome, _) = asked(&host, &reports, command("keep"), first.clone());
@@ -199,6 +200,7 @@ fn situation(is_alerting: bool, kept: &str) -> Situation {
         contract_version: 2,
         is_alerting,
         kept: kept.to_owned(),
+        links: Default::default(),
     }
 }
 

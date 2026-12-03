@@ -1098,6 +1098,7 @@ fn description(contributions: Contributions) -> PluginDescription {
     PluginDescription {
         contract_version: 1,
         asks_for_alerts: false,
+        links: Default::default(),
         display_name: "Plugin".to_owned(),
         logo: None,
         digest: String::new(),

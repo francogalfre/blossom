@@ -1,8 +1,9 @@
 use blossom_domain::agent::AgentIdentity;
-use blossom_domain::session::{Progress, SessionStatus};
+use blossom_domain::session::{Progress, Session, SessionStatus};
 use blossom_domain::time::EpochMilliseconds;
 
 use super::CurrentStage;
+use crate::attention::Attention;
 use crate::state::NotchState;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -28,7 +29,8 @@ impl LiveSession {
             .collect();
         let session = working_sessions
             .iter()
-            .min_by_key(|session| session.since.0)?;
+            .filter(|session| !is_run(session) || !does_an_agent_need_you(state))
+            .min_by_key(|session| (is_run(session), session.since.0))?;
         let activity = session.activity.as_ref();
 
         Some(Self {
@@ -42,4 +44,14 @@ impl LiveSession {
             others_working: working_sessions.len() - 1,
         })
     }
+}
+
+fn is_run(session: &Session) -> bool {
+    !session.stages.is_empty()
+}
+
+fn does_an_agent_need_you(state: &NotchState) -> bool {
+    state.sessions.iter().any(|session| {
+        !is_run(session) && Attention::from(state.priority_of(session)) == Attention::NeedsYou
+    })
 }

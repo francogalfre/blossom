@@ -3,6 +3,7 @@ mod format;
 mod json;
 mod layout;
 mod left;
+mod module;
 mod template;
 mod text;
 mod toml;

@@ -99,6 +99,30 @@
     },
     "adapters/hermes": {
       "entry": ["source/main.ts"]
+    },
+    "adapters/trae": {
+      "entry": ["source/main.ts"]
+    },
+    "adapters/qoderwork": {
+      "entry": ["source/main.ts"]
+    },
+    "adapters/qwenwork": {
+      "entry": ["source/main.ts"]
+    },
+    "adapters/pi": {
+      "entry": ["source/main.ts", "extension.ts"]
+    },
+    "adapters/omp": {
+      "entry": ["source/main.ts", "extension.ts"]
+    },
+    "adapters/gjc": {
+      "entry": ["source/main.ts", "extension.ts"]
+    },
+    "adapters/amp": {
+      "entry": ["source/main.ts", "plugin.ts"]
+    },
+    "adapters/mimo": {
+      "entry": ["source/main.ts", "plugin.ts"]
     }
   }
 }

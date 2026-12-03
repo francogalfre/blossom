@@ -21,6 +21,14 @@ pub enum IncludedAdapter {
     Droid,
     Codewhale,
     Hermes,
+    Trae,
+    QoderWork,
+    QwenWork,
+    Pi,
+    Omp,
+    Gjc,
+    Amp,
+    Mimo,
     Actions,
 }
 
@@ -46,6 +54,14 @@ impl From<connection::IncludedAdapter> for IncludedAdapter {
             connection::IncludedAdapter::Droid => Self::Droid,
             connection::IncludedAdapter::Codewhale => Self::Codewhale,
             connection::IncludedAdapter::Hermes => Self::Hermes,
+            connection::IncludedAdapter::Trae => Self::Trae,
+            connection::IncludedAdapter::QoderWork => Self::QoderWork,
+            connection::IncludedAdapter::QwenWork => Self::QwenWork,
+            connection::IncludedAdapter::Pi => Self::Pi,
+            connection::IncludedAdapter::Omp => Self::Omp,
+            connection::IncludedAdapter::Gjc => Self::Gjc,
+            connection::IncludedAdapter::Amp => Self::Amp,
+            connection::IncludedAdapter::Mimo => Self::Mimo,
             connection::IncludedAdapter::Actions => Self::Actions,
         }
     }
@@ -73,6 +89,14 @@ impl From<IncludedAdapter> for connection::IncludedAdapter {
             IncludedAdapter::Droid => Self::Droid,
             IncludedAdapter::Codewhale => Self::Codewhale,
             IncludedAdapter::Hermes => Self::Hermes,
+            IncludedAdapter::Trae => Self::Trae,
+            IncludedAdapter::QoderWork => Self::QoderWork,
+            IncludedAdapter::QwenWork => Self::QwenWork,
+            IncludedAdapter::Pi => Self::Pi,
+            IncludedAdapter::Omp => Self::Omp,
+            IncludedAdapter::Gjc => Self::Gjc,
+            IncludedAdapter::Amp => Self::Amp,
+            IncludedAdapter::Mimo => Self::Mimo,
             IncludedAdapter::Actions => Self::Actions,
         }
     }

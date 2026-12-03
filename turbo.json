@@ -99,6 +99,30 @@
     "@blossom/hermes#build": {
       "outputs": ["build/**"]
     },
+    "@blossom/trae#build": {
+      "outputs": ["build/**"]
+    },
+    "@blossom/qoderwork#build": {
+      "outputs": ["build/**"]
+    },
+    "@blossom/qwenwork#build": {
+      "outputs": ["build/**"]
+    },
+    "@blossom/pi#build": {
+      "outputs": ["build/**"]
+    },
+    "@blossom/omp#build": {
+      "outputs": ["build/**"]
+    },
+    "@blossom/gjc#build": {
+      "outputs": ["build/**"]
+    },
+    "@blossom/amp#build": {
+      "outputs": ["build/**"]
+    },
+    "@blossom/mimo#build": {
+      "outputs": ["build/**"]
+    },
     "@blossom/landing#build": {
       "inputs": [
         "$TURBO_DEFAULT$",

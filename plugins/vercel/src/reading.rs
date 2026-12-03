@@ -1,7 +1,7 @@
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
 
-use blossom_plugin::{MAXIMUM_INDICATOR_LENGTH, NetworkResponse, Refusal, network};
+use blossom_second::{MAXIMUM_INDICATOR_LENGTH, NetworkResponse, Refusal, network};
 
 use crate::answer::{Answer, Refused};
 use crate::deployment::Deployment;

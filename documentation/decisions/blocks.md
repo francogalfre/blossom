@@ -20,5 +20,21 @@
 - A plugin that reads files and has no network cannot offer a link, even to a page that would be harmless.
 - A plugin cannot say that something needs the user, and cannot draw an amount in a color.
 - On a Blossom from before, a plugin that uses a meter or a link has no panel, and finds out only from the detail of the failure. Letting a plugin know which blocks its host draws is specified in [../roadmap/blocks.md](../roadmap/blocks.md), not built.
-- Rejected: a state chip, which would put the words of a plugin in a state color. A catalog of icons, a separator, large figures and a sparkline, for the reasons in [../roadmap/blocks.md](../roadmap/blocks.md). A field of its own for the hosts a plugin opens, which would let a plugin without the network send what it read. A progress as a fraction between 0 and 1, which the adapter protocol does not use and which brings values to refuse that whole numbers cannot hold. Reading an unknown block as nothing, and a version 2.
+- Rejected: a state chip, which would put the words of a plugin in a state color. A catalog of icons, a separator, large figures and a sparkline, for the reasons in [../roadmap/blocks.md](../roadmap/blocks.md). A field of its own for the hosts a plugin opens, which would let a plugin without the network send what it read; revised below, with the network as its condition. A progress as a fraction between 0 and 1, which the adapter protocol does not use and which brings values to refuse that whole numbers cannot hold. Reading an unknown block as nothing, and a version 2.
 - This replaces the consequence of [contract.md](contract.md) that a plugin cannot link to a web page from its panel.
+
+## Hosts a plugin only links to
+
+Decided in December 2026.
+
+**What was wrong.** A link had to be on a host of the network, and a plugin that keeps a token may ask for no host without one, so that a token a host echoes has nowhere else to go ([credentials.md](credentials.md)). `plugins/reviews` and `plugins/vercel` link to the pages of GitHub and Vercel and read their APIs with a token, so each declared a credential for `github.com` or `vercel.com`, which it never asks anything, and the Plugins pane offered a second field of a token that had to stay empty. Nothing in the pane was wrong: it offered a field for every credential the manifest declared. So the fix is in the contract.
+
+**Decision.** Version 2 of the contract adds `permissions.links`, the hosts a plugin only links to, written as hosts are, never the machine or a host written as a number, 32 at most. A host there is reached by no request, takes no credential and is no capability to grant. A link to it is accepted only while some host of the network of the plugin is granted, which keeps "a plugin without the network has no link", the reason the field was rejected above. Opening stays a gesture of the user, `https` only, with the whole address shown under the label. Version 1 is frozen, so a plugin that wants it says `contractVersion: 2`; `reviews` and `vercel` moved to version 2, 0.2.0, for it.
+
+**Consequences.**
+
+- A plugin with a token links to the pages of its service, and the pane offers one field of a token per host it reads.
+- A host the plugin only links to can still receive what the plugin puts in an address, as a granted host could, but only when the user clicks a link whose address is shown whole.
+- The hosts under `links` are not listed in the Plugins pane nor in an entry of the catalog, and the catalog does not compare them with the module it adds: they give no access, and each address is shown before it opens.
+- `reviews` 0.2.0 and `vercel` 0.2.0 do not load in a Blossom that speaks only version 1.
+- Rejected: letting a link open the parent domain of a granted host, `github.com` beside `api.github.com`, which reads a public suffix wrong and grants what nobody declared; hiding the field of a token for a host the plugin never sends to, which the core cannot know; dropping the rule that a plugin with a token asks for no host without one.

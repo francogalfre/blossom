@@ -34,7 +34,7 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 7 | Codex | high | The thirteen checks of its guide |
 | 8 | Gemini CLI | high | The thirteen checks of its guide |
 | 9 | Cursor CLI | high | The thirteen checks of its guide, starting with the order of the fields of a payload |
-| 10 | OpenCode | high | The twenty-two checks of its guide: the service it finds, a permission and a question answered from Blossom, and from 14, on the branch `opencode/acting`, a reply to a session open in the terminal, the queue, a session started and closed over standard input, Stop and Interrupt from the steering form, and the sessions Blossom started interrupted when the adapter ends |
+| 10 | OpenCode | high | The twenty-five checks of its guide: the service it finds, a permission and a question answered from Blossom, and from 14, on the branch `opencode/acting`, a session started from the notch and what it asks, a reply to a session open in the terminal, the queue, Stop and Interrupt, no service, a close over standard input, and the sessions Blossom started interrupted when it quits |
 | 11 | GitHub Copilot CLI | high | The fifteen checks of its guide, starting with the payload on standard input and the process of a hook; nobody has run them yet |
 | 12 | VoiceOver | high | The pass of [../quality.md](../quality.md) |
 | 13 | Adapters from the catalog | high | Checking, an update tried and kept, one that does not start and goes back, other hooks and Repair, a revocation, keyboard and VoiceOver, a package written by hand |
@@ -74,6 +74,14 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 47 | Codewhale | high | The thirteen checks of its guide, starting with the variables and the payloads, the process of a hook and the switch of the hooks; and its `config.toml` kept byte for byte; nobody has run them yet |
 | 48 | Hermes Agent | high | The twelve checks of its guide, starting with the payloads, the process of the gateway, the prompts of approval and the nine approvals of the hooks; and its `config.yaml` kept byte for byte; nobody has run them yet |
 | 49 | A new session | medium | The command bar and `N` in peek, the field and its keys, the folder panel of macOS opened from the notch, a refusal, the remembered folders, with a hand and VoiceOver; the panel was seen only in the window of a test |
+| 50 | Trae | high | The six checks of its guide, starting with the sandbox, a confirmation shown as needing you and the imported hooks of Claude Code; nobody has run them yet |
+| 51 | QoderWork | high | The five checks of its guide, starting with a permission shown as needing you and never held, a subagent and the restart; nobody has run them yet |
+| 52 | QwenWork | high | The five checks of its guide, the same as those of QoderWork; nobody has run them yet |
+| 53 | Pi | high | The nine checks of its guide, starting with the module loaded without an error, a dialog of an extension, a reload and Pi without Blossom; nobody has run them yet |
+| 54 | Oh My Pi | high | The nine checks of its guide, starting with the module loaded, an approval, a plan approved and sent back from the notch, and Oh My Pi without Blossom; nobody has run them yet |
+| 55 | Gajae-Code | high | The eight checks of its guide, starting with the module loaded, `ask` shown as needing you, a turn that compacts its context and Gajae-Code without Blossom; nobody has run them yet |
+| 56 | Amp | high | The seven checks of its guide, starting with the plugin listed, a turn with no step, two threads and Amp without Blossom; nobody has run them yet |
+| 57 | MiMoCode | high | The eight checks of its guide, starting with the plugin loaded, a step shown once, a permission shown as needing you, a subagent and MiMoCode without Blossom; nobody has run them yet |
 
 ### 1. Requests and the keyboard
 
@@ -285,7 +293,7 @@ Write `~/Library/Application Support/Blossom Development/configuration.json`, th
 
 ### 10. OpenCode
 
-"Checks by hand" in [`../../adapters/opencode/README.md`](../../adapters/opencode/README.md#checks-by-hand), twenty-two steps. The adapter has not been run against a real OpenCode; it was tested against a server that speaks what the source of OpenCode 2.4.3 says. Steps 14 to 22 act on OpenCode and exist on the branch `opencode/acting`, whose adapter declares `start`, `prompt` and `cancel`: the branch waits for them, run against a real OpenCode, before it is merged, as "Acting on sessions" below asks of every adapter. Steps 14 to 18 and 21 use the reply panel, the steering form and the switch of Settings > Agents; 19, 20 and 22 drive the adapter over its standard input, since no screen closes a session. They cover checks 12 and 13 of [acting.md](acting.md#not-verified).
+"Checks by hand" in [`../../adapters/opencode/README.md`](../../adapters/opencode/README.md#checks-by-hand), twenty-five steps. The adapter has not been run against a real OpenCode; it was tested against a server that speaks what the source of OpenCode 2.4.3 says. Steps 14 to 25 act on OpenCode and exist on the branch `opencode/acting`, whose adapter declares `start`, `prompt` and `cancel`: the branch waits for them, run against a real OpenCode, before it is merged, as "Acting on sessions" below asks of every adapter. All but 24 use the app: the switch of Settings > Agents, the new session panel, the reply panel and the steering form; 24 drives the adapter over its standard input, since no screen closes a session. They cover checks 12 and 13 of [acting.md](acting.md#not-verified).
 
 ### 11. GitHub Copilot CLI
 
@@ -379,9 +387,9 @@ Add the sample and turn it on as under Settings above. The scripts are in "Drawi
 
 **A token.** Follow "Trying it by hand" in `plugins/linear/README.md` with a personal key of Linear that only reads: keep it, see the chip say "Needs its token" until "Sending with its token" is on, then the count; reach the field, Keep, Delete and the switch with `Tab`, and check that VoiceOver reads "Token of Linear for api.linear.app" and announces a token that was not kept. Type a token with a space: "Not kept" shows. Lock the Mac and wake it with the plugin on: no dialog. Delete it, remove the plugin, and check in Keychain Access that no item of the service `Blossom plugin credential` is left. A development build that is not signed may be refused by the data protection keychain; the pane then says the token was not kept.
 
-**Reviews.** Pending, and only in a signed build, since the Keychain refuses an unsigned development build: follow "Trying it by hand" in `plugins/reviews/README.md` with a fine-grained token of GitHub that only reads pull requests and commit statuses. Check that the two groups match the searches `is:pr is:open review-requested:@me` and `is:pr is:open author:@me` on GitHub, that a pull request with failing checks adds `1 failing` to the chip and the red cross to its row, that the links open the pull requests, that "Only within" narrows both groups, and that the field of `github.com` can stay empty. Write down what GitHub answers without a token and whether the checks show with a fine-grained token, which its README lists as not verified.
+**Reviews.** Pending, and only in a signed build, since the Keychain refuses an unsigned development build: follow "Trying it by hand" in `plugins/reviews/README.md` with a fine-grained token of GitHub that only reads pull requests and commit statuses. Check that the two groups match the searches `is:pr is:open review-requested:@me` and `is:pr is:open author:@me` on GitHub, that a pull request with failing checks adds `1 failing` to the chip and the red cross to its row, that the links open the pull requests, that "Only within" narrows both groups, and that the pane offers no field of a token for `github.com`. Write down what GitHub answers without a token and whether the checks show with a fine-grained token, which its README lists as not verified.
 
-**A token of Vercel.** Pending, and only in a build signed with a team, since the development build cannot keep a token: follow "Trying it by hand" in `plugins/vercel/README.md` with a token scoped to one team or one project. Keep the token for `api.vercel.com` only and leave the field of `vercel.com` empty. See the chip say "Needs the network", then "Needs its token", then what is building, queued or failed; compare the panel with the Deployments tab of the dashboard and open a link; fill Team for a token of the whole account; push a commit and see "1 building"; revoke the token in Vercel and see "Token refused"; delete it, remove the plugin, and check in Keychain Access that no item of the service `Blossom plugin credential` is left for `api.vercel.com`. Its fixtures were written by hand from the documentation, never read from the real API, so note any field, state or order that differs.
+**A token of Vercel.** Pending, and only in a build signed with a team, since the development build cannot keep a token: follow "Trying it by hand" in `plugins/vercel/README.md` with a token scoped to one team or one project. Keep the token for `api.vercel.com`, the one field of a token it has; `vercel.com` has none. See the chip say "Needs the network", then "Needs its token", then what is building, queued or failed; compare the panel with the Deployments tab of the dashboard and open a link; fill Team for a token of the whole account; push a commit and see "1 building"; revoke the token in Vercel and see "Token refused"; delete it, remove the plugin, and check in Keychain Access that no item of the service `Blossom plugin credential` is left for `api.vercel.com`. Its fixtures were written by hand from the documentation, never read from the real API, so note any field, state or order that differs.
 
 **In AssemblyScript.** Run `bun run build` in `sdks/assemblyscript/examples/status` and in `sdks/assemblyscript/examples/manifest`, remove Status and Manifest if they are added, and add `build/status.wasm` and `build/manifest.wasm` of those folders: each must behave exactly as its Rust above, chip, panel, Refresh and grants. Then `bun run plugin tides assemblyscript`, `bun install`, `bun run build` in `plugins/tides` and add `plugins/tides/build/tides.wasm`: a chip "Tides Ready"; delete `plugins/tides` afterwards.
 
@@ -810,6 +818,38 @@ In dev, with `"acting": ["aurora"]` in the mock's entry of `adapters/mock/local.
 8. **Forgetting.** Click the cross of `one`. *Does it leave the list and `state.json`, next to `local.json`?*
 9. **Leaving.** Type, then click in another app. *Does the panel close, and does it open empty next time?*
 10. **VoiceOver.** The field says "What should it do"; each agent and folder is a button that says whether it is chosen; the cross says "Forget one"; "Asks you before" is a picker.
+
+### 50. Trae
+
+"Checks by hand" in [`../../adapters/trae/README.md`](../../adapters/trae/README.md#checks-by-hand), six steps. The adapter was written from the documentation of Trae and has not been run against a real one. The checks need Trae connected, with its global hooks on in Run Automatically Locally: a turn, a confirmation and a question shown as needing you, the sandbox, the imported hooks of Claude Code and quitting Trae. Write down the release of Trae. What the documentation does not show is "Not verified" in [trae.md](trae.md#not-verified).
+
+### 51. QoderWork
+
+"Checks by hand" in [`../../adapters/qoderwork/README.md`](../../adapters/qoderwork/README.md#checks-by-hand), five steps. The adapter was written from the documentation of QoderWork and has not been run against a real one. The checks need QoderWork connected and opened again: a turn, a permission shown as needing you, a failed call, a subagent and quitting it. Write down the release of QoderWork. What the documentation does not show is "Not verified" in [qoderwork.md](qoderwork.md#not-verified).
+
+### 52. QwenWork
+
+"Checks by hand" in [`../../adapters/qwenwork/README.md`](../../adapters/qwenwork/README.md#checks-by-hand), five steps, those of QoderWork with QwenWork connected and opened again. Write down the release of QwenWork and whether it is the English or the Chinese one. What the documentation does not show is "Not verified" in [qwenwork.md](qwenwork.md#not-verified).
+
+### 53. Pi
+
+"Checks by hand" in [`../../adapters/pi/README.md`](../../adapters/pi/README.md#checks-by-hand), nine steps. The adapter and its module were written from the documentation and the source of Pi and have not been run against a real one: the module was loaded into a double of the API of extensions. The checks need Pi connected, which writes `~/.pi/agent/extensions/blossom.ts`: the module loads without an error in the binary of Pi and in the one of npm, a turn and a tool, a dialog of an extension shown as needing you, `/reload` and `/new`, the end of a session and a killed `pi`, Pi without Blossom, which must notice nothing, the terminal, and Disconnect, which deletes the module alone. Write down the release of Pi and how it was installed.
+
+### 54. Oh My Pi
+
+"Checks by hand" in [`../../adapters/omp/README.md`](../../adapters/omp/README.md#checks-by-hand), nine steps. The adapter and its module were written from the documentation and the source of Oh My Pi and have not been run against a real one. The checks need Oh My Pi connected, which writes `~/.omp/agent/extensions/blossom.ts`: the module listed and on in `/extensions`, a turn, a tool, `ask` and an approval in `always-ask` shown as needing you, a plan approved from the notch, sent back with a note, and answered in Oh My Pi, which must withdraw the panel, `/new` and the end, Oh My Pi without Blossom, and Disconnect. Write down the release of Oh My Pi.
+
+### 55. Gajae-Code
+
+"Checks by hand" in [`../../adapters/gjc/README.md`](../../adapters/gjc/README.md#checks-by-hand), eight steps. The adapter and its module were written from the documentation and the source of Gajae-Code and have not been run against a real one: the module was loaded into a double of its API of extensions. The checks need Gajae-Code connected, which writes `~/.gjc/agent/extensions/blossom.ts`: the module listed in `/extensions`, a turn and a tool, `ask` shown as needing you, a turn that compacts its context and stays working, `/new` and the end, Gajae-Code without Blossom, and Disconnect. Write down the release of Gajae-Code.
+
+### 56. Amp
+
+"Checks by hand" in [`../../adapters/amp/README.md`](../../adapters/amp/README.md#checks-by-hand), seven steps. The adapter and its plugin were written from the documentation of Amp, which is closed, and have not been run against a real one: the plugin was loaded into a double of its plugin API written from its documentation and its published types. The checks need Amp connected, which writes `~/.config/amp/plugins/blossom.ts`: the plugin listed by `amp plugins list` with its two events, a turn, a tool that runs as without Blossom and shows no step, two threads, quitting Amp, Amp without Blossom, and Disconnect. Write down the version of Amp, and whether the process of the plugin holds the terminal of `amp`, which the jump to the terminal needs.
+
+### 57. MiMoCode
+
+"Checks by hand" in [`../../adapters/mimo/README.md`](../../adapters/mimo/README.md#checks-by-hand), eight steps. The adapter and its plugin were written from the source of MiMoCode and have not been run against a real one: the plugin was loaded into a double of its plugin API. The checks need MiMoCode connected, which writes `~/.config/mimocode/plugins/blossom.ts`: it starts with no error, a turn, a tool shown as one step, a permission shown as needing you, a subagent with no tile of its own, quitting it, MiMoCode without Blossom, and Disconnect. Write down the release of MiMoCode and how it was installed.
 
 ## Afterwards
 
