@@ -6,7 +6,7 @@ OpenCode 2 runs one background service per user, which the terminal, the desktop
 You need:
 
 - Blossom. It includes this adapter and the Bun that runs it; from a clone, `bun run build` makes one.
-- OpenCode 2, which runs the background service. Read from the source of `v2.4.3`, and not yet run against a real OpenCode. OpenCode 1 has no such service unless it is started with `--port`, and the adapter does not connect to it.
+- OpenCode 2, which runs the background service. Read from the source of `v2.4.3`. The maintainer tried it by hand against a real OpenCode on 3 December 2026, and it worked; which version of OpenCode it was is not written down. OpenCode 1 has no such service unless it is started with `--port`, and the adapter does not connect to it.
 
 How it is built, what was read and what is not verified is in [../../documentation/roadmap/opencode.md](../../documentation/roadmap/opencode.md).
 
@@ -61,7 +61,7 @@ Turn the adapter off in the Agents pane of settings, then Disconnect it; one add
 
 ## Acting on sessions
 
-Off until you turn on "Let Blossom act on the sessions of OpenCode" in Settings > Agents. The adapter declares `start`, `prompt` and `cancel` for OpenCode; see [the protocol](../../documentation/architecture/protocol.md#acting-on-a-session). With the switch on, a new session of OpenCode starts from the new session panel, `N` in peek or "New session" in the command bar, as [the notch](../../documentation/product/notch.md#new-session) says; the reply panel opens for an OpenCode session from its toast of done and from its detail with `R`; the steering form of a session that works shows Stop, Interrupt and Queue. No screen of Blossom closes a session, so closing is reached only over the adapter's standard input. **This branch waits for checks 14 to 25 below, run against a real OpenCode, before the adapter declares these capabilities on `main`.**
+Off until you turn on "Let Blossom act on the sessions of OpenCode" in Settings > Agents. The adapter declares `start`, `prompt` and `cancel` for OpenCode; see [the protocol](../../documentation/architecture/protocol.md#acting-on-a-session). With the switch on, a new session of OpenCode starts from the new session panel, `N` in peek or "New session" in the command bar, as [the notch](../../documentation/product/notch.md#new-session) says; the reply panel opens for an OpenCode session from its toast of done and from its detail with `R`; the steering form of a session that works shows Stop, Interrupt and Queue. No screen of Blossom closes a session, so closing is reached only over the adapter's standard input.
 
 - **A new session** is `POST /api/session` with the folder you chose, as Blossom sends it, and permission rules of its own; no agent and no model are named, so OpenCode uses your default agent and model, as for any new session. The adapter announces the session, then answers with its identifier.
 - **It asks before commands, or before commands and edits.** OpenCode allows everything by default and lets a client add rules to one session, after those of the agent, the last match winning. So the adapter reads the rules of your default agent for that folder, `GET /api/agent`, and gives the session, for `shell`, and for `edit` too when you chose "every edit": a rule that asks for everything, then each rule of the agent for that action, with `allow` turned into `ask`. A command your configuration denies stays denied; one it allows asks. Approvals you saved with "Allow always" in OpenCode still allow, as OpenCode applies them, and so does a plugin of yours that decides permissions. Other actions, such as web fetches and tools of MCP servers, follow your configuration. Subagents of the session inherit its rules. If the adapter cannot read the rules, it starts nothing.
@@ -74,7 +74,7 @@ Off until you turn on "Let Blossom act on the sessions of OpenCode" in Settings 
 
 ## Checks by hand
 
-The adapter was tested against a server that speaks what the source of OpenCode 2.4.3 says, never against OpenCode: OpenCode needs a provider to work. Each check below needs OpenCode 2 and a provider. Write down what the line in italics asks.
+The adapter was tested against a server that speaks what the source of OpenCode 2.4.3 says. The maintainer tried it by hand against a real OpenCode on 3 December 2026, and it worked; the checks below are the list to run again when OpenCode or the adapter changes. Each check below needs OpenCode 2 and a provider. Write down what the line in italics asks.
 
 Prepare once: run Blossom with the adapter, then, in another terminal, `cd "$(mktemp -d)"` and `opencode`.
 
@@ -92,7 +92,7 @@ Prepare once: run Blossom with the adapter, then, in another terminal, `cd "$(mk
 12. **The service stops.** Run `opencode service stop`, or quit every OpenCode. *Do the tiles leave the notch? When OpenCode starts again and you ask `hi`, does the tile come back?*
 13. **A second client.** With the terminal open, ask something from the desktop app of OpenCode. *Does its session show too?*
 
-The next checks act on OpenCode, and the branch `opencode/acting` waits for them. Run them in order: each builds on the one before. All but 24 use the app; 24 drives the adapter over its standard input, since no screen closes a session. Use a scratch folder, `cd "$(mktemp -d)"`, and write down the release of `opencode`. Keep `opencode` open in a terminal in that folder unless a check says otherwise, so its background service runs.
+The next checks act on OpenCode. Run them in order: each builds on the one before. All but 24 use the app; 24 drives the adapter over its standard input, since no screen closes a session. Use a scratch folder, `cd "$(mktemp -d)"`, and write down the release of `opencode`. Keep `opencode` open in a terminal in that folder unless a check says otherwise, so its background service runs.
 
 14. **The switch.** Open Settings > Agents. *Is there "Let Blossom act on the sessions of OpenCode", off?* Turn it on. *Does `"acting": ["opencode"]` appear in the entry of the adapter in the configuration?* If there is no switch, the adapter is not running or Blossom did not read `capabilities` from its manifest: look at its standard error.
 15. **A new session asks before commands.** Press `N` in peek, or choose "New session" in the command bar. *Is OpenCode offered as an agent?* Pick it, "Choose a folder…" the scratch folder, "Asks you before" Commands, type `run the shell command touch probe.txt` and press `⌘↩`. *Does the panel close, the tile of the new session appear named after the folder, and a request `shell touch probe.txt` come to the notch?* Reject it: *no `probe.txt` exists.* In OpenCode's terminal, list the sessions: *is the new one there, in that folder, with your default agent and model?* If no request comes and the file exists, the rules of the session did not take: a session Blossom starts asked nothing, which must never happen; stop and report it. If the panel says "Not started: OpenCode refused it.", look at the adapter's standard error.

@@ -99,7 +99,7 @@ A subagent is a session of its own whose `parentID` is the session that started 
 
 ## Acting on sessions
 
-Step 3 of [acting.md](acting.md) for OpenCode: the adapter's side of `session/new`, `session/prompt`, `session/cancel` and `session/close`, on the branch `opencode/acting`. **The branch waits:** it is merged only once checks 14 to 25 of [the adapter's guide](../../adapters/opencode/README.md#checks-by-hand), which cover checks 12 and 13 of [acting.md](acting.md#not-verified), have been run against a real OpenCode, as surface 30 of [checks.md](checks.md) asks before an adapter declares a capability. Read on 2 December 2026 from the source at the tag `v2.4.3`, commit [`4e517ca4`](https://github.com/anomalyco/opencode/tree/4e517ca4987fd57daffef1b47dd16c31c165b114), still the latest release that day, and the [server](https://opencode.ai/docs/server/) and [permissions](https://opencode.ai/docs/permissions/) pages of the documentation. OpenCode was not run; the adapter was tested against a server in the tests that speaks what the source says.
+Step 3 of [acting.md](acting.md) for OpenCode: the adapter's side of `session/new`, `session/prompt`, `session/cancel` and `session/close`. The maintainer tried it by hand against a real OpenCode on 3 December 2026, and it worked, as surface 30 of [checks.md](checks.md) asks before an adapter declares a capability; checks 14 to 25 of [the adapter's guide](../../adapters/opencode/README.md#checks-by-hand), which cover checks 12 and 13 of [acting.md](acting.md#not-verified), are the list to run again when OpenCode or the adapter changes. Read on 2 December 2026 from the source at the tag `v2.4.3`, commit [`4e517ca4`](https://github.com/anomalyco/opencode/tree/4e517ca4987fd57daffef1b47dd16c31c165b114), still the latest release that day, and the [server](https://opencode.ai/docs/server/) and [permissions](https://opencode.ai/docs/permissions/) pages of the documentation. The research did not run OpenCode; the adapter was tested against a server in the tests that speaks what the source says, before the maintainer's trial.
 
 ### What was read
 
@@ -151,7 +151,7 @@ Built in `adapters/opencode`, with the commit scope `opencode`; its first commit
 
 ## Not verified
 
-Each of these needs OpenCode 2.x running with a provider. The checks are under "Checks by hand" in [`adapters/opencode/README.md`](../../adapters/opencode/README.md).
+Each of these needs OpenCode 2.x running with a provider. The checks are under "Checks by hand" in [`adapters/opencode/README.md`](../../adapters/opencode/README.md). The maintainer's trial of 3 December 2026 showed that acting on OpenCode works; it was not written down check by check, nor with which version of OpenCode, so each item below stays as it is until a check settles it.
 
 1. That a terminal session of 2.4.3 registers the service where the source says, and that the stream carries the events of every client.
 2. That a permission answered in Blossom withdraws the prompt of the terminal, and one answered in the terminal reaches the adapter as `permission.replied`.
