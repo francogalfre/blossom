@@ -9,6 +9,7 @@ export type { AskedRequest, HookAgent } from "./format/agent.ts";
 export { allow, allowWithInput, deny, type HookDecision } from "./format/decision.ts";
 export type { HookDialect } from "./format/dialect.ts";
 export type { HookEvent } from "./format/event.ts";
+export { readChanges } from "./git/changes.ts";
 export { labelOfToolCall } from "./format/label.ts";
 export { readHookEvent } from "./format/payload.ts";
 export { listenForHookEvents } from "./format/server.ts";
@@ -19,6 +20,12 @@ export { HookSessionTracker } from "./format/tracker.ts";
 export { type HookReceiver, listenForHooks } from "./hook/listener.ts";
 export { terminalCapture, terminalHeaders } from "./hook/terminal.ts";
 export type { AgentCapabilities, Approval, StopReason } from "./protocol/acting.ts";
+export type {
+  ChangedFile,
+  ChangesRequest,
+  FileChange,
+  SessionChanges,
+} from "./protocol/changes.ts";
 export type { LimitsReader, LimitsReading, LimitsSource, LimitWindow } from "./protocol/limits.ts";
 export type { AdapterManifest, AgentManifest, Logo } from "./protocol/manifest.ts";
 export type {
