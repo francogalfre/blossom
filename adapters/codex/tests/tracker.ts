@@ -223,3 +223,16 @@ test("a session is named after its first prompt and its folder, not after a suba
     "second Explain the reducer undefined undefined",
   ]);
 });
+
+test("a session is placed in the terminal the hook of its prompt found", () => {
+  const scene = openScene();
+  const terminal = { device: "/dev/ttys004", program: "Apple_Terminal" };
+
+  scene.tracker.observe(eventOf(hook("first", "SessionStart"), undefined, terminal));
+  scene.tracker.observe(
+    eventOf(hook("first", "UserPromptSubmit", { prompt: "hi" }), 4821, terminal),
+  );
+  scene.tracker.observe(eventOf(hook("first", "PreToolUse", { tool_name: "Bash" }), 4821));
+
+  expect(scene.host.places).toEqual(["first in Apple_Terminal /dev/ttys004"]);
+});

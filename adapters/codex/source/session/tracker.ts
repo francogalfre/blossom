@@ -59,6 +59,7 @@ export class SessionTracker {
     this.#names.observe(event.sessionIdentifier, {
       folder: event.subagentIdentifier === undefined ? event.folder : undefined,
       promptTitle: event.name === "UserPromptSubmit" ? event.promptTitle : undefined,
+      terminal: event.terminal,
     });
     this.#sessions.set(event.sessionIdentifier, {
       ...session,
