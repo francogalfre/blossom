@@ -15,6 +15,7 @@
     "@blossom/antigravity": "workspace:*",
     "@blossom/bridge": "workspace:*",
     "@blossom/claude": "workspace:*",
+    "@blossom/codewhale": "workspace:*",
     "@blossom/codex": "workspace:*",
     "@blossom/copilot": "workspace:*",
     "@blossom/cursor": "workspace:*",

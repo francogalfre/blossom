@@ -16,11 +16,12 @@ pub enum IncludedAdapter {
     Vibe,
     Qoder,
     Qwen,
+    Codewhale,
     Actions,
 }
 
 impl IncludedAdapter {
-    pub const ALL: [Self; 14] = [
+    pub const ALL: [Self; 15] = [
         Self::Claude,
         Self::Codex,
         Self::Gemini,
@@ -34,10 +35,11 @@ impl IncludedAdapter {
         Self::Vibe,
         Self::Qoder,
         Self::Qwen,
+        Self::Codewhale,
         Self::Actions,
     ];
 
-    pub const AGENTS: [Self; 13] = [
+    pub const AGENTS: [Self; 14] = [
         Self::Claude,
         Self::Codex,
         Self::Gemini,
@@ -51,6 +53,7 @@ impl IncludedAdapter {
         Self::Vibe,
         Self::Qoder,
         Self::Qwen,
+        Self::Codewhale,
     ];
 
     pub fn name(self) -> &'static str {
@@ -68,6 +71,7 @@ impl IncludedAdapter {
             Self::Vibe => "vibe",
             Self::Qoder => "qoder",
             Self::Qwen => "qwen",
+            Self::Codewhale => "codewhale",
             Self::Actions => "actions",
         }
     }
@@ -91,6 +95,7 @@ impl IncludedAdapter {
             Self::Vibe => "Mistral Vibe",
             Self::Qoder => "Qoder CLI",
             Self::Qwen => "Qwen Code",
+            Self::Codewhale => "Codewhale",
             Self::Actions => "GitHub Actions",
         }
     }
@@ -117,7 +122,8 @@ impl IncludedAdapter {
             | Self::Grok
             | Self::Kiro
             | Self::Kimi
-            | Self::Qoder => (0x00f2_f2f0, 0x0000_0000),
+            | Self::Qoder
+            | Self::Codewhale => (0x00f2_f2f0, 0x0000_0000),
             Self::Vibe => (0x00fa_520f, 0x0000_0000),
             Self::Qwen => (0x0069_50ef, 0x00ff_ffff),
             Self::Gemini => (0x008e_75b2, 0x0000_0000),

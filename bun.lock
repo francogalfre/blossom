@@ -38,6 +38,13 @@
         "@blossom/adapter": "workspace:*",
       },
     },
+    "adapters/codewhale": {
+      "name": "@blossom/codewhale",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
     "adapters/codex": {
       "name": "@blossom/codex",
       "version": "0.4.0",
@@ -156,6 +163,7 @@
         "@blossom/antigravity": "workspace:*",
         "@blossom/bridge": "workspace:*",
         "@blossom/claude": "workspace:*",
+        "@blossom/codewhale": "workspace:*",
         "@blossom/codex": "workspace:*",
         "@blossom/copilot": "workspace:*",
         "@blossom/cursor": "workspace:*",
@@ -661,6 +669,8 @@
     "@blossom/claude": ["@blossom/claude@workspace:adapters/claude"],
 
     "@blossom/clocks": ["@blossom/clocks@workspace:plugins/clocks"],
+
+    "@blossom/codewhale": ["@blossom/codewhale@workspace:adapters/codewhale"],
 
     "@blossom/codex": ["@blossom/codex@workspace:adapters/codex"],
 

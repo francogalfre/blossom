@@ -420,6 +420,46 @@ fn hooks_qwen_code_was_told_to_turn_off_are_left_as_they_are_and_said_so() {
     ));
 }
 
+#[test]
+fn codewhale_is_found_and_its_entries_and_switch_follow_those_of_the_user_and_leave_again() {
+    connects_in_toml(
+        IncludedAdapter::Codewhale,
+        ".local/bin/codewhale",
+        ".codewhale/config.toml",
+        "# mine\nmodel = \"deepseek-v4-pro\"\n\n[tui]\ntheme = \"dark\"\n",
+        "\n",
+    );
+}
+
+#[test]
+fn hooks_codewhale_was_told_to_turn_off_are_left_as_they_are_and_said_so() {
+    let home = TemporaryFolder::new("connections-codewhale-off");
+    program(&home.0.join(".local/bin/codewhale"));
+    let path = home.0.join(".codewhale/config.toml");
+    let theirs = "[hooks]\nenabled = false\n\n[[hooks.hooks]]\nevent = \"turn_end\"\ncommand = \"say done\"\n";
+    write(&path, theirs);
+    let (connections, reports) = started(&home.0, &home.0.join("tools"));
+    assert_eq!(
+        inspection(&next(&reports), IncludedAdapter::Codewhale),
+        (Installation::Found, Hooks::LeftAlone(HooksFault::TurnedOff))
+    );
+
+    connections.perform(ConnectionTask::Connect {
+        adapter: IncludedAdapter::Codewhale,
+        arguments: Vec::new(),
+        trust: PackageTrust::default(),
+    });
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::NotConnected {
+            adapter: IncludedAdapter::Codewhale,
+            hooks: Hooks::LeftAlone(HooksFault::TurnedOff),
+        }
+    );
+    assert_eq!(fs::read_to_string(&path).unwrap(), theirs);
+    assert!(backups(&home.0, "codewhale").is_empty());
+}
+
 fn connects_in_json(adapter: IncludedAdapter, program_path: &str, target: &str) {
     let home = TemporaryFolder::new(&format!("connections-{}", adapter.name()));
     program(&home.0.join(program_path));
@@ -884,6 +924,7 @@ impl AdapterPackages for Packages {
             "vibe" => ("vibe", &[("hooks.toml", ".vibe/hooks.toml")]),
             "qoder" => ("qoder", &[("settings.json", ".qoder/settings.json")]),
             "qwen" => ("qwen", &[("settings.json", ".qwen/settings.json")]),
+            "codewhale" => ("codewhale", &[("hooks.toml", ".codewhale/config.toml")]),
             "opencode" => ("opencode", &[]),
             "actions" => ("gh", &[]),
             _ => return Vec::new(),

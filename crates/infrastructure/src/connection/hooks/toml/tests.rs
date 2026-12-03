@@ -401,6 +401,54 @@ fn the_templates_of_the_agents_that_keep_their_hooks_in_toml_are_read_and_writte
     }
 }
 
+#[test]
+fn the_template_of_codewhale_turns_its_hooks_on_and_takes_the_switch_back_only_with_itself() {
+    let text = include_str!("../../../../../../adapters/codewhale/hooks.toml");
+    let layout = layout("codewhale");
+    let template = Template::read(text, &layout).unwrap();
+    let theirs = "model = \"deepseek-v4-pro\"\n";
+
+    assert_eq!(installed("", &template, &layout), Ok(Some(text.to_owned())));
+    assert_eq!(inspect(text, &template, &layout), Hooks::Complete);
+    assert_eq!(
+        removed(text, &layout, Some(&template)),
+        Ok(Some(String::new()))
+    );
+    assert_eq!(
+        removed(text, &layout, None),
+        Ok(Some("[hooks]\nenabled = true\n".to_owned()))
+    );
+    let written = installed(theirs, &template, &layout).unwrap().unwrap();
+    assert_eq!(written, format!("{theirs}\n{text}"));
+    assert_eq!(
+        removed(&written, &layout, Some(&template)),
+        Ok(Some(theirs.to_owned()))
+    );
+    for turned_off in [
+        "[hooks]\nenabled = false\n",
+        "[hooks]\nenabled = false\ndefault_timeout_secs = 5\n\n[[hooks.hooks]]\nevent = \"turn_end\"\ncommand = \"say done\"\n",
+    ] {
+        assert_eq!(
+            inspect(turned_off, &template, &layout),
+            Hooks::LeftAlone(HooksFault::TurnedOff)
+        );
+        assert_eq!(
+            installed(turned_off, &template, &layout),
+            Err(HooksFault::TurnedOff)
+        );
+    }
+    let timed = "[hooks]\ndefault_timeout_secs = 5\n";
+    let written = installed(timed, &template, &layout).unwrap().unwrap();
+    assert!(
+        written
+            .starts_with("[hooks]\ndefault_timeout_secs = 5\nenabled = true\n\n[[hooks.hooks]]\n")
+    );
+    assert_eq!(
+        removed(&written, &layout, Some(&template)),
+        Ok(Some(timed.to_owned()))
+    );
+}
+
 fn kimi() -> (Template, Layout) {
     let layout = layout("kimi");
     (Template::read(KIMI, &layout).unwrap(), layout)

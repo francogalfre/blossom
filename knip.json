@@ -81,6 +81,9 @@
     },
     "adapters/qwen": {
       "entry": ["source/main.ts"]
+    },
+    "adapters/codewhale": {
+      "entry": ["source/main.ts"]
     }
   }
 }
