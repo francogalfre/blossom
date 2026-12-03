@@ -26,7 +26,7 @@ claude/
 |---|---|
 | `manifest.json` | What the package is and the size and SHA-256 of every other file, below |
 | `main.js` | The adapter and everything it imports, bundled into one ES module for the runtime |
-| `hooks/<name>.json`, `hooks/<name>.toml`, `hooks/<name>.yaml` | A template of hooks, zero or more, each for one file of one tool, in the format of that file |
+| `hooks/<name>.json`, `hooks/<name>.toml`, `hooks/<name>.yaml`, `hooks/<name>.ts` | A template of hooks, zero or more, each for one file of one tool, in the format of that file; a template in `.ts` is a whole module, see [Adapters by module](#adapters-by-module) |
 
 Nothing else is read from the folder, and a file the manifest does not name is ignored.
 
@@ -56,7 +56,7 @@ Nothing else is read from the folder, and a file the manifest does not name is i
 - `version` is three whole numbers with no leading zero, 32 characters at most, the rule of a version in the catalog. It comes from the `version` of the adapter's `package.json`.
 - `displayName` is the name of the adapter, and `tool` the tool it serves: its name and the program a user runs, which is what a check for the tool looks for in the `PATH`, or, for a program that ends in `.app`, the application a user opens, which the check looks for in `~/Applications` and `/Applications`. Each is one plain line of 128 characters at most.
 - `entry` is always `main.js`.
-- Each of `hooks` is a template: its `path`, `hooks/` and one lowercase word with `.json`, `.toml` or `.yaml`, the extension of its target; its `size` and `sha256`; and its `target`, the file of the tool its hooks go into, as a path relative to the home folder of the user, with no `..` and no leading `/`. Eight at most.
+- Each of `hooks` is a template: its `path`, `hooks/` and one lowercase word with `.json`, `.toml`, `.yaml` or `.ts`, the extension of its target; its `size` and `sha256`; and its `target`, the file of the tool its hooks go into, as a path relative to the home folder of the user, with no `..` and no leading `/`. Eight at most.
 - Every `size` is 4 MiB at most, and the manifest itself 64 KiB.
 
 The bytes of `manifest.json` are written by the packager with its keys in the order above, indented by two spaces and ending with a line feed, so the same adapter gives the same bytes.
@@ -80,7 +80,7 @@ A package from the catalog is installed by writing it whole into a new folder be
 
 ## Choosing a package
 
-The core resolves an identifier each time it launches the adapter, so a package installed or replaced while Blossom runs is used from the next start of that adapter. Connecting, disconnecting and repairing an agent resolve it the same way, with the same trust, so the hooks Blossom writes are those of the package the host runs. A revoked package writes none, and its agent stays unconnected until a version that is not revoked runs; Disconnect still takes out the hooks that are there. A package writes only into the one file of its tool, and its template may hold only `hooks`, or for Antigravity the key `blossom`, and `version`, which the Cursor CLI, Copilot CLI and Kiro CLI need; a template in TOML or YAML holds only entries of Blossom's, and the keys above them its hooks need, such as `enabled = true` under `[hooks]` for Codewhale.
+The core resolves an identifier each time it launches the adapter, so a package installed or replaced while Blossom runs is used from the next start of that adapter. Connecting, disconnecting and repairing an agent resolve it the same way, with the same trust, so the hooks Blossom writes are those of the package the host runs. A revoked package writes none, and its agent stays unconnected until a version that is not revoked runs; Disconnect still takes out the hooks that are there. A package writes only into the one file of its tool, and its template may hold only `hooks`, or for Antigravity the key `blossom`, and `version`, which the Cursor CLI, Copilot CLI and Kiro CLI need; a template in TOML or YAML holds only entries of Blossom's, and the keys above them its hooks need, such as `enabled = true` under `[hooks]` for Codewhale; a template in `.ts` is a whole module that names the socket of its adapter.
 
 1. It reads the included package and the one from the catalog, when each exists.
 2. It keeps one from the catalog only when its digest is one Blossom trusts: the digest of an entry of the signed index that the user installed, which `state.json`, next to the configuration file, keeps under `catalog.installed`. A folder written there by hand, a version raised by hand, or a manifest changed after the installation is passed over, and the included package runs instead.
@@ -161,11 +161,22 @@ A template is the file a tool reads, with the hooks of the adapter in it; instal
 | `trae` | `hooks/hooks.json` | `.trae/hooks.json`, the global hooks of Trae |
 | `qoderwork` | `hooks/settings.json` | `.qoderwork/settings.json`, the settings of the user of QoderWork |
 | `qwenwork` | `hooks/settings.json` | `.qwenwork/settings.json`, the settings of the user of QwenWork |
+| `pi` | `hooks/extension.ts` | `.pi/agent/extensions/blossom.ts`, a module of Blossom's own in the global folder of extensions of Pi |
+| `omp` | `hooks/extension.ts` | `.omp/agent/extensions/blossom.ts`, a module of Blossom's own in the global folder of extensions of Oh My Pi |
 | `opencode`, `actions` | none | |
 
 The hook of a prompt of every template but `hermes`, whose hooks run in the gateway of Hermes, which no terminal holds, and the hook of `SessionStart` of `antigravity`, which has no event of a prompt, also runs the shell of the SDK that finds the terminal of its session, `terminalCapture`, which calls `/bin/ps` and names every variable with a default, and sends what it finds in headers, `terminalHeaders`; see [../decisions/place.md](../decisions/place.md). No other hook runs it. `SessionPlaces` of the SDK sends the terminal of a session when it changes, and forgets it when the session closes.
 
-Codex, Gemini CLI, Copilot CLI, Grok Build, Kiro CLI, Kimi Code, Mistral Vibe and Qoder CLI move their folder with `CODEX_HOME`, `GEMINI_CLI_HOME`, `COPILOT_HOME`, `GROK_HOME`, `KIRO_HOME`, `KIMI_CODE_HOME`, `VIBE_HOME` and `QODER_CONFIG_DIR`, Codewhale with `CODEWHALE_HOME` and Hermes Agent with `HERMES_HOME`, and Qwen Code is supposed to with `QWEN_HOME`; the target is where it is without them.
+Codex, Gemini CLI, Copilot CLI, Grok Build, Kiro CLI, Kimi Code, Mistral Vibe and Qoder CLI move their folder with `CODEX_HOME`, `GEMINI_CLI_HOME`, `COPILOT_HOME`, `GROK_HOME`, `KIRO_HOME`, `KIMI_CODE_HOME`, `VIBE_HOME` and `QODER_CONFIG_DIR`, Codewhale with `CODEWHALE_HOME` and Hermes Agent with `HERMES_HOME`, and Qwen Code is supposed to with `QWEN_HOME`; Pi with `PI_CODING_AGENT_DIR`, and Oh My Pi with it, `PI_CONFIG_DIR` and its profiles; the target is where it is without them.
+
+## Adapters by module
+
+An agent with no hooks of the shell that loads modules into its own process, as Pi and Oh My Pi do, is connected by a module of Blossom's own; why, and what it may and may not do, is in [../decisions/module.md](../decisions/module.md).
+
+- **The template is the module.** `extension.ts` at the root of the adapter, named in `blossom.adapter.hooks` with its target, a file of its own in the folder of extensions of the agent. The packager copies it to `hooks/extension.ts` and the manifest pins it as any template. It is source that the agent loads as it is: one file, no import but the built-ins both runtimes bring, `node:http`, and types of its own, so it type-checks in the repository with the `tsconfig.json` of the adapter, which includes it.
+- **Blossom's by the socket.** The core reads a target in `.ts` as a module: the file is Blossom's when it names `Library/Application Support/Blossom/<adapter>/socket`, it is `Complete` when it is the template byte for byte, `Outdated` when it is Blossom's and differs, and Disconnect and `--uninstall` delete it, after the copy of [../decisions/connecting.md](../decisions/connecting.md). The code is `crates/infrastructure/src/connection/hooks/module.rs`.
+- **What it posts.** One line of JSON per event, `{"event": …, "session": …, "folder": …}` and the fields of that event, with the process of the agent in `Blossom-Process`, one post at a time, to the socket of the adapter. The adapter listens with `listenForExtensionEvents` and follows the sessions with `ExtensionSessionTracker` of the SDK, see [protocol.md](protocol.md).
+- **Tested against a double.** The tests of the adapter load the module into a double of the API of extensions of the agent, written from its source, and send its posts to the real listener through a socket in a temporary folder; the agent itself is not run.
 
 ## Building a package
 

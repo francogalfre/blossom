@@ -29,7 +29,7 @@ Nothing else changes. An adapter that names a logo the catalog no longer has kee
 
 ## Where the shapes come from
 
-Every shape is in `apps/macos/resources/logos/catalog.json`, as path data for a 24 by 24 box. The SHA-256 of that file is `6ad036518ce7a9b9797f05c2e8569685700108b977d9a60a8595f3fdd8edccb5`, and it changes with every change to the catalog.
+Every shape is in `apps/macos/resources/logos/catalog.json`, as path data for a 24 by 24 box. The SHA-256 of that file is `9caae3d0b93499873ec4c6fd055e557832276817be15336013e2a0cb2cbde204`, and it changes with every change to the catalog.
 
 **Simple Icons.** All but one are copied, character for character, from [Simple Icons](https://simpleicons.org) version 16.39.0, the package `simple-icons-16.39.0.tgz` of the npm registry, whose SHA-256 is `8100207849683a5f4f7ae633283a67c4f8117a0810cda58492752f17d3b78234`. Simple Icons draws each mark in one color from the official assets of its brand, and releases its collection under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). CC0 waives copyright and no trademark right. Where an icon has a license of its own, or its brand publishes guidelines, the data file of the package records it; the table below repeats what that file records at the pinned version, and "none" means the file records nothing.
 

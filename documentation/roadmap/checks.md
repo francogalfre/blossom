@@ -77,6 +77,8 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 50 | Trae | high | The six checks of its guide, starting with the sandbox, a confirmation shown as needing you and the imported hooks of Claude Code; nobody has run them yet |
 | 51 | QoderWork | high | The five checks of its guide, starting with a permission shown as needing you and never held, a subagent and the restart; nobody has run them yet |
 | 52 | QwenWork | high | The five checks of its guide, the same as those of QoderWork; nobody has run them yet |
+| 53 | Pi | high | The nine checks of its guide, starting with the module loaded without an error, a dialog of an extension, a reload and Pi without Blossom; nobody has run them yet |
+| 54 | Oh My Pi | high | The nine checks of its guide, starting with the module loaded, an approval, a plan approved and sent back from the notch, and Oh My Pi without Blossom; nobody has run them yet |
 
 ### 1. Requests and the keyboard
 
@@ -825,6 +827,14 @@ In dev, with `"acting": ["aurora"]` in the mock's entry of `adapters/mock/local.
 ### 52. QwenWork
 
 "Checks by hand" in [`../../adapters/qwenwork/README.md`](../../adapters/qwenwork/README.md#checks-by-hand), five steps, those of QoderWork with QwenWork connected and opened again. Write down the release of QwenWork and whether it is the English or the Chinese one. What the documentation does not show is "Not verified" in [qwenwork.md](qwenwork.md#not-verified).
+
+### 53. Pi
+
+"Checks by hand" in [`../../adapters/pi/README.md`](../../adapters/pi/README.md#checks-by-hand), nine steps. The adapter and its module were written from the documentation and the source of Pi and have not been run against a real one: the module was loaded into a double of the API of extensions. The checks need Pi connected, which writes `~/.pi/agent/extensions/blossom.ts`: the module loads without an error in the binary of Pi and in the one of npm, a turn and a tool, a dialog of an extension shown as needing you, `/reload` and `/new`, the end of a session and a killed `pi`, Pi without Blossom, which must notice nothing, the terminal, and Disconnect, which deletes the module alone. Write down the release of Pi and how it was installed.
+
+### 54. Oh My Pi
+
+"Checks by hand" in [`../../adapters/omp/README.md`](../../adapters/omp/README.md#checks-by-hand), nine steps. The adapter and its module were written from the documentation and the source of Oh My Pi and have not been run against a real one. The checks need Oh My Pi connected, which writes `~/.omp/agent/extensions/blossom.ts`: the module listed and on in `/extensions`, a turn, a tool, `ask` and an approval in `always-ask` shown as needing you, a plan approved from the notch, sent back with a note, and answered in Oh My Pi, which must withdraw the panel, `/new` and the end, Oh My Pi without Blossom, and Disconnect. Write down the release of Oh My Pi.
 
 ## Afterwards
 
