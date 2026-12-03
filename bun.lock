@@ -100,6 +100,13 @@
         "@blossom/adapter": "workspace:*",
       },
     },
+    "adapters/qoder": {
+      "name": "@blossom/qoder",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
     "adapters/vibe": {
       "name": "@blossom/vibe",
       "version": "0.1.0",
@@ -132,6 +139,7 @@
         "@blossom/kimi": "workspace:*",
         "@blossom/kiro": "workspace:*",
         "@blossom/opencode": "workspace:*",
+        "@blossom/qoder": "workspace:*",
         "@blossom/vibe": "workspace:*",
       },
       "devDependencies": {
@@ -695,6 +703,8 @@
     "@blossom/plugin": ["@blossom/plugin@workspace:sdks/plugin"],
 
     "@blossom/protocol": ["@blossom/protocol@workspace:crates/protocol"],
+
+    "@blossom/qoder": ["@blossom/qoder@workspace:adapters/qoder"],
 
     "@blossom/releases": ["@blossom/releases@workspace:plugins/releases"],
 

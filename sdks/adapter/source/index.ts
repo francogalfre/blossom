@@ -48,6 +48,7 @@ export { serve } from "./serve.ts";
 export { SessionNames } from "./session/names.ts";
 export { titleOfPrompt } from "./session/prompt.ts";
 export { labelOfTool } from "./session/tool.ts";
+export { systemClock } from "./system/clock.ts";
 export { processExists } from "./system/process.ts";
 export { fileNameOf } from "./text/file.ts";
 export { shortLine } from "./text/line.ts";

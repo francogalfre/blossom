@@ -38,6 +38,7 @@ impl Location {
                 Shape::Flat,
             ),
             IncludedAdapter::Vibe => (&[], Some(".vibe/hooks.toml"), Shape::Flat),
+            IncludedAdapter::Qoder => (&[], Some(".qoder/settings.json"), Shape::Grouped),
         };
         Self {
             folders,

@@ -37,7 +37,7 @@ struct IntroductionTests {
       agents?.agents.map(\.tile.displayName)
         == [
           "Claude Code", "Codex", "Gemini CLI", "Cursor", "OpenCode", "Copilot CLI",
-          "Antigravity CLI", "Grok Build", "Kiro CLI", "Kimi Code", "Mistral Vibe",
+          "Antigravity CLI", "Grok Build", "Kiro CLI", "Kimi Code", "Mistral Vibe", "Qoder CLI",
         ]
     )
     #expect(agents?.agents.allSatisfy { $0.isMarked == ($0.installation == .found) } == true)

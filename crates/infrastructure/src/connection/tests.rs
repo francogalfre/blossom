@@ -359,6 +359,57 @@ fn vibe_is_found_and_its_entries_follow_those_of_the_user_and_leave_again() {
     );
 }
 
+#[test]
+fn qoder_is_found_and_its_hooks_follow_those_of_the_user_and_leave_again() {
+    connects_in_json(
+        IncludedAdapter::Qoder,
+        ".local/bin/qoder",
+        ".qoder/settings.json",
+    );
+}
+
+fn connects_in_json(adapter: IncludedAdapter, program_path: &str, target: &str) {
+    let home = TemporaryFolder::new(&format!("connections-{}", adapter.name()));
+    program(&home.0.join(program_path));
+    let path = home.0.join(target);
+    write(&path, THEIRS);
+    let (connections, reports) = started(&home.0, &home.0.join("tools"));
+    assert_eq!(
+        inspection(&next(&reports), adapter),
+        (Installation::Found, Hooks::Absent)
+    );
+
+    connections.perform(ConnectionTask::Connect {
+        adapter,
+        arguments: Vec::new(),
+        trust: PackageTrust::default(),
+    });
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::Connected {
+            adapter,
+            hooks: Hooks::Complete,
+        }
+    );
+    let written = fs::read_to_string(&path).unwrap();
+    assert!(written.starts_with(&THEIRS[..THEIRS.find("\n        ]").unwrap()]));
+    assert!(written.contains(&format!("Blossom/{}/socket", adapter.name())));
+
+    connections.perform(ConnectionTask::Disconnect {
+        adapter,
+        trust: PackageTrust::default(),
+    });
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::Disconnected {
+            adapter,
+            hooks: Hooks::Absent,
+        }
+    );
+    assert_eq!(fs::read_to_string(&path).unwrap(), THEIRS);
+    assert_eq!(backups(&home.0, adapter.name()).len(), 2);
+}
+
 fn connects_in_toml(
     adapter: IncludedAdapter,
     program_path: &str,
@@ -779,6 +830,7 @@ impl AdapterPackages for Packages {
             "kiro" => ("kiro-cli", &[("hooks.json", ".kiro/hooks/blossom.json")]),
             "kimi" => ("kimi", &[("hooks.toml", ".kimi-code/config.toml")]),
             "vibe" => ("vibe", &[("hooks.toml", ".vibe/hooks.toml")]),
+            "qoder" => ("qoder", &[("settings.json", ".qoder/settings.json")]),
             "opencode" => ("opencode", &[]),
             "actions" => ("gh", &[]),
             _ => return Vec::new(),

@@ -220,6 +220,25 @@ fn the_hooks_file_of_vibe_with_the_entries_of_blossom_alone_is_left_empty() {
 }
 
 #[test]
+fn the_settings_of_the_agents_that_copied_claude_code_lose_the_hooks_of_blossom_alone() {
+    for (adapter, target) in [(IncludedAdapter::Qoder, ".qoder/settings.json")] {
+        let home = TemporaryFolder::new(&format!("uninstallation-{}", adapter.name()));
+        let folder = data(&home.0, "Blossom");
+        let settings = home.0.join(target);
+        write(&settings, &with_blossom(adapter.name()));
+        write(&folder.join("configuration.json"), "{}");
+
+        let plan = Uninstallation::plan(&home.0, &folder, false).unwrap();
+
+        assert_eq!(plan.hooks.len(), 1);
+        assert_eq!(plan.hooks[0].adapter, adapter);
+        assert_eq!(plan.hooks[0].path, settings);
+        assert!(plan.carry_out().is_empty());
+        assert_eq!(fs::read_to_string(&settings).unwrap(), THEIRS);
+    }
+}
+
+#[test]
 fn the_hooks_file_of_kiro_is_emptied_of_blossom_and_keeps_its_version_and_list() {
     let home = TemporaryFolder::new("uninstallation-kiro");
     let folder = data(&home.0, "Blossom");

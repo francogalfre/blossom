@@ -74,6 +74,9 @@
     },
     "adapters/vibe": {
       "entry": ["source/main.ts"]
+    },
+    "adapters/qoder": {
+      "entry": ["source/main.ts"]
     }
   }
 }
