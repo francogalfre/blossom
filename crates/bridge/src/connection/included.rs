@@ -27,6 +27,7 @@ pub enum IncludedAdapter {
     Pi,
     Omp,
     Gjc,
+    Amp,
     Actions,
 }
 
@@ -58,6 +59,7 @@ impl From<connection::IncludedAdapter> for IncludedAdapter {
             connection::IncludedAdapter::Pi => Self::Pi,
             connection::IncludedAdapter::Omp => Self::Omp,
             connection::IncludedAdapter::Gjc => Self::Gjc,
+            connection::IncludedAdapter::Amp => Self::Amp,
             connection::IncludedAdapter::Actions => Self::Actions,
         }
     }
@@ -91,6 +93,7 @@ impl From<IncludedAdapter> for connection::IncludedAdapter {
             IncludedAdapter::Pi => Self::Pi,
             IncludedAdapter::Omp => Self::Omp,
             IncludedAdapter::Gjc => Self::Gjc,
+            IncludedAdapter::Amp => Self::Amp,
             IncludedAdapter::Actions => Self::Actions,
         }
     }

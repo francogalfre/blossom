@@ -53,6 +53,7 @@ impl Location {
             IncludedAdapter::Pi => (&[], Some(".pi/agent/extensions/blossom.ts"), Shape::Flat),
             IncludedAdapter::Omp => (&[], Some(".omp/agent/extensions/blossom.ts"), Shape::Flat),
             IncludedAdapter::Gjc => (&[], Some(".gjc/agent/extensions/blossom.ts"), Shape::Flat),
+            IncludedAdapter::Amp => (&[], Some(".config/amp/plugins/blossom.ts"), Shape::Flat),
         };
         Self {
             folders,

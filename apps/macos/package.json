@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@blossom/actions": "workspace:*",
+    "@blossom/amp": "workspace:*",
     "@blossom/antigravity": "workspace:*",
     "@blossom/bridge": "workspace:*",
     "@blossom/claude": "workspace:*",

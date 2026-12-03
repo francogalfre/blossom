@@ -51,6 +51,7 @@ const identities: Readonly<Record<string, Identity>> = {
   pi: agent("pi"),
   omp: agent(undefined),
   gjc: agent(undefined),
+  amp: agent(undefined),
   actions: {
     kind: "Pipelines",
     logo: "actions",

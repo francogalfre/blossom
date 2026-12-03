@@ -712,10 +712,19 @@ fn hermes_is_found_and_its_entries_join_the_hooks_of_the_user_and_leave_again() 
 
 #[test]
 fn every_agent_of_a_module_gets_one_of_blossom_that_repair_replaces_and_disconnect_deletes() {
-    for (adapter, folder) in [
-        (IncludedAdapter::Pi, ".pi/agent/extensions"),
-        (IncludedAdapter::Omp, ".omp/agent/extensions"),
-        (IncludedAdapter::Gjc, ".gjc/agent/extensions"),
+    for (adapter, folder, template) in [
+        (IncludedAdapter::Pi, ".pi/agent/extensions", "extension.ts"),
+        (
+            IncludedAdapter::Omp,
+            ".omp/agent/extensions",
+            "extension.ts",
+        ),
+        (
+            IncludedAdapter::Gjc,
+            ".gjc/agent/extensions",
+            "extension.ts",
+        ),
+        (IncludedAdapter::Amp, ".config/amp/plugins", "plugin.ts"),
     ] {
         let home = TemporaryFolder::new(&format!("connections-{}", adapter.name()));
         program(&home.0.join(".local/bin").join(adapter.name()));
@@ -738,8 +747,7 @@ fn every_agent_of_a_module_gets_one_of_blossom_that_repair_replaces_and_disconne
             }
         );
         let module = home.0.join(folder).join("blossom.ts");
-        let template =
-            fs::read_to_string(adapters().join(adapter.name()).join("extension.ts")).unwrap();
+        let template = fs::read_to_string(adapters().join(adapter.name()).join(template)).unwrap();
         assert_eq!(fs::read_to_string(&module).unwrap(), template);
         assert_eq!(
             fs::metadata(&module).unwrap().permissions().mode() & 0o777,
@@ -1390,6 +1398,7 @@ impl AdapterPackages for Packages {
                 "gjc",
                 &[("extension.ts", ".gjc/agent/extensions/blossom.ts")],
             ),
+            "amp" => ("amp", &[("plugin.ts", ".config/amp/plugins/blossom.ts")]),
             "opencode" => ("opencode", &[]),
             "actions" => ("gh", &[]),
             _ => return Vec::new(),

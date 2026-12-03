@@ -117,6 +117,9 @@
     },
     "adapters/gjc": {
       "entry": ["source/main.ts", "extension.ts"]
+    },
+    "adapters/amp": {
+      "entry": ["source/main.ts", "plugin.ts"]
     }
   }
 }
