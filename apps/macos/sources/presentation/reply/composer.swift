@@ -23,10 +23,10 @@ struct ReplyComposerView: View {
         text: text,
         label: label,
         change: change,
-        submit: submit,
-        interrupt: interrupt,
-        stop: stop,
-        close: close
+        pressReturn: submit,
+        pressCommandReturn: interrupt,
+        pressCommandPeriod: stop,
+        pressEscape: close
       )
       .overlay(alignment: .topLeading) {
         if text.isEmpty {

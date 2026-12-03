@@ -5,10 +5,10 @@ struct LinesFieldView: NSViewRepresentable {
   let text: String
   let label: String
   let change: (String) -> Void
-  let submit: () -> Void
-  let interrupt: () -> Void
-  let stop: () -> Void
-  let close: () -> Void
+  let pressReturn: (() -> Void)?
+  let pressCommandReturn: () -> Void
+  let pressCommandPeriod: (() -> Void)?
+  let pressEscape: () -> Void
 
   @MainActor
   final class Coordinator: NSObject, NSTextViewDelegate {
@@ -68,9 +68,9 @@ struct LinesFieldView: NSViewRepresentable {
   }
 
   private func connect(_ textView: LinesTextView) {
-    textView.submit = submit
-    textView.interrupt = interrupt
-    textView.stop = stop
-    textView.close = close
+    textView.pressReturn = pressReturn
+    textView.pressCommandReturn = pressCommandReturn
+    textView.pressCommandPeriod = pressCommandPeriod
+    textView.pressEscape = pressEscape
   }
 }

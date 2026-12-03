@@ -120,6 +120,8 @@ The words below mean one thing each, in conversation, in documentation and in co
 | **Reply panel** | The panel where the user writes to one session: a reply to a session that finished, or, while it works, a prompt to queue, an interrupt or a stop. It opens from detail or from the toast of done, only for an agent the user turned acting on for. |
 | **Quick reply** | A fixed sentence of the app, such as "Run the tests", that the user can put in the field of the reply panel. It is sent only with `↩`, like what the user types. |
 | **Approval preset** | How a session Blossom starts asks before acting: before commands, or before every edit. There is none that asks nothing. |
+| **New session** | The panel where the user starts an owned session: what it should do, an agent that can start one, a folder and an approval preset, started with `⌘↩`. It opens from the command bar and with `N` in peek. |
+| **Remembered folder** | A folder a session was started in from the new session panel, listed there again, the latest first, eight at most. Kept in `state.json` until the user forgets it. Not the chosen folder of a plugin. |
 | **Action** | A request Blossom sent to an adapter on a session, a start, a prompt or a close, while it waits for the answer. Not something the user does: that is an intent. |
 | **Port** | A trait the application defines for something it needs from outside. |
 | **Composition root** | The one place per side where implementations are chosen and wired. |

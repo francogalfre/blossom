@@ -24,7 +24,8 @@ enum ReplyRefusals {
           "Not sent: another process holds this session, such as the terminal it is open in. Reply there."
       )
     case .unknown: String(localized: "Not sent: \(agent) does not know this session any more.")
-    case .unable: String(localized: "Not sent: \(agent) cannot take a prompt for this session.")
+    case .unable, .crowded:
+      String(localized: "Not sent: \(agent) cannot take a prompt for this session.")
     case .refused: String(localized: "Not sent: \(agent) refused it.")
     case .unanswered: String(localized: "\(agent) did not answer within 30 seconds.")
     case .unusableFolder: String(localized: "\(agent) cannot work in that folder.")
