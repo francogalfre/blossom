@@ -98,7 +98,8 @@ struct GoingToTheTerminalTests {
     try await Eventually.wait { (regions.last ?? nil) != nil }
     model.show(snapshot(in: .panel(panel: .detail(detail: detail(canJump: true)))))
     try await Eventually.wait { (regions.last ?? nil)?.width == ThemeSizes.panelWidth }
-    let withoutApplication = try #require(regions.last ?? nil)
+    let reported = regions.last ?? nil
+    let withoutApplication = try #require(reported)
 
     var inOrca = detail(canJump: true)
     inOrca.agentApplication = .orca
