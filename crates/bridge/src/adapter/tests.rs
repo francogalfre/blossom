@@ -5,13 +5,16 @@ use crate::core::Core;
 use crate::fixture::{Snapshots, TemporaryFolder};
 
 const APPLICATION_VARIABLE: &str = "BLOSSOM_APPLICATION";
-const INCLUDED: [(&str, &str); 14] = [
+const INCLUDED: [(&str, &str); 18] = [
     ("actions", "GitHub Actions"),
     ("antigravity", "Antigravity CLI"),
     ("claude", "Claude Code"),
+    ("codebuddy", "CodeBuddy Code"),
     ("codex", "Codex"),
     ("copilot", "Copilot CLI"),
     ("cursor", "Cursor CLI"),
+    ("devin", "Devin CLI"),
+    ("droid", "Droid"),
     ("gemini", "Gemini CLI"),
     ("grok", "Grok Build"),
     ("kimi", "Kimi Code"),
@@ -20,6 +23,7 @@ const INCLUDED: [(&str, &str); 14] = [
     ("qoder", "Qoder CLI"),
     ("qwen", "Qwen Code"),
     ("vibe", "Mistral Vibe"),
+    ("zcode", "ZCode"),
 ];
 
 #[test]

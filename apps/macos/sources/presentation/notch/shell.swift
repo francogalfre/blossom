@@ -29,6 +29,7 @@ public struct ShellView: View {
       .animation(shape(.request, isArriving: model.shownInbox != nil), value: model.shownInbox)
       .animation(shape(.peek, isArriving: model.shownPeek != nil), value: model.shownPeek)
       .animation(shape(.peek, isArriving: model.shownDetail != nil), value: model.shownDetail)
+      .animation(shape(.peek, isArriving: model.shownReply != nil), value: model.shownReply)
       .animation(
         shape(.peek, isArriving: model.shownPluginPanel != nil),
         value: model.shownPluginPanel
@@ -136,6 +137,11 @@ public struct ShellView: View {
     if let detail = model.shownDetail {
       DetailView(model: model, detail: detail)
         .id(detail.row.identifier)
+        .transition(ThemeMotion.content(of: .peek, reduceMotion: reduceMotion))
+    }
+    if let reply = model.shownReply {
+      ReplyPanelView(model: model, reply: reply)
+        .id(reply.detail.row.identifier)
         .transition(ThemeMotion.content(of: .peek, reduceMotion: reduceMotion))
     }
     if let plugin = model.shownPluginPanel {
@@ -252,20 +258,24 @@ public struct ShellView: View {
     let request = model.shownRequest
     let introduction = model.shownIntroduction
     let isAPanel = model.form == .panel || model.form == .command
-    guard model.form != .toast, model.visibleEar != nil || isAPanel else { return nil }
+    let offersAReply = model.form == .toast && model.shownToast?.replySessionIdentifier != nil
+    guard model.form != .toast || offersAReply,
+      model.visibleEar != nil || isAPanel || offersAReply
+    else { return nil }
     let earFrame = measure.frame.divided(atDistance: model.notchSize.width, from: .minXEdge)
       .remainder
     return InteractiveRegion(
       frame: model.form == .ear || model.form == .menu ? earFrame : drawn(measure),
       canTakeKeys: isOpen,
-      takesTheKeyboard: model.form == .command || model.isRenaming || model.isTypingAnAnswer,
+      takesTheKeyboard: model.form == .command || model.isRenaming || model.isTypingAnAnswer
+        || model.isWritingAReply,
       hasOpenedWithoutAClick: request?.hasOpenedByItself ?? model.shownInbox?.hasOpenedByItself
         ?? model.shownPeek?.hasOpenedByItself ?? model.shownPluginPanel?.hasOpenedByItself
         ?? (introduction != nil),
       keepsTheKeysWhereItWas: model.keepsTheKeysWhereThePanelWas,
       subject: request?.request.identifier ?? model.inboxSubject ?? model.shownDetail?.row
         .identifier
-        ?? model.pluginPanelSubject ?? model.introductionSubject
+        ?? model.replySubject ?? model.pluginPanelSubject ?? model.introductionSubject
     )
   }
 }

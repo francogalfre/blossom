@@ -4,6 +4,7 @@ export type { NewSession, Prompt, Sessions } from "./acting/sessions.ts";
 export { SessionRefusal } from "./acting/refusal.ts";
 export type { AskedRequest, HookAgent } from "./format/agent.ts";
 export { allow, allowWithInput, deny, type HookDecision } from "./format/decision.ts";
+export type { HookDialect } from "./format/dialect.ts";
 export type { HookEvent } from "./format/event.ts";
 export { labelOfToolCall } from "./format/label.ts";
 export { readHookEvent } from "./format/payload.ts";

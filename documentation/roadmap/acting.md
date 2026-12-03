@@ -34,7 +34,20 @@ Step 2 of the order is built: the foundations, with no agent and no screen.
 | The SDK | `serve` takes the handlers `newSession`, `prompt` and `closeSession`, a cancellation as an `AbortSignal` of the prompt, and `SessionRefusal` for the errors |
 | The mock | Aurora declares all three and starts sessions that work, ask a permission on their first turn, end, take more prompts and can be cancelled and closed; Borealis declares `prompt` and refuses it as held by its terminal. A test runs the real mock against the real adapter host over stdio |
 
-No adapter of a real agent declares a capability yet, and the app sends none of the new intents; steps 3 and on are next.
+No adapter of a real agent declares a capability yet; steps 3 and on are next.
+
+The screens of replying and steering are built over the mock, screens 1 and 3 of the design without what needs data Blossom does not have; see [../product/notch.md](../product/notch.md#reply) and [../design/panels.md](../design/panels.md#reply).
+
+| Designed | Built as |
+|---|---|
+| Screen 1, reply to a finished session | The reply form of one panel, opened from the toast of done, which then takes the pointer, and from detail with `R`: the title, "Done in 12 min · main", the chip, "Reply to <agent>" over a field of three lines, `↩` sends and `⇧↩` breaks the line, three quick replies that only fill the field, and "Continues this session in the background. Its requests come here." |
+| Screen 3, steer a session that works | The steering form of the same panel, which the core shows while the session works or a prompt is in flight: the last steps, "Sent when it stops · 1" with a button that takes each prompt out, the field, and Stop, Interrupt and Queue on one line; `↩` queues, `⌘↩` interrupts, `⌘.` stops after a second press |
+| The switch per agent | "Let Blossom act on the sessions of <agent>" in Settings > Agents, for each agent of a running adapter that declares a capability, off by default |
+| A prompt that is not sent | Its reason under the field, and the text kept: blank or longer than 64 KiB, a full queue, held by another process, unknown, unable, refused, or the adapter stopping first |
+| What changed, open the diff, open in the editor | Not built. Blossom does not know what a session changed: it needs the adapter or the core to read the state of the repository, which is a decision of privacy of its own, see "Around the turn, for every agent" below |
+| A worktree in "Working · worktree <name>" | The branch: the core does not know whether a folder is a worktree |
+
+Still to build: the adapters of the real agents, step 3 on, starting with OpenCode and Claude Code; screen 2, the new session, whose intent `Start` the core already takes; "What changed", with its decision; and screens 4 and 5.
 
 Phase 25 built what the plan with an approval and the reply to a request need, with no screen: a permission request may carry what it would do, so the plan of `ExitPlanMode` reaches the notch as Markdown, and an option may take a note, so "Keep planning" tells the agent why; a question may hold up to four questions and take typed answers; and a session may say which terminal it runs in, so the notch can take the user there. The Claude Code adapter answers its plans and its questions this way, through the hook of `PermissionRequest`. See [../decisions/content.md](../decisions/content.md) and [../decisions/place.md](../decisions/place.md).
 

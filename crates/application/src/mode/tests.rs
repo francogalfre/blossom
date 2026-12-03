@@ -2024,7 +2024,11 @@ fn the_introduction_lists_the_included_agents_and_teaches_the_shortcut_the_user_
             "Kimi Code",
             "Mistral Vibe",
             "Qoder CLI",
-            "Qwen Code"
+            "Qwen Code",
+            "ZCode",
+            "Devin CLI",
+            "CodeBuddy Code",
+            "Droid"
         ]
     );
     assert!(shown.agents.iter().all(|agent| !agent.is_marked));
@@ -2337,6 +2341,7 @@ fn arrived_with(identifier: u64, arrival: u64, agent_identifier: &str, kind: Toa
             is_run: false,
             worked: None,
         },
+        reply: None,
     })
 }
 
@@ -2400,6 +2405,7 @@ fn detail_of(session_identifier: SessionIdentifier) -> Mode {
         steps: Vec::new(),
         output: Vec::new(),
         limits: Vec::new(),
+        can_reply: false,
     })))
 }
 

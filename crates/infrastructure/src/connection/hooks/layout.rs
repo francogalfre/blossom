@@ -3,6 +3,7 @@ use super::format::Format;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Shape {
     Grouped,
+    Nested,
     Flat,
     Named,
     Listed,

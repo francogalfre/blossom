@@ -122,6 +122,24 @@ The steps of a run are built from its stages, without their time. The steps of a
 
 For a pipeline, the steps are its stages, each with its time; a stage that has not started shows a small tertiary dot and "waiting". The footer offers `↩` to open the run in the browser.
 
+A session the user can reply to adds `R` and the reply icon, `arrowshape.turn.up.left` in the text color of the footer, with no word, before the icon of a terminal.
+
+## Reply
+
+Built from the approved designs "Reply to a finished session" and "Steer a session that works", with the changes the maintainer asked for: icons with short words instead of long buttons, three quick replies at most and on one line, and the three buttons of the steering form on one line. One panel, 380 wide, in two forms; when each shows is in [../product/notch.md](../product/notch.md#reply). The first strip has no caption: the tile of the agent and the badge stay at its right end.
+
+1. **Header:** no tile, since the strip has it. The session at title size, and under it at caption size in secondary "Done in 12 min · main", "Failed after 12 min · main", "Working · main" or "Needs you · main". At the trailing edge the state chip, Done or Failed, or while it works the time it has been working, at title size in secondary with tabular figures.
+2. **Steps:** in the steering form only, the rows of detail, 28 tall, three before they scroll, opened at the step in progress.
+3. **Queue:** in the steering form only, when something waits. "Sent when it stops · 1" at label size in secondary, then each prompt on the raised fill with radius 10, 4 above and below, 10 before and 6 after, at body size on two lines at most, and at its trailing edge an `xmark` at caption size in secondary in a square of 28: "Remove from the queue" for VoiceOver and the tooltip. Past two prompts the list scrolls, 76 at most.
+4. **Field:** "Reply to <agent>" or "Say something to <agent>" at label size in secondary, 6 above a field on the raised fill with radius 10 and a border of 1.5 in the accent, 68 tall in the reply form and 52 in the steering form, the text at body size 10 from its edges and 9 from its top, scrolling inside once it is longer. Empty, it shows "What should it do next?" or "Queue the next instruction, or interrupt with it" in tertiary.
+5. **Reply form, under the field:** the quick replies, 6 apart on one line: each at label size in the text color, on the raised fill with radius 5, 4 by 8 padding. Then "Continues this session in the background. Its requests come here." at caption size in secondary.
+6. **Steering form, under the field:** one line, 6 apart, each button 28 tall with radius 6, a symbol at caption size and a word at body size, medium, 9 at its sides: Stop on the left, `stop.fill`, its word and symbol in the failed color with the border of the failed chip and no fill, "Press again to stop" after a first press; then at the trailing edge Interrupt, `bolt.fill`, secondary; and Queue, `text.append`, primary.
+7. **Not sent:** a line at caption size in secondary under everything else, wrapping.
+
+Footer, with no hint: `↩` send, `⇧↩` line and `esc` back in the reply form; `↩` queue, `⌘↩` interrupt, `⌘.` stop and `esc` back in the steering form, without the two in the middle for an agent that cannot cancel. `↩` and `esc` are buttons. Without acting, the panel shows its header and what failed, with no field, no buttons and only `esc` back.
+
+The design's "What changed" block, the files with `+48 −12`, "3 files · not committed" and the two icons to open the diff and the editor, is not built: see [../roadmap/acting.md](../roadmap/acting.md). Neither is the hint "Opened from its toast": the panel opens from the toast and from detail, and the core does not keep which.
+
 ## Command
 
 Opens with the global shortcut, so it may take the keyboard. 440 wide. Caption: "Command".
@@ -163,7 +181,7 @@ Built as drawn. The differences, each listed in [../roadmap/README.md](../roadma
 
 - The keycap on a light button keeps the color of the label, as on the request panel, not the grey of the design.
 - The tile of Gemini CLI takes the colors its adapter announces, `#8E75B2`, not the blue of the design.
-- The agents step has thirteen rows: OpenCode, Copilot CLI, Antigravity CLI, Grok Build, Kiro CLI, Kimi Code, Mistral Vibe, Qoder CLI and Qwen Code join the four drawn, and the fourth is named "Cursor", as drawn, for the Cursor CLI.
+- The agents step has seventeen rows: OpenCode, Copilot CLI, Antigravity CLI, Grok Build, Kiro CLI, Kimi Code, Mistral Vibe, Qoder CLI, Qwen Code, ZCode, Devin CLI, CodeBuddy Code and Droid join the four drawn, and the fourth is named "Cursor", as drawn, for the Cursor CLI.
 - Until Blossom has looked, a row says "Looking on this Mac" and cannot be checked.
 - Past eight rows and a half the list scrolls, so the footer stays in the window; a test of the app measures the step with every agent Blossom includes.
 - The ring stands still under Reduce Motion.

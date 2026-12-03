@@ -58,6 +58,20 @@ struct DetailView: View {
           }
           .keyboardShortcut(.delete, modifiers: [])
         }
+        if detail.canReply {
+          Button {
+            model.openReply(to: detail)
+          } label: {
+            HStack(spacing: ThemeSpacing.keycapMeaning) {
+              KeycapView(key: "R", isOnPrimary: false)
+              Image(systemName: ThemeSymbols.reply)
+            }
+            .contentShape(Rectangle())
+          }
+          .keyboardShortcut("r", modifiers: [])
+          .help(Text("Reply"))
+          .accessibilityLabel(Text("Reply"))
+        }
         if detail.canJumpToTerminal {
           Button {
             model.jumpToTerminal(detail)

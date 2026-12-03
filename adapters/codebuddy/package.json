@@ -1,0 +1,30 @@
+{
+  "name": "@blossom/codebuddy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shows the sessions of CodeBuddy Code in Blossom.",
+  "type": "module",
+  "scripts": {
+    "build": "blossom-adapter",
+    "lint": "tsc --project tsconfig.json",
+    "test": "bun test --timeout 60000 ./tests/template.ts ./tests/tracker.ts ./tests/hooks.ts"
+  },
+  "dependencies": {
+    "@blossom/adapter": "workspace:*"
+  },
+  "blossom": {
+    "adapter": {
+      "displayName": "CodeBuddy Code",
+      "tool": {
+        "displayName": "CodeBuddy Code",
+        "program": "codebuddy"
+      },
+      "hooks": [
+        {
+          "template": "settings.json",
+          "target": ".codebuddy/settings.json"
+        }
+      ]
+    }
+  }
+}

@@ -134,9 +134,9 @@ impl HooksFile {
     }
 
     fn is_turned_off(&self, text: &str) -> bool {
-        self.switch.is_some_and(|key| {
+        self.switch.is_some_and(|pointer| {
             serde_json::from_str::<serde_json::Value>(text)
-                .is_ok_and(|root| root.get(key) == Some(&serde_json::Value::Bool(true)))
+                .is_ok_and(|root| root.pointer(pointer) == Some(&serde_json::Value::Bool(true)))
         })
     }
 }

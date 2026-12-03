@@ -19,6 +19,10 @@ pub enum ActingIntent {
         session_identifier: SessionIdentifier,
         prompt: String,
     },
+    Unqueue {
+        session_identifier: SessionIdentifier,
+        prompt: String,
+    },
     Cancel(SessionIdentifier),
     Close(SessionIdentifier),
 }
