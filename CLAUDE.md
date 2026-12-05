@@ -91,7 +91,7 @@ Anyone can bring their own agent or harness; nothing is tied to a vendor.
 
 ## Commands
 
-Everything runs through `bun run` scripts. They call `turbo`, except the ones that start a plugin, write the index of plugins and run the catalog tool. Never use npm, npx, pnpm or yarn.
+Everything runs through `bun run` scripts. They call `turbo`, except the ones that start a plugin, write the index of plugins, run the catalog tool and ping IndexNow. Never use npm, npx, pnpm or yarn.
 
 | Command | What it does |
 |---|---|
@@ -103,6 +103,7 @@ Everything runs through `bun run` scripts. They call `turbo`, except the ones th
 | `bun run test` | Rust, Swift and adapter tests |
 | `bun run dev` | Runs the app with the mock adapter. A Debug build has its own identity, Blossom Development; see `documentation/contributing.md` |
 | `bun run landing` | Runs the landing page of `apps/landing` at `localhost:3000` |
+| `bun run indexnow` | Tells Bing, Yandex and the other IndexNow engines every address of the sitemap of the published site |
 | `bun run plugin <name> [assemblyscript \| javascript]` | Starts a plugin in `plugins/<name>` from the template of that language, Rust by default |
 | `bun run index [-- --check]` | Writes `plugins/index.json` and the table of `plugins/README.md` from the manifests, or checks them without writing |
 | `bun run catalog build\|check\|verify\|key --private <path>` | Builds, checks and verifies the catalog in `apps/catalog` against the one published; signing is the job `sign` of the workflow, on every merge to `main` |

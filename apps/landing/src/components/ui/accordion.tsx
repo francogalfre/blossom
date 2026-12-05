@@ -55,7 +55,7 @@ export function AccordionContent({
   return (
     <AccordionPrimitive.Content
       data-slot="accordion-content"
-      className="overflow-hidden"
+      className="overflow-hidden data-[state=closed]:hidden"
       {...properties}
     >
       <div className={className}>{children}</div>

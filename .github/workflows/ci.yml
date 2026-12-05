@@ -23,6 +23,7 @@ jobs:
       scope: ${{ steps.scope.outputs.scope }}
       typescript: ${{ steps.scope.outputs.typescript }}
       rust: ${{ steps.scope.outputs.rust }}
+      landing: ${{ steps.scope.outputs.landing }}
       plugins: ${{ steps.scope.outputs.plugins }}
       catalog: ${{ steps.scope.outputs.catalog }}
       macos: ${{ steps.scope.outputs.macos }}
@@ -67,7 +68,8 @@ jobs:
           {
             echo "scope=$scope"
             echo "typescript=$(matches "$affected" '^(adapters/|sdks/adapter$)')"
-            echo "rust=$(matches "$(grep -v '^apps/macos$' <<< "$affected")" '^(crates/|apps/)')"
+            echo "rust=$(matches "$(grep -Ev '^apps/(macos|landing)$' <<< "$affected")" '^(crates/|apps/)')"
+            echo "landing=$(matches "$affected"$'\n'"$compared" '^(apps/landing$|apps/landing/|documentation/|README\.md$|adapters/[^/]+/(README\.md|package\.json)$|apps/macos/resources/logos/catalog\.json$)')"
             echo "plugins=$(matches "$(grep -v '^sdks/adapter$' <<< "$affected"; grep -E '^plugins/index\.json$' <<< "$changed" || true)" '^(plugins/|sdks/)')"
             echo "catalog=$(matches "$affected" '^(plugins/|adapters/|sdks/|apps/catalog$)')"
             echo "macos=$(matches "$changed" '^(apps/macos/|crates/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|turbo\.json$|package\.json$|bun\.lock$|scripts/(bootstrap\.sh|bundle\.ts)$)')"
@@ -137,11 +139,39 @@ jobs:
           restore-keys: turbo-${{ github.job }}-${{ runner.os }}-
 
       - name: crates
-        run: bunx turbo run lint build test --continue --concurrency=100% --filter='./crates/*' --filter='./apps/*' --filter='!@blossom/bridge' --filter='!@blossom/macos' ${{ needs.changes.outputs.scope }}
+        run: bunx turbo run lint build test --continue --concurrency=100% --filter='./crates/*' --filter='./apps/*' --filter='!@blossom/bridge' --filter='!@blossom/macos' --filter='!@blossom/landing' ${{ needs.changes.outputs.scope }}
 
       - name: bridge
         if: success() || failure()
         run: bunx turbo run lint test --continue --concurrency=100% --filter=@blossom/bridge ${{ needs.changes.outputs.scope }}
+
+  landing:
+    needs: changes
+    if: needs.changes.outputs.landing == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version-file: package.json
+
+      - name: install
+        run: bun install --frozen-lockfile
+
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: |
+            .turbo/cache
+            apps/landing/.next/cache
+          key: turbo-${{ github.job }}-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-${{ github.job }}-${{ runner.os }}-
+
+      - name: verify
+        run: bunx turbo run lint build --filter=@blossom/landing
 
   plugins:
     needs: changes
@@ -291,7 +321,7 @@ jobs:
 
   verify:
     if: always()
-    needs: [changes, repository, typescript, rust, plugins, catalog, macos, compatibility]
+    needs: [changes, repository, typescript, rust, landing, plugins, catalog, macos, compatibility]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
