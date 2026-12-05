@@ -11,11 +11,16 @@ export const questions: readonly Question[] = [
   {
     question: "What is Blossom?",
     answer:
-      "Blossom is a free, open source (MIT) Mac app that turns the MacBook notch into a control center for AI coding agents. It shows every session of Claude Code, Codex and the other agents you run next to the notch, says when one is done, fails or needs you, and opens permission requests there without taking the keyboard from your editor.",
+      "Blossom is a free, open source (MIT) Mac app that turns the MacBook notch into a control center for AI coding agents. It shows every session of Claude Code, Codex and the other agents you run next to the notch, says when one is done, fails or needs you, and opens their permission requests there without taking the keyboard from your editor, for the agents whose adapter can answer them.",
+  },
+  {
+    question: "Is Blossom released yet?",
+    answer:
+      "Not yet. Blossom is in pre-release: until its first release is published, you build it from source on a Mac with macOS 14 or later, Xcode 16, Bun and rustup. Much of it was not tried by hand yet, and the roadmap says what. From the first release on, it installs with Homebrew or from a download and updates itself.",
   },
   {
     question: "Which coding agents does Blossom work with?",
-    answer: `Blossom includes adapters for ${names.slice(0, -1).join(", ")} and ${names.at(-1)}, and connects each with one click. Any other agent can connect through an adapter: a small process that speaks JSON-RPC over stdio, in the shapes of the Agent Client Protocol.`,
+    answer: `Blossom includes adapters for ${names.slice(0, -1).join(", ")} and ${names.at(-1)}, and connects each with one click. Most adapters were written from the documentation or the source of their agent and not run against the real tool yet; the guide of each one says how far it was tried. Any other agent can connect through an adapter: a small process that speaks JSON-RPC over stdio, in the shapes of the Agent Client Protocol.`,
   },
   {
     question: "How do I get notified when Claude Code finishes or needs me?",
@@ -25,7 +30,7 @@ export const questions: readonly Question[] = [
   {
     question: "Can I approve permission requests of Claude Code from the notch?",
     answer:
-      "Yes. Permission requests and questions of one choice of Claude Code open in the notch, with the diff or the command they would run. Answer with a click, or with A to allow and D to reject once the pointer has rested on the notch. Approvals of Codex and permission requests of OpenCode work the same way, and the guide of each adapter says what it can answer.",
+      "That is what its adapter is built for: permission requests and questions of one choice of Claude Code open in the notch, and can show the diff or the command they would run. Answer with a click, or with a key once the pointer has been on the notch. The adapter was tested with headless runs of Claude Code, not yet in an interactive session. The adapters of Codex and OpenCode answer their approvals and permission requests the same way, but were not run against the real tools yet; the guide of each adapter says what it can answer and how far it was tried.",
   },
   {
     question: "Is Blossom free, and does it collect data?",
@@ -45,6 +50,6 @@ export const questions: readonly Question[] = [
   {
     question: "Can I extend Blossom with my own tools?",
     answer:
-      "Yes. Plugins written in Rust, JavaScript or AssemblyScript add indicators, commands and panels to the notch. They run in a WebAssembly sandbox, with network and file access off until you grant it, and the catalog of Blossom publishes them signed.",
+      "Yes. Plugins written in Rust, JavaScript or AssemblyScript add indicators, commands and panels to the notch. They run in a WebAssembly sandbox, with network and file access off until you grant it, and the plugins of the repository are published in a signed catalog.",
   },
 ];
