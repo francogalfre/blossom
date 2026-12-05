@@ -83,7 +83,7 @@ To write your own, `bun run plugin <name>` starts one in `plugins/<name>` from t
 
 ## Install
 
-Blossom runs on a Mac with Apple silicon and macOS 14 or later. It is signed ad hoc and not notarized, so macOS blocks its first launch: open it once, then in System Settings > Privacy & Security, under Security, click Open Anyway next to the line about Blossom and confirm. Nothing else asks again.
+Blossom runs on a Mac with Apple silicon and macOS 14 or later. It is signed with a Developer ID and notarized by Apple, so the first time you open it macOS only asks whether to open an app downloaded from the internet. Nothing else asks again.
 
 ```sh
 brew install galfrevn/blossom/blossom

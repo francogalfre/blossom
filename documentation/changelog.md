@@ -6,7 +6,7 @@ This file is the one source of the release notes: a release takes the text of it
 
 ## [Unreleased]
 
-Blossom has not been released yet. This is what the first release brings. It runs on Apple silicon with macOS 14 or later. It is signed ad hoc and not notarized, so macOS asks you to allow its first launch in System Settings, under Privacy and Security. Most of it was not tried by hand with the real agents; the [roadmap](roadmap/README.md) says which parts.
+Blossom has not been released yet. This is what the first release brings. It runs on Apple silicon with macOS 14 or later. It is signed with a Developer ID and notarized by Apple, so its first launch asks only whether to open an app downloaded from the internet. Most of it was not tried by hand with the real agents; the [roadmap](roadmap/README.md) says which parts.
 
 ### Added
 

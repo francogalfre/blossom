@@ -22,7 +22,7 @@ A service that needs an account, such as the GraphQL API of Linear, wants a toke
 - `plugins/linear` reads the issues assigned to the user with a personal key, and says "Needs its token" until it has one and may send it.
 - A host the user approved receives the token and may echo it, or answer a request with a new token, in a body the plugin reads. That cannot be stopped, which is why sending with a token is a decision of trust in the plugin, not only in the host.
 - A plugin cannot add its own `authorization` header anywhere, which no plugin did before.
-- The data protection keychain needs the app signed with a team and an entitlement for a group of the keychain; a build signed ad hoc, as development builds are, cannot keep a token, and the pane says so. Signing for release is in [../roadmap/distribution.md](../roadmap/distribution.md).
+- The data protection keychain needs the app signed with a team and an entitlement for a group of the keychain; a build signed ad hoc, as development builds are, cannot keep a token, and the pane says so. A release has both, with a provisioning profile that authorizes the group; see [../roadmap/distribution.md](../roadmap/distribution.md#signing-with-a-developer-id-and-notarizing).
 - A module replaced by hand in the folder between two starts keeps the token of the hosts it still declares, as it keeps its grants; adding a module through Blossom deletes them.
 - The token crosses the bridge as text when it is typed and when a request needs it.
 - Rejected: the C API of Security called from the core, which would make the core depend on a framework of Apple.

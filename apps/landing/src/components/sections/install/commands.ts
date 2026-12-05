@@ -10,8 +10,8 @@ export const steps = [
   { title: "Bootstrap", body: "Installs dependencies, the Rust toolchain and the tools." },
   { title: "Run", body: "Builds the app and opens it in your notch." },
   {
-    title: "Allow the first launch",
-    body: "Signed ad hoc, not notarized: allow it once under Privacy and Security.",
+    title: "First launch",
+    body: "A build from source asks nothing; a release is notarized and asks once.",
   },
 ];
 

@@ -44,7 +44,7 @@ Problems that already cost someone time. Add an entry when you lose more than a 
 
 **About says Blossom cannot update itself.** The core refused updates and says why. "A development build" and "no key" are what every build from source says, and a release before the maintainer's key. "From where it is" means the app runs translocated, from the read-only copy macOS makes of an app opened where it was downloaded, or from a read-only volume such as a disk image: quit it, move it to Applications with Finder and open it from there. "In this folder" means the user cannot write the folder that holds the app: move it to one they can.
 
-**A downloaded Blossom does not open.** It is signed ad hoc, so macOS blocks its first launch; allow it once in System Settings > Privacy & Security, see [installation.md](installation.md).
+**A downloaded Blossom does not open.** A release is notarized, so macOS only asks once whether to open it; see [installation.md](installation.md). If macOS says instead that it cannot check the app for malicious software, the copy did not come from a release of this project, or was changed after it: download it again from the [latest release](https://github.com/galfrevn/blossom/releases/latest).
 
 **A setting changed in Xcode is gone.** The project is generated. Change `apps/macos/project.yml`.
 

@@ -9,6 +9,7 @@ on:
       - "scripts/release.ts"
       - "apps/macos/project.yml"
       - "apps/macos/package.json"
+      - "apps/macos/signing/**"
 
 concurrency:
   group: release-${{ github.ref }}
@@ -24,6 +25,7 @@ defaults:
 env:
   SPARKLE_VERSION: 2.10.1
   SPARKLE_SHA256: 1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27
+  AUTHORITY_SHA256: f16cd3c54c7f83cea4bf1a3e6a0819c8aaa8e4a1528fd144715f350643d2df3a
 
 jobs:
   check:
@@ -74,6 +76,7 @@ jobs:
     outputs:
       version: ${{ needs.check.outputs.version }}
       sums: ${{ steps.pack.outputs.sums }}
+      signing: ${{ steps.signing.outputs.sums }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -117,6 +120,197 @@ jobs:
           PACKED: ${{ steps.pack.outputs.notes }}
         run: test "$CHECKED" = "$PACKED"
 
+      - name: signing
+        id: signing
+        run: |
+          mkdir "$RUNNER_TEMP/signing"
+          cp apps/macos/signing/application.entitlements apps/macos/signing/runtime.entitlements apps/macos/signing/developer.provisionprofile "$RUNNER_TEMP/signing"
+          cd "$RUNNER_TEMP/signing"
+          shasum -a 256 application.entitlements runtime.entitlements developer.provisionprofile > sums.txt
+          echo "sums=$(shasum -a 256 sums.txt | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: built
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+          retention-days: 7
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: signing
+          path: ${{ runner.temp }}/signing
+          if-no-files-found: error
+          retention-days: 7
+
+  notarize:
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: macos-26
+    environment: release
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+      VERSION: ${{ needs.build.outputs.version }}
+    outputs:
+      notarized: ${{ steps.pack.outputs.notarized }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: built
+          path: ${{ runner.temp }}/built
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: signing
+          path: ${{ runner.temp }}/signing
+
+      - name: sums
+        working-directory: ${{ runner.temp }}
+        env:
+          BUILT: ${{ needs.build.outputs.sums }}
+          SIGNING: ${{ needs.build.outputs.signing }}
+        run: |
+          test "$(shasum -a 256 built/sums.txt | cut -d ' ' -f 1)" = "$BUILT"
+          test "$(shasum -a 256 signing/sums.txt | cut -d ' ' -f 1)" = "$SIGNING"
+          (cd built && shasum -a 256 -c sums.txt)
+          (cd signing && shasum -a 256 -c sums.txt)
+
+      - name: unpack
+        working-directory: ${{ runner.temp }}
+        run: ditto -x -k "built/Blossom-$VERSION.zip" unpacked
+
+      - name: sign
+        working-directory: ${{ runner.temp }}
+        env:
+          CERTIFICATE: ${{ secrets.DEVELOPER_ID_CERTIFICATE }}
+          CERTIFICATE_PASSWORD: ${{ secrets.DEVELOPER_ID_CERTIFICATE_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          trap 'security delete-keychain "$keychain" 2> /dev/null; rm -f certificate.p12 authority.cer' EXIT
+          password=$(openssl rand -hex 32)
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security list-keychains -d user | xargs security list-keychains -d user -s "$keychain"
+          curl --fail --location --silent --show-error --output authority.cer https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer
+          echo "$AUTHORITY_SHA256  authority.cer" | shasum -a 256 -c
+          security import authority.cer -k "$keychain"
+          printf '%s' "$CERTIFICATE" | base64 --decode > certificate.p12
+          security import certificate.p12 -k "$keychain" -f pkcs12 -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" > /dev/null
+          identity=$(security find-identity -v -p codesigning "$keychain" | awk '/"Developer ID Application: / { print $2; exit }')
+          test -n "$identity"
+          sign() { codesign --force --timestamp --options runtime --sign "$identity" --keychain "$keychain" "$@"; }
+          application=unpacked/Blossom.app
+          sparkle="$application/Contents/Frameworks/Sparkle.framework"
+          sign "$sparkle/Versions/B/XPCServices/Installer.xpc"
+          sign --preserve-metadata=entitlements "$sparkle/Versions/B/XPCServices/Downloader.xpc"
+          sign "$sparkle/Versions/B/Autoupdate"
+          sign "$sparkle/Versions/B/Updater.app"
+          sign "$sparkle"
+          sign --identifier dev.blossom.macos.runtime --entitlements signing/runtime.entitlements "$application/Contents/Helpers/bun"
+          cp signing/developer.provisionprofile "$application/Contents/embedded.provisionprofile"
+          sign --entitlements signing/application.entitlements "$application"
+          codesign --verify --deep --strict "$application"
+
+      - name: notarize
+        working-directory: ${{ runner.temp }}
+        timeout-minutes: 60
+        env:
+          KEY: ${{ secrets.NOTARY_KEY }}
+          KEY_IDENTIFIER: ${{ secrets.NOTARY_KEY_IDENTIFIER }}
+          ISSUER: ${{ secrets.NOTARY_ISSUER }}
+        run: |
+          trap 'rm -f notary.p8' EXIT
+          (umask 077 && printf '%s' "$KEY" > notary.p8)
+          ditto -c -k --keepParent unpacked/Blossom.app submission.zip
+          xcrun notarytool submit submission.zip --key notary.p8 --key-id "$KEY_IDENTIFIER" --issuer "$ISSUER" --wait --output-format json > submission.json || true
+          submission=$(jq -r .id submission.json)
+          status=$(jq -r .status submission.json)
+          echo "submission $submission: $status"
+          if [ "$status" != Accepted ]; then
+            xcrun notarytool log "$submission" --key notary.p8 --key-id "$KEY_IDENTIFIER" --issuer "$ISSUER"
+            exit 1
+          fi
+          xcrun stapler staple unpacked/Blossom.app
+
+      - name: pack
+        id: pack
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir notarized
+          ditto -c -k --keepParent unpacked/Blossom.app notarized/Blossom.zip
+          echo "notarized=$(shasum -a 256 notarized/Blossom.zip | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: notarized
+          path: ${{ runner.temp }}/notarized
+          if-no-files-found: error
+          retention-days: 7
+
+  verify:
+    needs: [check, notarize]
+    if: github.event_name == 'push'
+    runs-on: macos-26
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+      VERSION: ${{ needs.check.outputs.version }}
+    outputs:
+      version: ${{ needs.check.outputs.version }}
+      sums: ${{ steps.pack.outputs.sums }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ needs.check.outputs.commit }}
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version-file: package.json
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: notarized
+          path: ${{ runner.temp }}/notarized
+
+      - name: unpack
+        working-directory: ${{ runner.temp }}
+        env:
+          NOTARIZED: ${{ needs.notarize.outputs.notarized }}
+        run: |
+          test "$(shasum -a 256 notarized/Blossom.zip | cut -d ' ' -f 1)" = "$NOTARIZED"
+          ditto -x -k notarized/Blossom.zip unpacked
+
+      - name: pack
+        id: pack
+        timeout-minutes: 5
+        run: bun scripts/release.ts pack "$RUNNER_TEMP/unpacked/Blossom.app" "$RUNNER_TEMP/release" "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: notes
+        env:
+          CHECKED: ${{ needs.check.outputs.notes }}
+          PACKED: ${{ steps.pack.outputs.notes }}
+        run: test "$CHECKED" = "$PACKED"
+
+      - name: gatekeeper
+        working-directory: ${{ runner.temp }}
+        run: |
+          ditto -x -k "release/Blossom-$VERSION.zip" shipped
+          application=shipped/Blossom.app
+          assessment=$(spctl --assess --type execute -vv "$application" 2>&1)
+          echo "$assessment"
+          grep -q ": accepted$" <<< "$assessment"
+          grep -q "^source=Notarized Developer ID$" <<< "$assessment"
+          xcrun stapler validate "$application"
+          team=$(plutil -extract com.apple.developer.team-identifier raw "$GITHUB_WORKSPACE/apps/macos/signing/application.entitlements")
+          sparkle="$application/Contents/Frameworks/Sparkle.framework"
+          for code in "$application" "$application/Contents/Helpers/bun" "$sparkle" "$sparkle/Versions/B/Autoupdate" "$sparkle/Versions/B/Updater.app" "$sparkle/Versions/B/XPCServices/Installer.xpc" "$sparkle/Versions/B/XPCServices/Downloader.xpc"; do
+            details=$(codesign --display --verbose=2 "$code" 2>&1)
+            grep -q "^TeamIdentifier=$team$" <<< "$details" || { echo "$code is not signed by $team"; exit 1; }
+            grep -Eq "flags=0x[0-9a-f]+\([^)]*runtime" <<< "$details" || { echo "$code has no hardened runtime"; exit 1; }
+          done
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: release
@@ -125,7 +319,7 @@ jobs:
           retention-days: 7
 
   sign:
-    needs: build
+    needs: verify
     if: github.event_name == 'push'
     runs-on: macos-26
     environment: release
@@ -141,7 +335,7 @@ jobs:
       - name: sums
         working-directory: ${{ runner.temp }}/release
         env:
-          SUMS: ${{ needs.build.outputs.sums }}
+          SUMS: ${{ needs.verify.outputs.sums }}
         run: |
           test "$(shasum -a 256 sums.txt | cut -d ' ' -f 1)" = "$SUMS"
           shasum -a 256 -c sums.txt
@@ -159,21 +353,21 @@ jobs:
         working-directory: ${{ runner.temp }}
         env:
           PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
-          ARCHIVE: release/Blossom-${{ needs.build.outputs.version }}.zip
+          ARCHIVE: release/Blossom-${{ needs.verify.outputs.version }}.zip
         run: |
           signature=$(printf '%s' "$PRIVATE_KEY" | sparkle/bin/sign_update --ed-key-file - -p "$ARCHIVE")
           echo "signature=$signature" >> "$GITHUB_OUTPUT"
           echo "length=$(stat -f %z "$ARCHIVE")" >> "$GITHUB_OUTPUT"
 
   publish:
-    needs: [check, build, sign]
+    needs: [check, verify, sign]
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
-      VERSION: ${{ needs.build.outputs.version }}
+      VERSION: ${{ needs.verify.outputs.version }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
@@ -183,7 +377,7 @@ jobs:
       - name: sums
         working-directory: ${{ runner.temp }}/release
         env:
-          SUMS: ${{ needs.build.outputs.sums }}
+          SUMS: ${{ needs.verify.outputs.sums }}
         run: |
           test "$(shasum -a 256 sums.txt | cut -d ' ' -f 1)" = "$SUMS"
           shasum -a 256 -c sums.txt

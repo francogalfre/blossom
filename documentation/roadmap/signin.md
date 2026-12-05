@@ -306,7 +306,7 @@ Each identifier then goes in the provider list of the core, by a commit of the m
 
 Decided on 3 December 2026: the maintainer wants signing in, so that nobody has to create, copy and paste a token. It is not built yet: it waits for the signed build, which settles the first decision below, where a token lives. The order of the recommendation stands, Linear first.
 
-1. **Where tokens live until a Developer ID.** Recommended: the file-based keychain, asking for the token again after each update, as "The way that works" describes; not a self-signed certificate.
+1. **Where tokens live until a Developer ID.** Recommended: the file-based keychain, asking for the token again after each update, as "The way that works" describes; not a self-signed certificate. Settled in December 2026 by the Developer ID itself: a release is signed with the team and carries the keychain group, so it keeps tokens in the data protection keychain, as Blossom already does; see [distribution.md](distribution.md#signing-with-a-developer-id-and-notarizing). That a token survives an update waits for the first two releases.
 2. **Whether a provider list compiled into the core is the contract**, rather than endpoints in a manifest. Recommended: the list, closed, as the kinds of a credential are.
 3. **Whose client identifier.** Recommended: Blossom's, one app per service, registered by the project.
 4. **GitHub: the secret shipped in the binary, or the device flow.** Recommended: the code flow with PKCE and the shipped secret, as GitHub documents, treated as public; the device flow off.
