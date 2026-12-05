@@ -1,3 +1,5 @@
+import { exit } from "node:process";
+
 const key = "b0c06d0b64daf4054dc443073d98e2f2";
 const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://blossm.sh";
 
@@ -20,5 +22,5 @@ const response = await fetch("https://api.indexnow.org/indexnow", {
 
 console.log(`IndexNow answered ${response.status} for ${urls.length} addresses of ${site}`);
 if (!response.ok) {
-  process.exit(1);
+  exit(1);
 }
