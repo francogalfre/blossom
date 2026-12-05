@@ -106,7 +106,7 @@ Everything runs through `bun run` scripts. They call `turbo`, except the ones th
 | `bun run plugin <name> [assemblyscript \| javascript]` | Starts a plugin in `plugins/<name>` from the template of that language, Rust by default |
 | `bun run index [-- --check]` | Writes `plugins/index.json` and the table of `plugins/README.md` from the manifests, or checks them without writing |
 | `bun run catalog build\|check\|verify\|key --private <path>` | Builds, checks and verifies the catalog in `apps/catalog` against the one published; signing is the job `sign` of the workflow, on every merge to `main` |
-| `bun scripts/release.ts check [<tag>] --sparkle <version>\|pack <app> <folder> [<tag>]` | Checks that a release can be made and packs it; the release workflow runs both on a tag |
+| `bun scripts/release.ts check [<tag>] --sparkle <version>\|pack <app> <folder> [<tag>]` | Checks that a release can be made and packs it; the release workflow runs both in a release |
 | `Blossom.app/Contents/MacOS/Blossom --selftest` | Checks a built app without opening a window; exits 0 or 1 |
 | `Blossom.app/Contents/MacOS/Blossom --uninstall [--remove-backups]` | Lists what Blossom put on the Mac and removes it after "yes" |
 

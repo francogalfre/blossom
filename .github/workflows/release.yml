@@ -1,8 +1,12 @@
 name: release
 
 on:
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "The version to release, without its v, such as 0.1.0: the MARKETING_VERSION of apps/macos/project.yml"
+        required: true
+        type: string
   pull_request:
     paths:
       - ".github/workflows/release.yml"
@@ -26,6 +30,7 @@ env:
   SPARKLE_VERSION: 2.10.1
   SPARKLE_SHA256: 1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27
   AUTHORITY_SHA256: f16cd3c54c7f83cea4bf1a3e6a0819c8aaa8e4a1528fd144715f350643d2df3a
+  TAG: v${{ inputs.version }}
 
 jobs:
   check:
@@ -52,8 +57,13 @@ jobs:
       - name: check
         id: check
         run: |
-          if [ "$GITHUB_EVENT_NAME" = push ]; then
-            bun scripts/release.ts check "$GITHUB_REF_NAME" --sparkle "$SPARKLE_VERSION" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            test "$GITHUB_REF" = refs/heads/main || { echo "a release runs from main, not from $GITHUB_REF"; exit 1; }
+            if git ls-remote --exit-code --tags "https://github.com/$GITHUB_REPOSITORY" "refs/tags/$TAG" > /dev/null; then
+              echo "$TAG was already released"
+              exit 1
+            fi
+            bun scripts/release.ts check "$TAG" --sparkle "$SPARKLE_VERSION" >> "$GITHUB_OUTPUT"
           else
             bun scripts/release.ts check --sparkle "$SPARKLE_VERSION" >> "$GITHUB_OUTPUT"
           fi
@@ -83,14 +93,6 @@ jobs:
           ref: ${{ needs.check.outputs.commit }}
           persist-credentials: false
 
-      - name: tag
-        if: github.event_name == 'push'
-        env:
-          COMMIT: ${{ needs.check.outputs.commit }}
-        run: |
-          named=$(git ls-remote --tags "https://github.com/$GITHUB_REPOSITORY" | awk -v ref="refs/tags/$GITHUB_REF_NAME" '$2 == ref "^{}" { peeled = $1 } $2 == ref { direct = $1 } END { print (peeled ? peeled : direct) }')
-          test "$named" = "$COMMIT"
-
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
         with:
           bun-version-file: package.json
@@ -108,8 +110,8 @@ jobs:
         id: pack
         timeout-minutes: 5
         run: |
-          if [ "$GITHUB_EVENT_NAME" = push ]; then
-            bun scripts/release.ts pack apps/macos/build/Build/Products/Release/Blossom.app "$RUNNER_TEMP/release" "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            bun scripts/release.ts pack apps/macos/build/Build/Products/Release/Blossom.app "$RUNNER_TEMP/release" "$TAG" >> "$GITHUB_OUTPUT"
           else
             bun scripts/release.ts pack apps/macos/build/Build/Products/Release/Blossom.app "$RUNNER_TEMP/release" >> "$GITHUB_OUTPUT"
           fi
@@ -145,7 +147,7 @@ jobs:
 
   notarize:
     needs: build
-    if: github.event_name == 'push'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-26
     environment: release
     env:
@@ -251,7 +253,7 @@ jobs:
 
   verify:
     needs: [check, notarize]
-    if: github.event_name == 'push'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-26
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
@@ -285,7 +287,7 @@ jobs:
       - name: pack
         id: pack
         timeout-minutes: 5
-        run: bun scripts/release.ts pack "$RUNNER_TEMP/unpacked/Blossom.app" "$RUNNER_TEMP/release" "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+        run: bun scripts/release.ts pack "$RUNNER_TEMP/unpacked/Blossom.app" "$RUNNER_TEMP/release" "$TAG" >> "$GITHUB_OUTPUT"
 
       - name: notes
         env:
@@ -320,7 +322,7 @@ jobs:
 
   sign:
     needs: verify
-    if: github.event_name == 'push'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-26
     environment: release
     outputs:
@@ -361,7 +363,7 @@ jobs:
 
   publish:
     needs: [check, verify, sign]
-    if: github.event_name == 'push'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -383,11 +385,11 @@ jobs:
           shasum -a 256 -c sums.txt
 
       - name: tag
-        env:
-          COMMIT: ${{ needs.check.outputs.commit }}
         run: |
-          named=$(git ls-remote --tags "https://github.com/$GITHUB_REPOSITORY" | awk -v ref="refs/tags/$GITHUB_REF_NAME" '$2 == ref "^{}" { peeled = $1 } $2 == ref { direct = $1 } END { print (peeled ? peeled : direct) }')
-          test "$named" = "$COMMIT"
+          if git ls-remote --exit-code --tags "https://github.com/$GITHUB_REPOSITORY" "refs/tags/$TAG" > /dev/null; then
+            echo "$TAG was released while this run went on"
+            exit 1
+          fi
 
       - name: feed
         working-directory: ${{ runner.temp }}/release
@@ -402,12 +404,14 @@ jobs:
 
       - name: draft
         working-directory: ${{ runner.temp }}/release
-        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "Blossom $VERSION" --notes-file notes.md "Blossom-$VERSION.zip" appcast.xml
+        env:
+          COMMIT: ${{ needs.check.outputs.commit }}
+        run: gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$COMMIT" --title "Blossom $VERSION" --notes-file notes.md "Blossom-$VERSION.zip" appcast.xml
 
       - name: compare
         working-directory: ${{ runner.temp }}/release
         run: |
-          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir downloaded
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir downloaded
           test "$(find downloaded -type f | wc -l)" -eq 2
           grep " Blossom-$VERSION.zip\$" sums.txt | (cd downloaded && shasum -a 256 -c)
           cmp appcast.xml downloaded/appcast.xml
