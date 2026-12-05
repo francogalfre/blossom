@@ -1,5 +1,5 @@
-import { structuredData } from "@/lib/seo/structured";
-
-export function StructuredData() {
-  return <script type="application/ld+json">{JSON.stringify(structuredData)}</script>;
+export function StructuredData({ data }: { data: object }) {
+  return (
+    <script type="application/ld+json">{JSON.stringify(data).replaceAll("<", "\\u003c")}</script>
+  );
 }

@@ -10,7 +10,13 @@ import { InstallationGuide } from "@/components/docs/installation";
 import { DocsOverview } from "@/components/docs/overview";
 import { renderMarkdown } from "@/lib/docs/render";
 import { sharing } from "@/lib/seo/social";
+import { articleData } from "@/lib/seo/structured";
+import { StructuredData } from "@/components/seo/structured";
 import { adapterDirectoryEntries, docsSource } from "@/lib/docs/source";
+
+function socialImageOf(slug: readonly string[] | undefined): string {
+  return ["/api/social/docs", ...(slug ?? [])].join("/");
+}
 
 type DocsPageRouteProps = {
   params: Promise<{ slug?: string[] }>;
@@ -30,12 +36,12 @@ export async function generateMetadata({ params }: DocsPageRouteProps): Promise<
   return {
     title: { absolute: `Blossom: documentation | ${page.data.title}` },
     description: page.data.description,
-    alternates: { canonical: page.url },
+    alternates: { canonical: page.url, types: { "text/markdown": `${page.url}.md` } },
     ...sharing(
       `Blossom: documentation | ${page.data.title}`,
       page.data.description ?? "",
       page.url,
-      ["/api/social/docs", ...(slug ?? [])].join("/"),
+      socialImageOf(slug),
     ),
   };
 }
@@ -52,6 +58,14 @@ async function DocsArticle({ params }: DocsPageRouteProps) {
 
   return (
     <DocsPage toc={page.data.toc}>
+      <StructuredData
+        data={articleData({
+          title: page.data.title,
+          description: page.data.description,
+          url: page.url,
+          image: socialImageOf(slug),
+        })}
+      />
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsBody>
         {page.url === "/docs/installation" ? <InstallationGuide /> : null}

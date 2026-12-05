@@ -1,18 +1,35 @@
 import type { Metadata } from "next";
-import { author, siteDescription, siteName, siteTitle, siteUrl, socialImage } from "@/lib/seo/site";
+import {
+  author,
+  authorHandle,
+  siteDescription,
+  siteName,
+  siteTitle,
+  siteUrl,
+  socialImage,
+} from "@/lib/seo/site";
 
 const siteKeywords = [
   "Blossom",
   "MacBook notch app",
-  "macOS app for developers",
   "AI coding agents",
   "Claude Code notifications",
-  "Codex",
+  "Claude Code permission requests",
+  "Codex notifications",
   "Gemini CLI",
   "Cursor CLI",
-  "GitHub Actions status",
-  "open source",
+  "OpenCode",
+  "coding agent monitor for Mac",
+  "Dynamic Island for Mac",
+  "open source macOS app for developers",
 ];
+
+const verification: Metadata["verification"] = {
+  ...(process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : {}),
+  ...(process.env.BING_SITE_VERIFICATION
+    ? { other: { "msvalidate.01": process.env.BING_SITE_VERIFICATION } }
+    : {}),
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -23,7 +40,7 @@ export const metadata: Metadata = {
   authors: [author],
   creator: author.name,
   category: "technology",
-  alternates: { canonical: "/" },
+  alternates: { canonical: "/", types: { "text/plain": "/llms.txt" } },
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "16x16 32x32" },
@@ -40,8 +57,10 @@ export const metadata: Metadata = {
     url: "/",
     images: [socialImage],
   },
+  verification,
   twitter: {
     card: "summary_large_image",
+    creator: authorHandle,
     title: siteTitle,
     description: siteDescription,
     images: [socialImage],
