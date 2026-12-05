@@ -82,7 +82,6 @@ export function SocialCard({ eyebrow, title, description, backdrop, picture }: S
               fontSize: 30,
               fontWeight: 600,
               letterSpacing: "-0.01em",
-              textTransform: "uppercase",
             }}
           >
             Blossom

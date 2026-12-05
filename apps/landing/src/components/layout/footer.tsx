@@ -44,9 +44,7 @@ export function Footer() {
           <div className="col-span-2 flex flex-col gap-3 md:col-span-1">
             <span className="flex items-center gap-2 text-ink">
               <Mark className="size-5 text-accent" />
-              <span className="font-display text-body font-semibold tracking-tight uppercase">
-                Blossom
-              </span>
+              <span className="font-display text-body font-semibold tracking-tight">Blossom</span>
             </span>
             <p className="max-w-[18rem] text-small text-ink-secondary">
               A control center for your coding agents, CI and plugins, right in the notch.
