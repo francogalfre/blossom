@@ -69,7 +69,7 @@ Each agent connects through an adapter, a small process that speaks JSON-RPC ove
 | [Gajae-Code](adapters/gjc/README.md) | Sessions, status, the tool in use, steps, and when its `ask` waits for an answer | Nothing: questions are answered in Gajae-Code | Written from its documentation and its source; not run against the real tool yet |
 | [Amp](adapters/amp/README.md) | Sessions, whether a turn works or is done, its first prompt and its folder | Nothing: Amp asks for no permission an extension can see | Written from its documentation; not run against the real tool yet |
 | [MiMoCode](adapters/mimo/README.md) | Sessions, status, the tool in use, steps, and when it waits for a permission or an answer | Nothing: permissions and questions are answered in MiMoCode | Written from its source; not run against the real tool yet |
-| [OpenCode 2](adapters/opencode/README.md) | Sessions, status, the tool in use, steps, subagents | Permission requests and questions of one choice | Not run against the real tool yet |
+| [OpenCode](adapters/opencode/README.md) | Sessions, status, the tool in use, steps, subagents | Permission requests and questions of one choice | Not run against the real tool yet |
 | [GitHub Actions](adapters/actions/README.md) | Runs of the repositories you name, jobs as stages | Nothing: a run waiting for a review raises a request that opens GitHub | Read from real repositories, not yet followed in the notch |
 | Mock | Invented agents and a pipeline, to try Blossom without one | Its own requests and questions | Ships in `adapters/mock` |
 

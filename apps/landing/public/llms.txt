@@ -15,7 +15,7 @@ Status: pre-release. Until the first release is published, Blossom is built from
 
 ## Supported tools
 
-Claude Code, Codex, Gemini CLI, Cursor CLI, GitHub Copilot CLI, Antigravity CLI, Grok Build, Kiro CLI, Kimi Code, Mistral Vibe, Qoder CLI, Qwen Code, ZCode, Devin CLI, CodeBuddy Code, Droid, Codewhale, Hermes Agent, Trae, QoderWork, QwenWork, Pi, Oh My Pi, Gajae-Code, Amp, MiMoCode, OpenCode 2 and GitHub Actions. Any other agent can connect through an adapter that speaks JSON-RPC over stdio.
+Claude Code, Codex, Gemini CLI, Cursor CLI, GitHub Copilot CLI, Antigravity CLI, Grok Build, Kiro CLI, Kimi Code, Mistral Vibe, Qoder CLI, Qwen Code, ZCode, Devin CLI, CodeBuddy Code, Droid, Codewhale, Hermes Agent, Trae, QoderWork, QwenWork, Pi, Oh My Pi, Gajae-Code, Amp, MiMoCode, OpenCode and GitHub Actions. Any other agent can connect through an adapter that speaks JSON-RPC over stdio.
 
 ## Requirements
 
