@@ -71,12 +71,7 @@ const pluginRootFiles = new Set([
 
 const adapterDocFiles = new Set(["architecture/adapters.md", "architecture/protocol.md"]);
 
-const pluginDocFiles = new Set([
-  "architecture/plugins.md",
-  "decisions/plugins.md",
-  "decisions/javascript.md",
-  "decisions/catalog.md",
-]);
+const pluginDocFiles = new Set(["architecture/plugins.md"]);
 
 const moduleAdapters = new Set(["pi", "omp", "gjc", "amp", "mimo"]);
 const serviceAdapters = new Set(["opencode"]);
@@ -430,15 +425,7 @@ function buildSourceArtifacts(): {
         root: true,
         title: "Plugins & SDK",
         description: "Rust, AssemblyScript & JS plugins",
-        pages: [
-          "---Build Plugins---",
-          "plugins",
-          "---Host & Runtime---",
-          "architecture/plugins",
-          "decisions/plugins",
-          "decisions/javascript",
-          "decisions/catalog",
-        ],
+        pages: ["---Build Plugins---", "plugins", "---Host & Runtime---", "architecture/plugins"],
       },
     },
     {

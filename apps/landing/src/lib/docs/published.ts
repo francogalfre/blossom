@@ -18,9 +18,6 @@ export const referenceFiles = new Set([
   "design/settings.md",
   "design/logos.md",
   "design/icon.md",
-  "decisions/plugins.md",
-  "decisions/javascript.md",
-  "decisions/catalog.md",
 ]);
 
 const internalFolders = ["decisions/", "roadmap/"];
