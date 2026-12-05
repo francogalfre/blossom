@@ -63,13 +63,13 @@ The `limits` of an agent and the request `limits/read` were added the same way: 
   "result": {
     "protocolVersion": 1,
     "manifest": {
-      "displayName": "Mock",
+      "displayName": "Claude Code",
       "agents": [
         {
-          "agentId": "aurora",
-          "displayName": "Aurora Code",
+          "agentId": "claude",
+          "displayName": "Claude Code",
           "colors": { "background": "#d97757", "foreground": "#ffffff" },
-          "logo": { "catalog": "jenkins" }
+          "logo": { "catalog": "claude" }
         }
       ]
     }
@@ -109,13 +109,13 @@ In ACP the client creates sessions. Blossom observes sessions that agents start 
 A session identifier, like an agent identifier, only has to be unique within its adapter. The host keeps the identifiers of each adapter apart, so two adapters can use the same ones, and an adapter can only name the sessions it started and the agents it announced: a message about a session it did not start is ignored like one about a session the host does not know, and a request in one is answered `cancelled`. Nothing of this travels on the wire.
 
 ```json
-{ "jsonrpc": "2.0", "method": "session/started", "params": { "sessionId": "aurora-refactor", "agentId": "aurora" } }
+{ "jsonrpc": "2.0", "method": "session/started", "params": { "sessionId": "claude-refactor", "agentId": "claude" } }
 ```
 
 `url` is optional: the page of the session in its own service, such as the page of a run on GitHub, where the user re-runs or cancels it. Blossom opens it in the browser and never loads it. Only an `https:` address of 2048 characters at most, with a host, written in printable ASCII with no space, is kept, so no invisible or reordering character can make it read as another; any other is dropped and the session starts without one. It must still be a string.
 
 ```json
-{ "jsonrpc": "2.0", "method": "session/started", "params": { "sessionId": "nimbus-main", "agentId": "nimbus", "url": "https://ci.example.com/runs/1" } }
+{ "jsonrpc": "2.0", "method": "session/started", "params": { "sessionId": "actions-main", "agentId": "actions", "url": "https://ci.example.com/runs/1" } }
 ```
 
 ### session/update
@@ -127,7 +127,7 @@ The ACP notification, with a Blossom variant of `sessionUpdate`.
   "jsonrpc": "2.0",
   "method": "session/update",
   "params": {
-    "sessionId": "aurora-refactor",
+    "sessionId": "claude-refactor",
     "update": { "sessionUpdate": "status_update", "status": "completed" }
   }
 }
@@ -159,7 +159,7 @@ The same notification names a session, with the update ACP calls `session_info_u
   "jsonrpc": "2.0",
   "method": "session/update",
   "params": {
-    "sessionId": "aurora-refactor",
+    "sessionId": "claude-refactor",
     "update": { "sessionUpdate": "session_info_update", "title": "Refactor the reducer" }
   }
 }
@@ -229,7 +229,7 @@ A Blossom variant of `sessionUpdate` that gives a run its stages, in order. It t
   "jsonrpc": "2.0",
   "method": "session/update",
   "params": {
-    "sessionId": "nimbus-main",
+    "sessionId": "actions-main",
     "update": {
       "sessionUpdate": "stages_update",
       "stages": [
@@ -298,7 +298,7 @@ Nothing of this is shown unless the user opens the detail of the session, and pe
 The counterpart of `session/started`: the user ended the session in the agent's own interface. ACP has `session/close`, a request the client sends. Here the adapter reports it, so only the word is shared.
 
 ```json
-{ "jsonrpc": "2.0", "method": "session/closed", "params": { "sessionId": "aurora-refactor" } }
+{ "jsonrpc": "2.0", "method": "session/closed", "params": { "sessionId": "claude-refactor" } }
 ```
 
 The host removes the session at once, with nothing left for the user to dismiss, and answers `cancelled` to each of its requests that was still pending. A session the host does not know is ignored. The message carries no reason: the host does the same whatever the reason.
@@ -311,8 +311,8 @@ The host removes the session at once, with nothing left for the user to dismiss,
   "id": 1,
   "method": "session/request_permission",
   "params": {
-    "sessionId": "borealis-tests",
-    "toolCall": { "toolCallId": "borealis-tests-run", "title": "bun run test --filter notch" },
+    "sessionId": "codex-tests",
+    "toolCall": { "toolCallId": "codex-tests-run", "title": "bun run test --filter notch" },
     "options": [
       { "optionId": "allow", "name": "Allow", "kind": "allow_once" },
       { "optionId": "reject", "name": "Reject", "kind": "reject_once" }
@@ -404,7 +404,7 @@ The ACP request that asks the user for something, which Blossom shows as one to 
   "id": 2,
   "method": "elicitation/create",
   "params": {
-    "sessionId": "aurora-session",
+    "sessionId": "claude-session",
     "mode": "form",
     "message": "Which database should I use?",
     "requestedSchema": {
@@ -496,8 +496,8 @@ Each agent of the manifest may carry `capabilities`, each one a boolean that is 
 
 ```json
 {
-  "agentId": "aurora",
-  "displayName": "Aurora Code",
+  "agentId": "claude",
+  "displayName": "Claude Code",
   "colors": { "background": "#d97757", "foreground": "#ffffff" },
   "capabilities": { "start": true, "prompt": true, "cancel": true }
 }
@@ -516,7 +516,7 @@ A capability the host does not know is skipped. `capabilities` that is not an ob
 Start a session of an agent in a folder, as ACP, with the agent and how it asks before acting. `cwd` is an absolute folder the user chose; the host sends it after resolving its links, and only when it is an existing folder that is neither `/` nor the home folder. ACP's `mcpServers` is not sent.
 
 ```json
-{ "jsonrpc": "2.0", "id": 1, "method": "session/new", "params": { "agentId": "aurora", "cwd": "/Users/you/blossom", "approval": "ask_before_commands" } }
+{ "jsonrpc": "2.0", "id": 1, "method": "session/new", "params": { "agentId": "claude", "cwd": "/Users/you/blossom", "approval": "ask_before_commands" } }
 ```
 
 | `approval` | The agent asks the user before |
@@ -529,7 +529,7 @@ There is no value that asks nothing. Each adapter maps the two onto its tool, an
 The adapter announces the session with `session/started`, as any session, and then answers with its identifier:
 
 ```json
-{ "jsonrpc": "2.0", "id": 1, "result": { "sessionId": "aurora-owned-1" } }
+{ "jsonrpc": "2.0", "id": 1, "result": { "sessionId": "claude-owned-1" } }
 ```
 
 A session that arrives after the answer, or an identifier the adapter never announced, is shown as a session Blossom did not start, and the prompt that was to start it is not sent. The host waits thirty seconds for this answer; past them it counts the start as failed and drops a late answer, and the session the adapter may still announce is shown as one Blossom did not start.
@@ -539,7 +539,7 @@ A session that arrives after the answer, or an identifier the adapter never anno
 Send what the user typed to a session, as ACP: a list of content blocks, of which Blossom sends one of type `text`, 64 KiB at most.
 
 ```json
-{ "jsonrpc": "2.0", "id": 2, "method": "session/prompt", "params": { "sessionId": "aurora-owned-1", "prompt": [{ "type": "text", "text": "Run the tests" }] } }
+{ "jsonrpc": "2.0", "id": 2, "method": "session/prompt", "params": { "sessionId": "claude-owned-1", "prompt": [{ "type": "text", "text": "Run the tests" }] } }
 ```
 
 The adapter reports the turn as any other, with `session/update`, and its permission requests and questions as any other. It answers when the turn ends, with ACP's `stopReason`: `end_turn`, `max_tokens`, `max_turn_requests`, `refusal` or `cancelled`.
@@ -555,7 +555,7 @@ A turn may last as long as it needs: nothing times this answer out. The host sen
 Stop the turn a session is working on, as ACP. A notification, with no answer:
 
 ```json
-{ "jsonrpc": "2.0", "method": "session/cancel", "params": { "sessionId": "aurora-owned-1" } }
+{ "jsonrpc": "2.0", "method": "session/cancel", "params": { "sessionId": "claude-owned-1" } }
 ```
 
 The host sends it for a session that is working, whether or not a `session/prompt` of its own is pending, when the agent declares `cancel`, for any of its sessions: a turn the user started in a terminal is cancelled the same way; or when the agent declares `start`, only for a session Blossom started. So an adapter that can stop the turns of the sessions it started, and not those of a terminal, declares `start` alone, and is never asked to cancel a session it did not start. The adapter ends the turn and answers the pending `session/prompt`, if one is, with `stopReason: "cancelled"`. As ACP asks of a client, the host answers `cancelled` to every permission request and `cancel` to every question of that session still pending, at once. The session stays: a cancel ends a turn, not a session.
@@ -565,7 +565,7 @@ The host sends it for a session that is working, whether or not a `session/promp
 Close a session Blossom started, as ACP. Never sent for a session Blossom did not start: closing the user's terminal is not Blossom's.
 
 ```json
-{ "jsonrpc": "2.0", "id": 3, "method": "session/close", "params": { "sessionId": "aurora-owned-1" } }
+{ "jsonrpc": "2.0", "id": 3, "method": "session/close", "params": { "sessionId": "claude-owned-1" } }
 ```
 
 The adapter ends the agent, sends `session/closed`, and answers with an empty result:
@@ -630,7 +630,7 @@ A window is the `bucket` it belongs to, a name of the agent's own such as `codex
 The host asks an agent that offers `"changes": true` in its manifest what the repository of a session holds uncommitted, once a turn of that session ends: when the session reaches `completed` or `failed` from another status, and only while the user leaves "Show what a session changed" on. `since` is the moment, in Unix milliseconds of the host's clock, when that turn began. ACP has nothing like it, so the request is Blossom's. Its identifier comes from the same count as the other requests of the host. Why and what is shown are in [../decisions/changes.md](../decisions/changes.md).
 
 ```json
-{ "jsonrpc": "2.0", "id": 4, "method": "changes/read", "params": { "sessionId": "aurora-refactor", "since": 1796131800000 } }
+{ "jsonrpc": "2.0", "id": 4, "method": "changes/read", "params": { "sessionId": "claude-refactor", "since": 1796131800000 } }
 ```
 
 ```json
@@ -672,7 +672,7 @@ The host asks an agent that offers `"changes": true` in its manifest what the re
 import { serve } from "@blossom/adapter";
 
 await serve(manifest, (host) => {
-  host.startSession({ sessionId: "first", agentId: "aurora" });
+  host.startSession({ sessionId: "first", agentId: "claude" });
   host.updateSession("first", "completed");
 });
 ```
@@ -700,7 +700,7 @@ An adapter that acts on sessions declares `capabilities` on each agent of its ma
 
 ```ts
 await serve(manifest, onReady, {
-  newSession: async ({ agentId, cwd, approval }) => "aurora-owned-1",
+  newSession: async ({ agentId, cwd, approval }) => "claude-owned-1",
   prompt: async ({ sessionId, text }, cancellation) => "end_turn",
   cancelTurn: async ({ sessionId, isPromptAborted }) => {},
   closeSession: async (sessionId) => {},

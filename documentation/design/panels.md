@@ -104,7 +104,7 @@ Built from the approved design "One list of what needs you". The standard frame,
 - **Working:** under the list, "2 sessions work without you. Peek lists them." at caption size in secondary, 12 at the sides and 10 below, while a session works.
 - **Footer:** "Oldest last", then `↑↓` move, `↩` open, `⌫` later and `esc` close.
 
-The design writes the keys `1` to `3` on the options of a permission, where the row keeps `A` and `D` of the request panel, and shows "finished, nothing committed · 3 files to review", which Blossom cannot know: a finished row says "Aurora Code finished". The content arrives as the content of a request does, and a row that opens grows with the spring of the panel.
+The design writes the keys `1` to `3` on the options of a permission, where the row keeps `A` and `D` of the request panel, and shows "finished, nothing committed · 3 files to review", which Blossom cannot know: a finished row says "Claude Code finished". The content arrives as the content of a request does, and a row that opens grows with the spring of the panel.
 
 ## Detail
 
