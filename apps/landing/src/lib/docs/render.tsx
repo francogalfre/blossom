@@ -12,6 +12,7 @@ import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import { unified } from "unified";
 import { ZoomImage } from "@/components/docs/zoom";
+import { docsImage } from "@/lib/docs/images";
 import { resolveDocsRepositoryPath } from "./source";
 
 type HastNode = {
@@ -237,33 +238,20 @@ type DocsImageProps = ComponentPropsWithoutRef<"img"> & {
 };
 
 function DocsImage({ src, alt = "", "data-block-image": isBlockImage }: DocsImageProps) {
-  if (typeof src !== "string" || src.length === 0) {
+  const image = typeof src === "string" ? docsImage(src) : undefined;
+  if (image === undefined) {
     return null;
   }
 
   if (isBlockImage !== "true") {
     return (
-      <ZoomImage
-        src={src}
-        alt={alt}
-        width={960}
-        height={540}
-        unoptimized={src.endsWith(".gif") || src.endsWith(".svg")}
-        className="inline-block h-auto max-w-full rounded-panel"
-      />
+      <ZoomImage image={image} alt={alt} className="inline-block h-auto max-w-full rounded-panel" />
     );
   }
 
   return (
     <figure className="not-prose my-6 overflow-hidden rounded-window border border-line bg-card p-2.5">
-      <ZoomImage
-        src={src}
-        alt={alt}
-        width={960}
-        height={540}
-        unoptimized={src.endsWith(".gif") || src.endsWith(".svg")}
-        className="h-auto w-full rounded-panel"
-      />
+      <ZoomImage image={image} alt={alt} className="h-auto w-full rounded-panel" />
       {alt ? (
         <figcaption className="mt-2 text-center text-caption text-ink-secondary">{alt}</figcaption>
       ) : null}

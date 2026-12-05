@@ -1,14 +1,22 @@
 import { ImageZoom } from "fumadocs-ui/components/image-zoom";
-import type { ComponentProps } from "react";
+import type { StaticImageData } from "next/image";
 
-type ZoomImageProps = ComponentProps<typeof ImageZoom> & {
-  unoptimized?: boolean;
+type ZoomImageProps = {
+  image: StaticImageData;
+  alt: string;
+  className?: string;
 };
 
-export function ZoomImage(props: ZoomImageProps) {
+export function ZoomImage({ image, alt, className }: ZoomImageProps) {
   return (
-    <div className="w-full [&_img]:w-full [&_span[role=button]]:block [&_span[role=button]]:w-full">
-      <ImageZoom {...(props as ComponentProps<typeof ImageZoom>)} />
+    <div className="w-full [&_span[role=button]]:block [&_span[role=button]]:w-full">
+      <ImageZoom
+        src={image}
+        alt={alt}
+        width={image.width}
+        height={image.height}
+        className={className}
+      />
     </div>
   );
 }
