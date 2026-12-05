@@ -24,7 +24,9 @@ export default function DocsRootLayout({ children }: DocsRootLayoutProps) {
           title: (
             <span className="inline-flex items-center gap-2 text-ink">
               <Mark className="size-4.5" />
-              <span className="text-body font-semibold tracking-tight uppercase">Blossom</span>
+              <span className="font-display text-body font-semibold tracking-tight uppercase">
+                Blossom
+              </span>
             </span>
           ),
           url: "/",

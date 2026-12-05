@@ -45,6 +45,18 @@
   --color-removed-surface: #cf2d560f;
   --color-dot: #26251e33;
 
+  --color-notch-raised: #161616;
+  --color-notch-line: #ffffff1f;
+  --color-attention: #f2b84b;
+  --color-success: #5cc48d;
+  --color-failure: #f26d6d;
+
+  --color-window-close: #ff5f57;
+  --color-window-minimize: #febc2e;
+  --color-window-zoom: #28c840;
+  --color-syntax-keyword: #a12468;
+  --color-syntax-type: #2f5fb3;
+
   --color-fd-background: #f7f7f4;
   --color-fd-foreground: #26251e;
   --color-fd-muted: #ebeae5;
@@ -66,13 +78,30 @@
   --background-image-sand: linear-gradient(155deg, #efe4e7 0%, #dfd0d4 48%, #cdb9c0 100%);
   --background-image-stone: linear-gradient(150deg, #eae6e3 0%, #dad3cf 55%, #c9c0bb 100%);
   --background-image-clay: linear-gradient(145deg, #f2e4e1 0%, #e2cbc8 52%, #d1b5b4 100%);
+  --background-image-screen-corner-left: radial-gradient(
+    circle at 0 100%,
+    transparent 0.45rem,
+    var(--color-black) 0.5rem
+  );
+  --background-image-screen-corner-right: radial-gradient(
+    circle at 100% 100%,
+    transparent 0.45rem,
+    var(--color-black) 0.5rem
+  );
+  --background-image-riding: url("/art/riding.webp");
   --background-image-sage: linear-gradient(150deg, #e1e6de 0%, #cfd7ca 52%, #bcc7b6 100%);
 
   --container-site: 81.25rem;
 
+  --animate-rise: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.75s both;
+  --animate-rise-later: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.9s both;
+
+  --radius-key: 0.3rem;
+  --radius-tile: 0.35rem;
   --radius-card: 0.5rem;
   --radius-panel: 0.625rem;
   --radius-window: 0.75rem;
+  --radius-notch: 1.375rem;
 
   --shadow-window: 0 24px 56px -16px #26251e2e, 0 10px 22px -10px #26251e1a, 0 0 0 1px #26251e1a;
 
@@ -120,6 +149,10 @@
   --text-closing-large--line-height: 1.06;
   --text-closing-large--letter-spacing: -0.04em;
   --text-closing-large--font-weight: 400;
+
+  --text-wordmark: clamp(5rem, 19vw, 16rem);
+  --text-wordmark--line-height: 1;
+  --text-wordmark--letter-spacing: -0.05em;
 
   --text-product-small: 0.6875rem;
   --text-product-small--line-height: 1.27273;
@@ -266,37 +299,51 @@
       transform 180ms var(--ease-blossom);
   }
 
-  .download-action::before {
-    content: "";
-    position: absolute;
-    inset: -2px;
-    z-index: -1;
-    border-radius: 9999px;
-    background-color: var(--color-accent);
-    transform: translateY(108%) scale(1.12);
-    transition:
-      transform 340ms var(--ease-blossom),
-      background-color 180ms var(--ease-blossom);
-  }
-
   .download-action:hover,
   .download-action:focus-visible {
     border-color: var(--color-accent);
     color: var(--color-white);
   }
 
-  .download-action:hover::before,
-  .download-action:focus-visible::before {
-    transform: translateY(0%) scale(1);
-  }
-
   .download-action:active {
     transform: scale(0.98);
-    border-color: var(--color-accent-hover);
   }
 
-  .download-action:active::before {
+  [data-slot="download-pixels"] {
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    display: grid;
+    grid-template-columns: repeat(24, 1fr);
+    grid-template-rows: repeat(6, 1fr);
+  }
+
+  [data-slot="download-pixels"] > span {
+    background-color: var(--color-accent);
+    opacity: 0;
+    transition: opacity 1ms linear var(--delay-out);
+  }
+
+  .download-action:hover [data-slot="download-pixels"] > span,
+  .download-action:focus-visible [data-slot="download-pixels"] > span {
+    opacity: 1;
+    transition-delay: var(--delay);
+  }
+
+  .download-action:active [data-slot="download-pixels"] > span {
     background-color: var(--color-accent-hover);
+  }
+
+  [data-slot="marquee-track"] {
+    mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+  }
+
+  [data-slot="marquee"] {
+    animation: marquee 90s linear infinite;
+  }
+
+  [data-slot="marquee-track"]:hover [data-slot="marquee"] {
+    animation-play-state: paused;
   }
 
   .download-action [data-slot="download-glyph"] {
@@ -399,6 +446,23 @@
   }
 }
 
+[data-slot="headline"] .char-slot {
+  line-height: inherit;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.4rem);
+  }
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
 @keyframes menu-in {
   from {
     opacity: 0;
@@ -475,5 +539,17 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  [data-slot="download-pixels"] > span {
+    transition-delay: 0ms !important;
+  }
+
+  [data-slot="marquee"] {
+    animation: none !important;
+  }
+
+  [data-slot="marquee-track"] {
+    overflow-x: auto;
   }
 }

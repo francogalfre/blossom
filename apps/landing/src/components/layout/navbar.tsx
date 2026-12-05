@@ -10,7 +10,9 @@ export function Navbar() {
       <div className="mx-auto grid h-14 w-full max-w-site grid-cols-[1fr_auto_auto] items-center lg:grid-cols-[auto_1fr_auto]">
         <Link href="/" className="inline-flex items-center gap-2 text-ink">
           <Mark className="size-4.5" />
-          <span className="text-body font-semibold tracking-tight uppercase">Blossom</span>
+          <span className="font-display text-body font-semibold tracking-tight uppercase">
+            Blossom
+          </span>
         </Link>
         <div className="hidden justify-center lg:flex">
           <DesktopMenu />

@@ -1,37 +1,99 @@
-import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
+import Image from "next/image";
 import { ButtonLink } from "@/components/ui/button";
-import { documentation } from "@/lib/links";
-import { entries } from "./data";
+import { documentation, repository } from "@/lib/links";
+import { author } from "@/lib/seo/site";
+import { firstRelease } from "./data";
+
+const ways = [
+  {
+    title: "Star the repository",
+    destination: "GitHub",
+    href: repository,
+  },
+  {
+    title: "Pick a first issue",
+    destination: "good first issue",
+    href: `${repository}/issues?q=is%3Aopen+label%3A%22good+first+issue%22`,
+  },
+  {
+    title: "Connect your agent",
+    destination: "contributing.md",
+    href: documentation("contributing.md"),
+  },
+  {
+    title: "Sponsor the work",
+    destination: "write to us",
+    href: author.url,
+  },
+];
 
 export function ChangelogSection() {
   return (
     <section id="changelog" className="bg-surface px-5 py-16">
-      <div className="mx-auto w-full max-w-site">
-        <h2 className="mb-6 text-title text-ink">Changelog</h2>
-        <div className="-mx-5 snap-x snap-mandatory overflow-x-auto scrollbare lg:mx-0 lg:overflow-visible">
-          <div className="flex w-max gap-2.5 px-5 lg:grid lg:w-full lg:grid-cols-3 lg:px-0 xl:grid-cols-4">
-            {entries.map((entry) => (
-              <article
-                key={entry.title}
-                className="flex h-full w-[75vw] shrink-0 snap-start flex-col sm:w-[46vw] lg:w-auto"
-              >
-                <Link
-                  href={entry.href}
-                  className="flex h-full grow flex-col gap-2 rounded-card border border-line-subtle bg-card p-6 pb-8 hover:bg-card-hover"
-                >
-                  <time dateTime={entry.dateTime} className="text-body text-ink-mid">
-                    {entry.date}
-                  </time>
-                  <p className="text-body text-ink">{entry.title}</p>
-                </Link>
-              </article>
+      <div className="mx-auto grid w-full max-w-site grid-cols-1 gap-2.5 lg:grid-cols-2">
+        <div className="flex flex-col rounded-card border border-line-subtle bg-card p-6 lg:p-8">
+          <p className="flex items-center gap-2 text-small text-ink-secondary">
+            <span className="size-1.5 animate-pulse rounded-full bg-accent" />
+            Changelog · first release, coming soon
+          </p>
+          <h2 className="mt-3 mb-6 text-display text-balance text-ink">What 0.1 brings</h2>
+          <ol className="relative flex flex-col gap-5 border-l border-line pl-6">
+            {firstRelease.map((line) => (
+              <li key={line} className="relative text-body text-ink">
+                <span className="absolute top-2 -left-[1.6rem] size-2 rounded-full border-2 border-surface bg-accent" />
+                {line}
+              </li>
             ))}
+          </ol>
+          <div className="mt-auto pt-8">
+            <ButtonLink href={documentation("changelog.md")} variant="tertiary">
+              Read the whole changelog <span aria-hidden="true">→</span>
+            </ButtonLink>
           </div>
         </div>
-        <div className="mt-6">
-          <ButtonLink href={documentation("changelog.md")} variant="tertiary">
-            See what's new in Blossom <span aria-hidden="true">→</span>
-          </ButtonLink>
+        <div className="flex flex-col rounded-card border border-line-subtle bg-card p-2.5">
+          <div className="relative h-44 overflow-hidden rounded-panel sm:h-52">
+            <Image
+              src="/art/bridge.jpg"
+              alt="A samurai on a wooden bridge looks up at a cherry branch in bloom."
+              fill
+              sizes="(min-width: 1024px) 650px, 100vw"
+              className="object-cover object-[85%_40%]"
+            />
+          </div>
+          <div className="flex flex-1 flex-col px-3.5 pt-6 pb-3 lg:px-5.5">
+            <h2 className="text-display text-balance text-ink">Help Blossom grow</h2>
+            <p className="mt-2 mb-6 max-w-[30rem] text-body text-ink-secondary">
+              Made in the open by one person, under MIT.
+            </p>
+            <ul className="mt-auto border-t border-line">
+              {ways.map((way, index) => (
+                <li key={way.title} className="border-b border-line">
+                  <a
+                    href={way.href}
+                    target={way.href.startsWith("http") ? "_blank" : undefined}
+                    rel={way.href.startsWith("http") ? "noopener noreferrer" : undefined}
+                    className="group flex items-baseline gap-4 py-3.5 text-ink"
+                  >
+                    <span className="font-mono text-caption text-ink-tertiary tabular-nums">
+                      0{index + 1}
+                    </span>
+                    <span className="text-lead transition-transform duration-300 group-hover:translate-x-1">
+                      {way.title}
+                    </span>
+                    <span className="ml-auto font-mono text-caption text-ink-tertiary max-sm:hidden">
+                      {way.destination}
+                    </span>
+                    <ArrowUpRight
+                      aria-hidden="true"
+                      className="size-4 shrink-0 self-center text-ink-tertiary transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent max-sm:ml-auto"
+                    />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </div>
     </section>

@@ -1,139 +1,74 @@
-import type { ComponentType } from "react";
+import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/button";
-import { Frame } from "@/components/ui/frame";
-import { cards, type FrontierCard } from "./data";
+import { documentation } from "@/lib/links";
+import { ActingVisual } from "./acting";
+import { PrivacyVisual } from "./privacy";
+import { ProtocolVisual } from "./protocol";
 
-const connectedAgents = [
-  { name: "Claude Code", state: "Acting" },
-  { name: "Codex", state: "Watching" },
-  { name: "Gemini CLI", state: "Watching" },
-  { name: "OpenCode", state: "Acting" },
-];
-
-const launchDetails = [
-  { label: "Agent", value: "Claude Code", isCode: false },
-  { label: "Works in", value: "A new worktree", isCode: false },
-  { label: "Branch", value: "blossom/flaky-notch-tests", isCode: true },
-];
-
-const sandboxPermissions = [
-  { name: "Network", state: "Off" },
-  { name: "Files", state: "Off" },
-  { name: "Telemetry", state: "None" },
-];
-
-function AgentsPreview() {
-  return (
-    <div className="flex h-full flex-col justify-center p-4 sm:p-5">
-      <div className="overflow-hidden rounded-window border border-line-subtle bg-surface shadow-window">
-        <div className="flex items-center justify-between gap-3 border-b border-line-subtle px-3 py-2">
-          <span className="text-product text-ink">Agents</span>
-          <span className="text-product-small text-ink-mid">28 connected</span>
-        </div>
-        <ul className="divide-y divide-line-subtle">
-          {connectedAgents.map((agent) => (
-            <li key={agent.name} className="flex items-center justify-between gap-3 px-3 py-2">
-              <span className="flex items-center gap-2 text-product-large text-ink">
-                <span className="size-1.5 rounded-full bg-added" />
-                {agent.name}
-              </span>
-              <span className="text-product-small text-ink-mid">{agent.state}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
-  );
-}
-
-function ActingPreview() {
-  return (
-    <div className="flex h-full flex-col justify-center p-4 sm:p-5">
-      <div className="overflow-hidden rounded-window border border-line-subtle bg-surface shadow-window">
-        <div className="border-b border-line-subtle px-3 py-2 text-product text-ink">
-          New session
-        </div>
-        <p className="px-3 py-2.5 text-product-large text-ink">Fix the flaky notch tests</p>
-        <dl className="divide-y divide-line-subtle border-t border-line-subtle">
-          {launchDetails.map((detail) => (
-            <div key={detail.label} className="flex items-center justify-between gap-3 px-3 py-2">
-              <dt className="text-product text-ink-mid">{detail.label}</dt>
-              <dd
-                className={`truncate text-product-large text-ink ${detail.isCode ? "font-mono" : ""}`}
-              >
-                {detail.value}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-    </div>
-  );
-}
-
-function PrivacyPreview() {
-  return (
-    <div className="flex h-full flex-col justify-center p-4 sm:p-5">
-      <div className="overflow-hidden rounded-window border border-line-subtle bg-surface shadow-window">
-        <div className="flex items-center justify-between gap-3 border-b border-line-subtle px-3 py-2">
-          <span className="text-product text-ink">Sandbox</span>
-          <span className="text-product-small text-ink-mid">On this Mac</span>
-        </div>
-        <ul className="divide-y divide-line-subtle">
-          {sandboxPermissions.map((permission) => (
-            <li key={permission.name} className="flex items-center justify-between gap-3 px-3 py-2">
-              <span className="text-product-large text-ink">{permission.name}</span>
-              <span className="text-product-small text-ink-mid">{permission.state}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="border-t border-line-subtle px-3 py-2 text-product-small text-ink-secondary">
-          Request diffs stay in memory
-        </p>
-      </div>
-    </div>
-  );
-}
-
-const previews: Record<FrontierCard["visual"], ComponentType> = {
-  agents: AgentsPreview,
-  acting: ActingPreview,
-  privacy: PrivacyPreview,
+type Principle = {
+  title: string;
+  description: string;
+  link: { label: string; href: string };
+  backdrop: string;
+  visual: ReactNode;
 };
+
+const principles: readonly Principle[] = [
+  {
+    title: "Any agent, one open protocol",
+    description:
+      "Adapters speak JSON-RPC over stdio, in the shapes of the Agent Client Protocol. Bring the agent you use, or write its adapter in an afternoon.",
+    link: { label: "Read the protocol", href: documentation("architecture/protocol.md") },
+    backdrop: "bg-stone",
+    visual: <ProtocolVisual />,
+  },
+  {
+    title: "It acts only when you let it",
+    description:
+      "Starting, replying and stopping sessions stay off until you turn them on, agent by agent. A new session can work in its own git worktree.",
+    link: { label: "How acting works", href: documentation("decisions/acting.md") },
+    backdrop: "bg-clay",
+    visual: <ActingVisual />,
+  },
+  {
+    title: "Private by design",
+    description:
+      "What a request would do lives only in memory. Hooks print nothing, plugins reach the network only once you allow it, and there is no telemetry.",
+    link: { label: "Read the privacy notes", href: documentation("privacy.md") },
+    backdrop: "bg-sage",
+    visual: <PrivacyVisual />,
+  },
+];
 
 export function FrontierSection() {
   return (
     <section id="frontier" className="bg-surface px-5 py-16">
       <div className="mx-auto w-full max-w-site">
-        <h2 className="mb-6 text-title text-ink">Stay on the frontier</h2>
-        <div className="grid grid-cols-1 items-stretch gap-2.5 xl:grid-cols-3">
-          {cards.map((card) => {
-            const Preview = previews[card.visual];
-
-            return (
-              <article
-                key={card.title}
-                className="flex h-full flex-col rounded-card border border-line-subtle bg-card p-6"
+        <h2 className="mb-8 max-w-[30rem] text-display text-balance text-ink">
+          Open, careful and yours
+        </h2>
+        <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-3">
+          {principles.map((principle) => (
+            <article
+              key={principle.title}
+              className="group flex flex-col overflow-hidden rounded-card border border-line-subtle bg-card transition-colors hover:border-line"
+            >
+              <div
+                className={`m-2 mb-0 flex min-h-[17rem] items-center rounded-panel p-5 ${principle.backdrop}`}
               >
-                <div className="flex grow flex-col">
-                  <h3 className="text-body text-ink">{card.title}</h3>
-                  <p className="mt-1 text-body text-ink-secondary text-pretty">
-                    {card.description}
-                  </p>
-                  <div className="mt-auto pt-4">
-                    <ButtonLink href={card.href} variant="tertiary">
-                      {card.linkLabel} <span aria-hidden="true">→</span>
-                    </ButtonLink>
-                  </div>
+                {principle.visual}
+              </div>
+              <div className="flex grow flex-col gap-1.5 p-6">
+                <h3 className="text-lead text-ink">{principle.title}</h3>
+                <p className="text-body text-ink-secondary text-pretty">{principle.description}</p>
+                <div className="mt-auto pt-3">
+                  <ButtonLink href={principle.link.href} variant="tertiary">
+                    {principle.link.label} <span aria-hidden="true">→</span>
+                  </ButtonLink>
                 </div>
-                <figure className="pt-6" aria-hidden="true">
-                  <Frame backdrop={card.backdrop} className="aspect-[4/3] md:aspect-square">
-                    <Preview />
-                  </Frame>
-                </figure>
-              </article>
-            );
-          })}
+              </div>
+            </article>
+          ))}
         </div>
       </div>
     </section>

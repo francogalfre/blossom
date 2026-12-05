@@ -22,7 +22,7 @@ export const surfaces: readonly Surface[] = [
     identifier: "desktop",
     title: "Desktop",
     description:
-      "Native macOS control center in the MacBook notch with instant permission review and session peek.",
+      "Answer your agents from the notch, peek at every session, and keep your editor in focus. Linux and Windows are next.",
     backdrop: "sand",
     action: { kind: "link", label: "Download for macOS", href: "#releases", glyph: "⤓" },
   },

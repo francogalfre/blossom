@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 const variants = {
   primary:
@@ -15,6 +15,29 @@ const sizes = {
   small: "h-8 px-[1.15em] text-caption font-medium leading-none",
   plain: "text-body leading-normal",
 };
+
+const pixelColumns = 24;
+const pixelRows = 6;
+const pixelSpread = 240;
+
+const pixels = Array.from({ length: pixelColumns * pixelRows }, (_, index) => {
+  const column = index % pixelColumns;
+  const row = Math.floor(index / pixelColumns);
+  const noise = ((column * 73 + row * 151) % 97) / 97;
+  const rise = (pixelRows - 1 - row) / (pixelRows - 1);
+  const delay = Math.round((rise * 0.5 + noise * 0.5) * pixelSpread);
+  return { "--delay": `${delay}ms`, "--delay-out": `${Math.round((pixelSpread - delay) * 0.6)}ms` };
+});
+
+function Pixels() {
+  return (
+    <span data-slot="download-pixels" aria-hidden="true">
+      {pixels.map((style, index) => (
+        <span key={index} style={style as CSSProperties} />
+      ))}
+    </span>
+  );
+}
 
 type ButtonLinkProps = {
   href: string;
@@ -35,6 +58,12 @@ export function ButtonLink({
 }: ButtonLinkProps) {
   const resolvedSize = size ?? (variant === "tertiary" ? "plain" : "default");
   const classes = `inline-flex items-center justify-center gap-1.5 ${variants[variant]} ${sizes[resolvedSize]} ${className}`;
+  const content = (
+    <>
+      {variant === "download" ? <Pixels /> : null}
+      {children}
+    </>
+  );
 
   if (external || href.startsWith("http") || href.startsWith("#")) {
     return (
@@ -44,14 +73,14 @@ export function ButtonLink({
         rel={external ? "noopener noreferrer" : undefined}
         className={classes}
       >
-        {children}
+        {content}
       </a>
     );
   }
 
   return (
     <Link href={href} className={classes}>
-      {children}
+      {content}
     </Link>
   );
 }

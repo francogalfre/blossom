@@ -31,6 +31,9 @@ export function HeroHeadline({ text, className = "" }: HeroHeadlineProps) {
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      for (const element of elements.current) {
+        element?.classList.remove("opacity-0");
+      }
       return;
     }
 
@@ -43,6 +46,10 @@ export function HeroHeadline({ text, className = "" }: HeroHeadlineProps) {
       }
 
       buildSlotText(element, segment.word, { rollBy: "character" });
+      for (const face of element.querySelectorAll<HTMLElement>(".char-face")) {
+        face.style.color = "transparent";
+      }
+      element.classList.remove("opacity-0");
 
       const timer = window.setTimeout(
         () => {
@@ -69,12 +76,13 @@ export function HeroHeadline({ text, className = "" }: HeroHeadlineProps) {
   }, [text]);
 
   return (
-    <h1 className={className}>
+    <h1 data-slot="headline" className={className}>
       <span className="sr-only">{text}</span>
       <span aria-hidden="true" className="inline-flex flex-wrap items-baseline gap-x-[0.26em]">
         {segments.map((segment, index) => (
           <span
             key={`${segment.offset}-${segment.word}`}
+            className="opacity-0"
             ref={(node) => {
               elements.current[index] = node;
             }}

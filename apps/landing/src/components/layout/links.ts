@@ -117,79 +117,34 @@ export const footerColumns: readonly Column[] = [
   {
     title: "Product",
     links: [
-      { label: "Permission requests", href: "/#requests", isExternal: false },
-      { label: "Terminal & hooks", href: "/#terminal", isExternal: false },
-      { label: "Sandboxed plugins", href: "/#plugins", isExternal: false },
-      { label: "macOS craft", href: "/#frontier", isExternal: false },
-      { label: "Highlights", href: "/#highlights", isExternal: false },
+      { label: "Requests", href: "/#requests", isExternal: false },
+      { label: "Sessions", href: "/#sessions", isExternal: false },
+      { label: "Agents", href: "/#logos", isExternal: false },
+      { label: "Plugins", href: "/#plugins", isExternal: false },
       { label: "Download", href: "/download", isExternal: false },
-    ],
-  },
-  {
-    title: "Agents",
-    links: [
-      { label: "Supported agents", href: "/#logos", isExternal: false },
-      { label: "Multi-agent sessions", href: "/#sessions", isExternal: false },
-      {
-        label: "Acting & hooks",
-        href: documentation("decisions/acting.md"),
-        isExternal: false,
-      },
-      {
-        label: "Connecting adapters",
-        href: documentation("decisions/connecting.md"),
-        isExternal: false,
-      },
-      {
-        label: "Protocol spec",
-        href: documentation("architecture/protocol.md"),
-        isExternal: false,
-      },
     ],
   },
   {
     title: "Developers",
     links: [
+      { label: "Documentation", href: documentation("README.md"), isExternal: false },
       { label: "Plugin guide", href: documentation("plugins.md"), isExternal: false },
-      {
-        label: "Plugin architecture",
-        href: documentation("architecture/plugins.md"),
-        isExternal: false,
-      },
-      {
-        label: "JavaScript plugins",
-        href: documentation("decisions/javascript.md"),
-        isExternal: false,
-      },
-      {
-        label: "Adapter architecture",
-        href: documentation("architecture/adapters.md"),
-        isExternal: false,
-      },
-      {
-        label: "Contributing",
-        href: documentation("contributing.md"),
-        isExternal: false,
-      },
+      { label: "Protocol", href: documentation("architecture/protocol.md"), isExternal: false },
+      { label: "Contributing", href: documentation("contributing.md"), isExternal: false },
     ],
   },
   {
     title: "Project",
     links: [
-      { label: "Documentation", href: documentation("README.md"), isExternal: false },
       { label: "Changelog", href: documentation("changelog.md"), isExternal: false },
-      {
-        label: "Roadmap",
-        href: documentation("roadmap/README.md"),
-        isExternal: true,
-      },
+      { label: "Roadmap", href: documentation("roadmap/README.md"), isExternal: true },
       { label: "Privacy", href: documentation("privacy.md"), isExternal: false },
       { label: "License", href: file("LICENSE"), isExternal: true },
       { label: "Trademarks", href: documentation("trademarks.md"), isExternal: false },
     ],
   },
   {
-    title: "Connect",
+    title: "Community",
     links: [
       { label: "GitHub", href: repository, isExternal: true },
       { label: "Issues", href: `${repository}/issues`, isExternal: true },

@@ -1,35 +1,8 @@
-import { documentation } from "@/lib/links";
+import { agents } from "@/lib/data/adapters";
 
-export type ChangelogEntry = {
-  date: string;
-  dateTime: string;
-  title: string;
-  href: string;
-};
-
-export const entries: readonly ChangelogEntry[] = [
-  {
-    date: "Dec 2026",
-    dateTime: "2026-12-01",
-    title: "Act on Claude Code & OpenCode from the Notch",
-    href: documentation("changelog.md"),
-  },
-  {
-    date: "Nov 2026",
-    dateTime: "2026-11-18",
-    title: "Git Worktree Sessions & Unified Attention Inbox",
-    href: documentation("changelog.md"),
-  },
-  {
-    date: "Nov 2026",
-    dateTime: "2026-11-04",
-    title: "QuickJS, Rust & AssemblyScript Plugin SDKs",
-    href: documentation("changelog.md"),
-  },
-  {
-    date: "Oct 2026",
-    dateTime: "2026-10-20",
-    title: "28 Included Adapters & Signed Catalog",
-    href: documentation("changelog.md"),
-  },
+export const firstRelease: readonly string[] = [
+  "Requests open below the notch by themselves and never take the keyboard.",
+  `${agents.length} agents connect in one click, from Claude Code to MiMoCode.`,
+  "Start, reply to and stop sessions of Claude Code and OpenCode, in a new worktree if you like.",
+  "Plugins in Rust, JavaScript or AssemblyScript run in a sandbox, from a signed catalog.",
 ];

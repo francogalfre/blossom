@@ -1,8 +1,7 @@
 import { ButtonLink } from "@/components/ui/button";
-import { Frame } from "@/components/ui/frame";
 import { repository } from "@/lib/links";
+import { HeroDemo } from "./demo/stage";
 import { HeroHeadline } from "./headline";
-import { HeroMockup } from "./mockup";
 
 export function HeroSection() {
   return (
@@ -10,10 +9,13 @@ export function HeroSection() {
       <div className="mx-auto w-full max-w-site">
         <div className="mb-9 max-w-[42rem] text-left">
           <HeroHeadline
-            text="Blossom is your control center for AI coding agents in the MacBook notch."
-            className="mb-5 text-hero text-balance text-ink"
+            text="Every coding agent you run, one glance away."
+            className="mb-3 text-hero text-balance text-ink"
           />
-          <div className="flex flex-wrap items-center gap-2.5">
+          <p className="mb-6 max-w-[36rem] animate-rise text-body text-ink-secondary text-pretty">
+            Claude Code, Codex and 25 more agents, answered from the notch.
+          </p>
+          <div className="flex animate-rise-later flex-wrap items-center gap-2.5">
             <ButtonLink href="/download" variant="download">
               Download for macOS
               <span data-slot="download-glyph" aria-hidden="true">
@@ -21,14 +23,12 @@ export function HeroSection() {
               </span>
             </ButtonLink>
             <ButtonLink href={repository} variant="secondary" external>
-              Explore on GitHub
+              Star on GitHub
               <span aria-hidden="true">→</span>
             </ButtonLink>
           </div>
         </div>
-        <Frame backdrop="sand" className="min-h-[460px] sm:min-h-[580px] lg:min-h-[680px]">
-          <HeroMockup />
-        </Frame>
+        <HeroDemo />
       </div>
     </section>
   );

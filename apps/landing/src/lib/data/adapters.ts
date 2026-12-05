@@ -59,7 +59,7 @@ export const adapters: readonly Adapter[] = [
   },
   {
     identifier: "opencode",
-    name: "OpenCode 2",
+    name: "OpenCode",
     kind: "Agent",
     logo: "opencode",
     colors: neutral,
@@ -96,3 +96,13 @@ export const adapters: readonly Adapter[] = [
 ];
 
 export const featured = adapters.slice(0, 8);
+
+export const agents = adapters.filter((adapter) => adapter.kind === "Agent");
+
+export function adapterNamed(identifier: string): Adapter {
+  const adapter = adapters.find((candidate) => candidate.identifier === identifier);
+  if (adapter === undefined) {
+    throw new Error(`The landing lists no adapter named ${identifier}`);
+  }
+  return adapter;
+}
