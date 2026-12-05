@@ -207,12 +207,34 @@
 }
 
 @layer components {
-  [data-slot="navigation-menu-content"][data-state="open"] {
-    animation: menu-in 140ms var(--ease-cursor);
+  [data-slot="navigation-menu-viewport"] {
+    transition:
+      width 260ms var(--ease-blossom),
+      height 260ms var(--ease-blossom);
   }
 
-  [data-slot="navigation-menu-content"][data-state="closed"] {
+  [data-slot="navigation-menu-viewport"][data-state="open"] {
+    animation: menu-in 160ms var(--ease-cursor);
+  }
+
+  [data-slot="navigation-menu-viewport"][data-state="closed"] {
     animation: menu-out 120ms var(--ease-cursor);
+  }
+
+  [data-slot="navigation-menu-content"][data-motion="from-start"] {
+    animation: menu-from-start 260ms var(--ease-blossom);
+  }
+
+  [data-slot="navigation-menu-content"][data-motion="from-end"] {
+    animation: menu-from-end 260ms var(--ease-blossom);
+  }
+
+  [data-slot="navigation-menu-content"][data-motion="to-start"] {
+    animation: menu-to-start 260ms var(--ease-blossom) forwards;
+  }
+
+  [data-slot="navigation-menu-content"][data-motion="to-end"] {
+    animation: menu-to-end 260ms var(--ease-blossom) forwards;
   }
 
   [data-slot="accordion-content"][data-state="open"] {
@@ -388,6 +410,34 @@
   to {
     opacity: 0;
     transform: translateY(-0.35rem);
+  }
+}
+
+@keyframes menu-from-start {
+  from {
+    opacity: 0;
+    transform: translateX(-1.5rem);
+  }
+}
+
+@keyframes menu-from-end {
+  from {
+    opacity: 0;
+    transform: translateX(1.5rem);
+  }
+}
+
+@keyframes menu-to-start {
+  to {
+    opacity: 0;
+    transform: translateX(-1.5rem);
+  }
+}
+
+@keyframes menu-to-end {
+  to {
+    opacity: 0;
+    transform: translateX(1.5rem);
   }
 }
 

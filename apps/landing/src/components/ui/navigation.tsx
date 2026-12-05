@@ -17,6 +17,12 @@ export function NavigationMenu({
       {...properties}
     >
       {children}
+      <div className="absolute top-full left-1/2 z-50 flex -translate-x-1/2 justify-center">
+        <NavigationMenuPrimitive.Viewport
+          data-slot="navigation-menu-viewport"
+          className="relative mt-2 h-(--radix-navigation-menu-viewport-height) w-(--radix-navigation-menu-viewport-width) origin-top overflow-hidden rounded-window border border-line bg-surface"
+        />
+      </div>
     </NavigationMenuPrimitive.Root>
   );
 }
@@ -48,7 +54,7 @@ export function NavigationMenuItem({
 }
 
 const triggerStyle =
-  "inline-flex items-center gap-1 rounded-card px-3 py-1.5 text-small text-ink-secondary hover:text-ink focus-visible:text-ink data-[state=open]:text-ink";
+  "inline-flex items-center gap-1 rounded-card px-3 py-1.5 text-small font-medium text-ink-secondary hover:text-ink focus-visible:text-ink data-[state=open]:text-ink";
 
 export function NavigationMenuTrigger({
   className,
@@ -77,10 +83,7 @@ export function NavigationMenuContent({
   return (
     <NavigationMenuPrimitive.Content
       data-slot="navigation-menu-content"
-      className={cn(
-        "absolute top-full left-0 mt-2 min-w-44 rounded-card border border-line bg-surface p-1.5 text-small",
-        className,
-      )}
+      className={cn("absolute top-0 left-0 p-2 text-small", className)}
       {...properties}
     />
   );
