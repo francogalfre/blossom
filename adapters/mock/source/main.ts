@@ -27,67 +27,69 @@ const closingDelayMilliseconds = 24_000;
 const planDelayMilliseconds = 16_000;
 const editDelayMilliseconds = 18_000;
 const questionsDelayMilliseconds = 26_000;
-const borealisMark =
-  "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4a6 6 0 0 1 0 12 6 6 0 0 1 0-12zm0 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6z";
 
 const opening = new Opening(process.argv.slice(2));
 const agents: AgentManifest[] = [
   {
-    agentId: "aurora",
-    displayName: "Aurora Code",
+    agentId: "claude",
+    displayName: "Claude Code",
     colors: { background: "#d97757", foreground: "#ffffff" },
-    logo: { catalog: "jenkins" },
+    logo: { catalog: "claude" },
     capabilities: { start: true, prompt: true, cancel: opening.declaresCancel },
     limits: "files",
     changes: true,
   },
   {
-    agentId: "borealis",
-    displayName: "Borealis",
-    colors: { background: "#f2f2f0", foreground: "#0e0e10" },
-    logo: { path: borealisMark },
+    agentId: "codex",
+    displayName: "Codex",
+    colors: { background: "#f2f2f0", foreground: "#000000" },
+    logo: { catalog: "codex" },
     capabilities: { prompt: true },
     limits: "command",
   },
   {
-    agentId: "cirrus",
-    displayName: "Cirrus",
-    colors: { background: "#4285f4", foreground: "#ffffff" },
+    agentId: "gemini",
+    displayName: "Gemini CLI",
+    colors: { background: "#8e75b2", foreground: "#000000" },
+    logo: { catalog: "gemini" },
   },
   {
-    agentId: "dorado",
-    displayName: "Dorado",
-    colors: { background: "#f5c518", foreground: "#000000" },
+    agentId: "cursor",
+    displayName: "Cursor CLI",
+    colors: { background: "#f2f2f0", foreground: "#000000" },
+    logo: { catalog: "cursor" },
   },
   {
-    agentId: "equinox",
-    displayName: "Equinox",
-    colors: { background: "#7c3aed", foreground: "#ffffff" },
+    agentId: "opencode",
+    displayName: "OpenCode",
+    colors: { background: "#f2f2f0", foreground: "#000000" },
+    logo: { catalog: "opencode" },
   },
 ];
 
 const announcedAgents = agents.slice(0, opening.agentCount);
 const waitingService: AgentManifest = {
-  agentId: "nimbus",
-  displayName: "Nimbus CI",
-  colors: { background: "#1f2328", foreground: "#ffffff" },
+  agentId: "actions",
+  displayName: "GitHub Actions",
+  colors: { background: "#f2f2f0", foreground: "#181717" },
+  logo: { catalog: "github" },
 };
 const waitingStages = ["Build", "Test", "Package", "Deploy"];
 const waitingSessions = [
-  { sessionId: "borealis-session", agentId: "borealis", title: "Fix the flaky notch tests" },
-  { sessionId: "aurora-endpoint", agentId: "aurora", title: "Add the usage endpoint" },
-  { sessionId: "aurora-session", agentId: "aurora", title: "Refactor the reducer" },
-  { sessionId: "aurora-changelog", agentId: "aurora", title: "Write the changelog" },
-  { sessionId: "borealis-review", agentId: "borealis", title: "Review the settings pane" },
+  { sessionId: "codex-session", agentId: "codex", title: "Fix the flaky notch tests" },
+  { sessionId: "claude-endpoint", agentId: "claude", title: "Add the usage endpoint" },
+  { sessionId: "claude-session", agentId: "claude", title: "Refactor the reducer" },
+  { sessionId: "claude-changelog", agentId: "claude", title: "Write the changelog" },
+  { sessionId: "codex-review", agentId: "codex", title: "Review the settings pane" },
 ];
 const waitingProjects: Record<string, string> = {
-  "aurora-endpoint": "api",
+  "claude-endpoint": "api",
 };
 
 const testSuitePermission: PermissionRequest = {
-  sessionId: "borealis-session",
+  sessionId: "codex-session",
   toolCall: {
-    toolCallId: "borealis-tests-run",
+    toolCallId: "codex-tests-run",
     title: "Run the test suite",
     kind: "execute",
     content: [
@@ -104,9 +106,9 @@ const testSuitePermission: PermissionRequest = {
 };
 
 const previewDeploymentPermission: PermissionRequest = {
-  sessionId: "cirrus-session",
+  sessionId: "gemini-session",
   toolCall: {
-    toolCallId: "cirrus-preview-deploy",
+    toolCallId: "gemini-preview-deploy",
     title: "git push origin release/preview && bun run deploy --environment preview",
   },
   options: [
@@ -118,7 +120,7 @@ const previewDeploymentPermission: PermissionRequest = {
 };
 
 const databaseQuestion: QuestionRequest = {
-  sessionId: "aurora-session",
+  sessionId: "claude-session",
   question: "Which database should I use?",
   options: [
     { optionId: "postgres", name: "Postgres" },
@@ -128,9 +130,9 @@ const databaseQuestion: QuestionRequest = {
 };
 
 const planApproval: PermissionRequest = {
-  sessionId: "aurora-session",
+  sessionId: "claude-session",
   toolCall: {
-    toolCallId: "aurora-plan",
+    toolCallId: "claude-plan",
     title: "Leave plan mode and follow this plan",
     kind: "switch_mode",
     content: [
@@ -158,9 +160,9 @@ const planApproval: PermissionRequest = {
 };
 
 const editPermission: PermissionRequest = {
-  sessionId: "borealis-session",
+  sessionId: "codex-session",
   toolCall: {
-    toolCallId: "borealis-fix-race",
+    toolCallId: "codex-fix-race",
     title: "Edit apps/macos/tests/engagement.swift",
     kind: "edit",
     content: [
@@ -210,7 +212,7 @@ const editPermission: PermissionRequest = {
 };
 
 const setupQuestions: QuestionsRequest = {
-  sessionId: "aurora-session",
+  sessionId: "claude-session",
   message: "Two things before I set up the database",
   questions: [
     {
@@ -226,12 +228,12 @@ const setupQuestions: QuestionsRequest = {
 };
 
 const terminals: Record<string, SessionTerminal> = {
-  aurora: {
+  claude: {
     device: "/dev/ttys004",
     program: "Apple_Terminal",
     bundleIdentifier: "com.apple.Terminal",
   },
-  borealis: {
+  codex: {
     device: "/dev/ttys007",
     program: "tmux",
     bundleIdentifier: "com.googlecode.iterm2",
@@ -242,9 +244,9 @@ const terminals: Record<string, SessionTerminal> = {
 };
 
 const migrationPermission: PermissionRequest = {
-  sessionId: "equinox-session",
+  sessionId: "opencode-session",
   toolCall: {
-    toolCallId: "equinox-migration-run",
+    toolCallId: "opencode-migration-run",
     title: "bun run migrate --database staging",
   },
   options: [
@@ -260,7 +262,7 @@ const plain = `${escape}[0m`;
 const millisecondsBetweenRuns = 400;
 const runsShown = 14;
 
-const auroraSteps = [
+const claudeSteps = [
   "Read the reducer",
   "Read the specification",
   "Write the tests",
@@ -272,26 +274,26 @@ const auroraSteps = [
 const generatedLineCount = 6_000;
 const secondTurnDelayMilliseconds = 10_000;
 
-const auroraTurn: Turn = {
-  sessionId: "aurora-session",
+const claudeTurn: Turn = {
+  sessionId: "claude-session",
   context: ["blossom", "macos/detail", " ", "main", "~/projects", "never drawn"],
   beats: [
     {
       afterMilliseconds: 0,
-      plan: planOf(auroraSteps, 0, { skip: 1 }),
+      plan: planOf(claudeSteps, 0, { skip: 1 }),
       output: "reading crates/application/src/reducer.rs\n",
       subagents: 1,
     },
-    { afterMilliseconds: 700, plan: planOf(auroraSteps, 1) },
+    { afterMilliseconds: 700, plan: planOf(claudeSteps, 1) },
     {
       afterMilliseconds: 1_300,
-      plan: planOf(auroraSteps, 2),
+      plan: planOf(claudeSteps, 2),
       output: "writing three tests in crates/application/src/turns.rs\n",
     },
-    { afterMilliseconds: 2_000, plan: planOf(auroraSteps, 3) },
+    { afterMilliseconds: 2_000, plan: planOf(claudeSteps, 3) },
     {
       afterMilliseconds: 2_600,
-      plan: planOf(auroraSteps, 4),
+      plan: planOf(claudeSteps, 4),
       output: `${bold}running 62 tests${plain}\n`,
     },
     { afterMilliseconds: 2_900, output: "test 20/62\r" },
@@ -301,19 +303,19 @@ const auroraTurn: Turn = {
       afterMilliseconds: 3_600,
       output: `\n${green}test result: ok${plain}. 62 passed; 0 failed\n`,
     },
-    { afterMilliseconds: 3_700, plan: planOf(auroraSteps, 5) },
-    { afterMilliseconds: 3_850, plan: planOf(auroraSteps, 6) },
+    { afterMilliseconds: 3_700, plan: planOf(claudeSteps, 5) },
+    { afterMilliseconds: 3_850, plan: planOf(claudeSteps, 6) },
     {
       afterMilliseconds: 3_950,
-      plan: auroraSteps.map((step, index) => [step, index === 6 ? "failed" : "completed"]),
+      plan: claudeSteps.map((step, index) => [step, index === 6 ? "failed" : "completed"]),
       output: "lint: one warning\n",
     },
     { afterMilliseconds: 4_000, status: "completed" },
   ],
 };
 
-const auroraSecondTurn: Turn = {
-  sessionId: "aurora-session",
+const claudeSecondTurn: Turn = {
+  sessionId: "claude-session",
   beats: [
     {
       afterMilliseconds: 0,
@@ -344,8 +346,8 @@ const auroraSecondTurn: Turn = {
   ],
 };
 
-const borealisTurn: Turn = {
-  sessionId: "borealis-session",
+const codexTurn: Turn = {
+  sessionId: "codex-session",
   context: ["blossom", "fix/flaky-notch"],
   beats: [
     {
@@ -376,28 +378,28 @@ const borealisTurn: Turn = {
 };
 
 const sessionTitles: Record<string, string> = {
-  aurora: "Refactor the reducer",
-  borealis: "Fix the flaky notch tests",
-  cirrus: "Ship the preview",
-  dorado: "Review the pricing page",
-  equinox: "Migrate the staging database",
+  claude: "Refactor the reducer",
+  codex: "Fix the flaky notch tests",
+  gemini: "Ship the preview",
+  cursor: "Review the pricing page",
+  opencode: "Migrate the staging database",
 };
 
 function play(host: Host): void {
   const [firstAgent, ...otherAgents] = announcedAgents;
   if (firstAgent !== undefined) {
     start(host, firstAgent);
-    host.reportActivity("aurora-session", "Reading the reducer");
-    narrate(host, auroraTurn, steering.working(auroraTurn.sessionId));
+    host.reportActivity("claude-session", "Reading the reducer");
+    narrate(host, claudeTurn, steering.working(claudeTurn.sessionId));
   }
 
   setTimeout(() => {
     for (const agent of otherAgents) {
       start(host, agent);
     }
-    if (isAnnounced("borealis")) {
-      host.reportActivity("borealis-session", "Running the tests", { completed: 118, total: 240 });
-      narrate(host, borealisTurn, steering.working(borealisTurn.sessionId));
+    if (isAnnounced("codex")) {
+      host.reportActivity("codex-session", "Running the tests", { completed: 118, total: 240 });
+      narrate(host, codexTurn, steering.working(codexTurn.sessionId));
     }
   }, otherAgentsDelayMilliseconds);
 
@@ -410,7 +412,7 @@ function play(host: Host): void {
     );
 
     setTimeout(() => {
-      narrate(host, auroraSecondTurn, steering.working(auroraSecondTurn.sessionId));
+      narrate(host, claudeSecondTurn, steering.working(claudeSecondTurn.sessionId));
     }, secondTurnDelayMilliseconds);
 
     setTimeout(
@@ -428,7 +430,7 @@ function play(host: Host): void {
     );
   }
 
-  if (isAnnounced("borealis")) {
+  if (isAnnounced("codex")) {
     setTimeout(
       () => {
         void ask(host, editPermission);
@@ -444,19 +446,19 @@ function play(host: Host): void {
     opening.delayOf("command", permissionDelayMilliseconds),
   );
 
-  if (isAnnounced("cirrus")) {
+  if (isAnnounced("gemini")) {
     setTimeout(() => {
       void ask(host, previewDeploymentPermission);
     }, secondPermissionDelayMilliseconds);
   }
 
-  if (isAnnounced("dorado")) {
+  if (isAnnounced("cursor")) {
     setTimeout(() => {
-      host.updateSession("dorado-session", "requires_action", "Which plan is the default?");
+      host.updateSession("cursor-session", "requires_action", "Which plan is the default?");
     }, waitingDelayMilliseconds);
   }
 
-  if (isAnnounced("equinox")) {
+  if (isAnnounced("opencode")) {
     const answeredInTheTerminal = new AbortController();
 
     setTimeout(() => {
@@ -468,7 +470,7 @@ function play(host: Host): void {
     }, withdrawalDelayMilliseconds);
 
     setTimeout(() => {
-      host.closeSession("equinox-session");
+      host.closeSession("opencode-session");
     }, closingDelayMilliseconds);
   }
 }
@@ -478,22 +480,22 @@ function leaveSeveralWaiting(host: Host): void {
     host.startSession({ sessionId, agentId });
     host.nameSession(sessionId, title, undefined, waitingProjects[sessionId] ?? "blossom");
   }
-  host.startSession({ sessionId: "nimbus-site", agentId: waitingService.agentId });
-  host.nameSession("nimbus-site", "Deploy", "main", "website");
+  host.startSession({ sessionId: "actions-site", agentId: waitingService.agentId });
+  host.nameSession("actions-site", "Deploy", "main", "website");
   reportStages(host, ["completed", "completed", "in_progress", "pending"]);
 
   setTimeout(() => {
-    host.updateSession("aurora-session", "completed");
+    host.updateSession("claude-session", "completed");
     reportStages(host, ["completed", "completed", "failed", "skipped"]);
-    host.updateSession("nimbus-site", "failed");
-    void askAQuestion(host, { ...databaseQuestion, sessionId: "aurora-endpoint" });
+    host.updateSession("actions-site", "failed");
+    void askAQuestion(host, { ...databaseQuestion, sessionId: "claude-endpoint" });
     void ask(host, testSuitePermission);
   }, opening.waitingDelayMilliseconds);
 }
 
 function reportStages(host: Host, statuses: StageStatus[]): void {
   host.updateStages(
-    "nimbus-site",
+    "actions-site",
     waitingStages.map((name, index) => ({ name, status: statuses[index] ?? "pending" })),
   );
 }

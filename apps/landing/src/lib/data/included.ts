@@ -1,4 +1,4 @@
-import { listings } from "./adapters";
+import { adapters } from "./adapters";
 
 type Manifest = {
   blossom?: { adapter?: unknown };
@@ -32,7 +32,7 @@ function missing(identifiers: readonly string[], others: readonly string[]): str
 export function checkIncludedAdapters() {
   const written = rowsOfTheReadme();
   const included = includedAdapters();
-  const listed = listings.map((listing) => listing.identifier);
+  const listed = adapters.map((adapter) => adapter.identifier);
   const disagreements = [
     {
       reason: "adapters missing from the table of the README",

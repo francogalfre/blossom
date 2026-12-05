@@ -6,14 +6,10 @@ The images of the [README](../../README.md) and the social preview of the reposi
 |---|---|
 | `banner.html` | The source of the banners and the social preview. The line under the name is written here and nowhere else |
 | `banner.png`, `dark/banner.png`, `social.png` | `banner.html` rendered as `#light`, `#dark` and `#social`, 1280 by 640 |
-| `hero.gif`, `pipeline.gif` | Recordings of the window of Blossom alone, without the pointer, running `adapters/mock` and `adapters/mock/pipeline.json`, laid over a drawn backdrop |
+| `pipeline.gif` | The window of Blossom drawn off screen, a frame every tenth of a second, while the real core runs `adapters/mock/source/pipeline.ts`, laid over a drawn backdrop |
 | `request.png`, `detail.png`, `peek.png`, `command.png`, `plugins.png`, `dark/plugins.png` | The views of the app drawn off screen from the snapshots of the real core running the mock, laid over the same backdrop |
 
 The backdrop, a gradient with a menu bar and a notch, is drawn, not captured.
-
-## Pending
-
-These images were made while the catalog held back nine logos, among them those of Claude Code, Gemini CLI and GitHub Actions. They show only the agents of the mock: Aurora Code under the `jenkins` logo, Borealis with its own mark, and the initials of Nimbus CI, which has no logo. None shows a tile of the nine, so none is wrong today. They are to be made again, recording the app, the next time the README shows the adapters of real tools, whose tiles now draw their logos.
 
 ## Rendering the banners
 
@@ -28,7 +24,14 @@ for variant in light dark social; do
 done
 ```
 
-Then copy `light.png` to `banner.png`, `dark.png` to `dark/banner.png` and `social.png` to `social.png`. The page loads Outfit from Google Fonts, so it needs the network.
+Then copy `light.png` to `banner.png`, `dark.png` to `dark/banner.png` and `social.png` to `social.png`. The page shows [../design/icon.png](../design/icon.png) and loads Bricolage Grotesque and Geist, the fonts of the landing, from Google Fonts, so it needs the network.
+
+The preview of the landing for social networks is the same `social.png`, scaled and cut to 1200 by 630:
+
+```sh
+sips -z 630 1260 documentation/media/social.png --out /tmp/opengraph.png
+sips -c 630 1200 /tmp/opengraph.png --out apps/landing/public/opengraph.png
+```
 
 ## Turning a screen recording into a GIF
 

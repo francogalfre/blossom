@@ -11,6 +11,7 @@ Blossom has not been released yet. This is what the first release brings. It run
 ### Added
 
 - The notch becomes a control center for coding agents, CI pipelines and plugins. Agents appear as tiles beside the notch, with a badge for the one that needs you most.
+- Blossom has its own icon, a magenta sakura petal on blush pink, in Finder and in the About pane of settings. The same petal, flat and in your accent, marks Blossom in the first launch panel and in settings.
 - Permission requests and questions from an agent open a panel that never takes the keyboard by itself. Answer with a click, or with a key once the pointer has been there.
 - When two or more things need you, one list opens in place of the request panel: every request and question, the sessions that wait, finished or failed since you last looked, and the runs that failed, what needs you first and the latest on top. A short command or a question of one choice is answered in its row; a diff, a plan or a note opens in the request panel. `⌫` sets a row aside until something new happens in its session. The strip of the other requests and the command bar open it too.
 - A toast says when a session is done, fails or needs you, with an optional sound and a tap of the trackpad.

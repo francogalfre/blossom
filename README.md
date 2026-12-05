@@ -17,7 +17,7 @@ The agents that run sit as tiles next to the notch, with a badge for the most ur
 
 Peek lists the sessions under the pointer, grouped by agent or by project, and beside Claude Code and Codex how much of the usage limits of their plan they used, Claude Code's only once you turn that on. Detail shows the steps of a turn and what the agent prints, and takes you to the terminal the session runs in: its tab in Terminal, iTerm2 or Ghostty, its pane in tmux, Zellij, WezTerm or kitty, or the window of its folder in an editor. The limits and the jump to the terminal were not tried with the real tools.
 
-<img src="documentation/media/request.png" width="400" alt="A permission request in the notch: Borealis asks to run the test suite, with Allow and Reject, and a second agent waiting"> <img src="documentation/media/detail.png" width="400" alt="The detail of a session in the notch: its title, its context, four steps with their times and the last lines it printed">
+<img src="documentation/media/request.png" width="400" alt="A permission request in the notch: Codex asks to run the test suite, with Allow and Reject, and a second agent waiting"> <img src="documentation/media/detail.png" width="400" alt="The detail of a session in the notch: its title, its context, four steps with their times and the last lines it printed">
 
 ### Pipelines
 
@@ -35,7 +35,7 @@ A plugin is a WebAssembly module in a sandbox. It adds an indicator at the foot 
 
 A global shortcut, `⌥ Space` by default, opens a command bar that searches the requests waiting for you, the sessions, the commands of your plugins and the actions of Blossom.
 
-<img src="documentation/media/command.png" width="400" alt="The command bar in the notch: two requests waiting, the commands of the Tally plugin and two sessions">
+<img src="documentation/media/command.png" width="400" alt="The command bar in the notch: two requests waiting and the commands of the Releases and Tally plugins">
 
 ## Agents
 
@@ -69,7 +69,7 @@ Each agent connects through an adapter, a small process that speaks JSON-RPC ove
 | [Gajae-Code](adapters/gjc/README.md) | Sessions, status, the tool in use, steps, and when its `ask` waits for an answer | Nothing: questions are answered in Gajae-Code | Written from its documentation and its source; not run against the real tool yet |
 | [Amp](adapters/amp/README.md) | Sessions, whether a turn works or is done, its first prompt and its folder | Nothing: Amp asks for no permission an extension can see | Written from its documentation; not run against the real tool yet |
 | [MiMoCode](adapters/mimo/README.md) | Sessions, status, the tool in use, steps, and when it waits for a permission or an answer | Nothing: permissions and questions are answered in MiMoCode | Written from its source; not run against the real tool yet |
-| [OpenCode 2](adapters/opencode/README.md) | Sessions, status, the tool in use, steps, subagents | Permission requests and questions of one choice | Not run against the real tool yet |
+| [OpenCode](adapters/opencode/README.md) | Sessions, status, the tool in use, steps, subagents | Permission requests and questions of one choice | Not run against the real tool yet |
 | [GitHub Actions](adapters/actions/README.md) | Runs of the repositories you name, jobs as stages | Nothing: a run waiting for a review raises a request that opens GitHub | Read from real repositories, not yet followed in the notch |
 | Mock | Invented agents and a pipeline, to try Blossom without one | Its own requests and questions | Ships in `adapters/mock` |
 

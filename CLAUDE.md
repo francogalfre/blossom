@@ -22,7 +22,7 @@ Anyone can bring their own agent or harness; nothing is tied to a vendor.
 - **Plugins in JavaScript** are one ES module run by the QuickJS engine Blossom embeds, pinned by hash in `crates/infrastructure/src/plugin/script/engine.rs`. Plugins can also be written in Rust (`sdks/plugin` for version 1, `sdks/second` for version 2) and in AssemblyScript (`sdks/assemblyscript`); see `documentation/decisions/javascript.md`.
 - **Catalog.** Plugins and adapters of this repository are published as a signed index (`apps/catalog`, `crates/*/src/catalog`) on every merge to `main`. A published version is kept, never rebuilt: a change to the folder of a plugin or of an adapter needs a new version, and a change to a shared piece does not. Blossom trusts only the keys in `crates/infrastructure/src/catalog/keys.rs`; see `documentation/decisions/catalog.md`.
 - **Updates.** The core decides whether a build may update itself (`crates/application/src/updates`); Sparkle only carries it out.
-- **Landing.** `apps/landing` is the website of Blossom, a Next.js app that shares no code with the core or the app. Its code is under `src/`: routes in `src/app`, components in `src/components` (one folder per section in `components/sections`), everything that is not a component in `src/lib`, imported through `@/`. Its visual values are the tokens of `apps/landing/src/styles/globals.css`, and its interactive parts take their behavior from UI SDK. Its agents are listed in `src/lib/data/adapters.ts`, and its build fails when that list, the table of `README.md` and the adapters of `adapters/` disagree; see `documentation/decisions/landing.md`.
+- **Landing.** `apps/landing` is the website of Blossom, a Next.js app that shares no code with the core or the app. Its code is under `src/`: routes in `src/app`, components in `src/components` (one folder per section in `components/sections`), everything that is not a component in `src/lib`, imported through `@/`. Its visual values are the tokens of `apps/landing/src/styles/globals.css`, and its interactive parts are shadcn/ui components on Radix, copied into `src/components/ui` with one-word file names. Its agents are listed in `src/lib/data/adapters.ts`, and its build fails when that list, the table of `README.md` and the adapters of `adapters/` disagree. Its documentation at `/docs` publishes `documentation/guide/`, the guides of the adapters and a short list of reference files, never the decisions or the roadmap; see `documentation/decisions/landing.md`.
 - **Generated code** (`generated/`, `*.xcodeproj`) is never edited or committed. `project.yml` is the source of the Xcode project.
 
 ## Code rules
@@ -36,7 +36,7 @@ Anyone can bring their own agent or harness; nothing is tied to a vendor.
    - Types inside files keep their language conventions (`NotchPanelWindow` in Swift, `SessionStatus` in Rust); the folder path carries the context the short file name leaves out.
    - **Exceptions, only for files whose name is mandated by a tool:** `package.json`, `bun.lock`, `bunfig.toml`, `turbo.json`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `Package.swift`, `project.yml`, `lefthook.yml`, `commitlint.config.ts`, `next.config.ts`, `not-found.tsx`, `README.md`, `LICENSE`, `CLAUDE.md`, `AGENTS.md`, `SKILL.md`, `.gitignore`, `.editorconfig`, `.oxlintrc.json`, `.oxfmtrc.json`, `skills-lock.json`, `Localizable.xcstrings`, and files inside `.github/` and `.claude/` that a tool requires. Package or crate names (for example `blossom-domain`) are not file names and may use hyphens.
    - Swift file names are unique within a target, not only within a folder.
-   - **Exception for folders, only under `apps/landing/src/app`:** a route group in parentheses, which Next.js requires to share a layout without a segment in the URL: `(marketing)`, and one leading underscore, which keeps a folder out of the routes. The rest of the name is still one lowercase word.
+   - **Exception for folders, only under `apps/landing/src/app`:** a route group in parentheses, which Next.js requires to share a layout without a segment in the URL: `(marketing)`, one leading underscore, which keeps a folder out of the routes, and dynamic route segments in brackets (`[slug]`, `[...slug]`, `[[...slug]]`). The rest of the name is still one lowercase word.
 3. One primary type per file. If a file grows a second important type, give it its own file in the same folder.
 
 ### Clean architecture
@@ -152,7 +152,6 @@ Project skills live in `.claude/skills/`. Install more with `bunx skills add <so
 | `codebase-design` | Designing a module interface or deciding where a seam goes |
 | `domain-modeling` | Naming domain concepts or recording a decision. The glossary is `documentation/product/glossary.md` and decisions go in `documentation/decisions/` |
 | `git-guardrails-claude-code` | Setting up a hook that blocks dangerous git commands |
-| `ui-sdk` | Adding or changing an interactive component of the landing |
 | `find-skills` | Looking for a skill that covers a new need |
 
 ## Definition of done

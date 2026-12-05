@@ -1,45 +1,34 @@
 import { ButtonLink } from "@/components/ui/button";
-import { Flipbook } from "@/components/ui/flipbook";
-import { Sprite } from "@/components/ui/sprite";
 import { repository } from "@/lib/links";
-import { flower } from "@/lib/sprites/flower";
-import { mark } from "@/lib/sprites/mark";
-import { NamedAgents } from "./agents";
-import { DemoPlayer } from "./player";
+import { HeroDemo } from "./demo/stage";
+import { HeroHeadline } from "./headline";
 
 export function HeroSection() {
   return (
-    <section
-      id="top"
-      className="mx-auto w-full max-w-5xl px-6 pt-12 pb-16 sm:pt-20 sm:pb-24 lg:pt-[24svh] lg:pb-32"
-    >
-      <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-        <h1 className="animate-lift text-display [animation-delay:80ms]">
-          They ask.{" "}
-          <Flipbook frames={flower} className="w-[0.8em] -translate-y-[0.08em] align-middle" />
-          <br />
-          You keep typing.
-        </h1>
-        <div className="flex max-w-sm animate-rise flex-col items-start gap-6 [animation-delay:160ms]">
-          <p className="text-body-base text-ink-muted">
-            <NamedAgents /> and your CI wait in the MacBook notch until you are ready to answer.
+    <section className="bg-surface px-5 pt-24 pb-16 lg:pt-28">
+      <div className="mx-auto w-full max-w-site">
+        <div className="mb-9 max-w-[42rem] text-left">
+          <HeroHeadline
+            text="Every coding agent you run, one glance away."
+            className="mb-3 text-hero text-balance text-ink"
+          />
+          <p className="mb-6 max-w-[36rem] animate-rise text-body text-ink-secondary text-pretty">
+            Claude Code, Codex and 25 more agents, answered from the notch.
           </p>
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <ButtonLink
-              href="#install"
-              variant="primary"
-              leading={<Sprite art={mark} className="w-4" />}
-            >
-              Get Blossom
+          <div className="flex animate-rise-later flex-wrap items-center gap-2.5">
+            <ButtonLink href="/download" variant="download">
+              Download for macOS
+              <span data-slot="download-glyph" aria-hidden="true">
+                ⤓
+              </span>
             </ButtonLink>
-            <ButtonLink href={repository} variant="secondary">
+            <ButtonLink href={repository} variant="secondary" external>
               Star on GitHub
+              <span aria-hidden="true">→</span>
             </ButtonLink>
           </div>
         </div>
-      </div>
-      <div className="mt-10 animate-zoom overflow-hidden rounded-2xl [animation-delay:220ms] sm:mt-12 sm:rounded-4xl lg:mt-16">
-        <DemoPlayer />
+        <HeroDemo />
       </div>
     </section>
   );

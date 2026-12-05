@@ -1,71 +1,91 @@
-import { SchemeSwitcher } from "@/components/scheme/switcher";
-import { Reveal } from "@/components/ui/reveal";
-import { Sprite } from "@/components/ui/sprite";
-import { documentation, file, repository } from "@/lib/links";
+import Image from "next/image";
+import { ButtonLink } from "@/components/ui/button";
+import { Mark } from "@/components/ui/mark";
+import { repository } from "@/lib/links";
 import { author } from "@/lib/seo/site";
-import { mark } from "@/lib/sprites/mark";
-import { FooterColumn, type Column } from "./column";
-import { Garden } from "./garden";
-
-const columns: readonly Column[] = [
-  {
-    title: "Blossom",
-    links: [
-      { label: "Features", href: "#features" },
-      { label: "Agents", href: "#agents" },
-      { label: "Install", href: "#install" },
-      { label: "Changelog", href: documentation("changelog.md") },
-    ],
-  },
-  {
-    title: "Build with it",
-    links: [
-      { label: "Protocol", href: documentation("architecture/protocol.md") },
-      { label: "Plugin guide", href: documentation("plugins.md") },
-      { label: "Roadmap", href: documentation("roadmap/README.md") },
-      { label: "Contributing", href: documentation("contributing.md") },
-    ],
-  },
-  {
-    title: "Project",
-    links: [
-      { label: "GitHub", href: repository },
-      { label: "License", href: file("LICENSE") },
-      { label: "Privacy", href: documentation("privacy.md") },
-      { label: "Trademarks", href: documentation("trademarks.md") },
-    ],
-  },
-];
+import { FooterColumn } from "./column";
+import { footerColumns } from "./links";
 
 export function Footer() {
   return (
-    <footer>
-      <div className="mx-auto grid w-full max-w-5xl grid-cols-2 gap-x-6 gap-y-10 px-6 py-16 md:grid-cols-[1.4fr_repeat(3,1fr)]">
-        <Reveal className="col-span-2 flex flex-col items-start gap-4 md:col-span-1">
-          <span className="flex items-center gap-2">
-            <Sprite art={mark} className="w-5" />
-            <span className="text-xl font-medium tracking-tight">Blossom</span>
-          </span>
-          <p className="max-w-xs text-body-small text-ink-muted">
-            Open source under the MIT license.
-          </p>
-          <SchemeSwitcher />
-          <p className="text-eyebrow text-ink-faint">
-            Made by{" "}
-            <a href={author.url} className="text-ink-muted underline hover:text-ink">
+    <footer className="w-full overflow-hidden bg-surface px-5 pt-8">
+      <div className="mx-auto w-full max-w-site">
+        <div className="relative isolate overflow-hidden rounded-card border border-line-subtle bg-sand">
+          <Image
+            src="/art/waiting.jpg"
+            alt="A samurai kneels beneath a cherry tree in bloom, his sword at rest beside him."
+            fill
+            sizes="(min-width: 1300px) 1300px, 100vw"
+            className="-z-1 object-cover object-[78%_center]"
+          />
+          <div className="flex max-w-[34rem] flex-col items-start gap-6 p-8 sm:p-12 lg:py-16">
+            <h2 className="text-closing text-balance text-ink">
+              Give your agents a place to wait for you.
+            </h2>
+            <div className="flex flex-col items-start gap-3">
+              <ButtonLink href="/download" variant="download">
+                Download for macOS
+                <span data-slot="download-glyph" aria-hidden="true">
+                  ⤓
+                </span>
+              </ButtonLink>
+              <p className="flex gap-1.5 text-caption text-ink-secondary">
+                <span className="rounded-full border border-line-strong px-2 py-0.5">
+                  Linux soon
+                </span>
+                <span className="rounded-full border border-line-strong px-2 py-0.5">
+                  Windows soon
+                </span>
+              </p>
+            </div>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-10 pt-16 pb-12 md:grid-cols-[1.6fr_repeat(4,1fr)]">
+          <div className="col-span-2 flex flex-col gap-3 md:col-span-1">
+            <span className="flex items-center gap-2 text-ink">
+              <Mark className="size-5 text-accent" />
+              <span className="font-display text-body font-semibold tracking-tight uppercase">
+                Blossom
+              </span>
+            </span>
+            <p className="max-w-[18rem] text-small text-ink-secondary">
+              A control center for your coding agents, CI and plugins, right in the notch.
+            </p>
+            <a
+              href={repository}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-small text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink"
+            >
+              galfrevn/blossom
+            </a>
+          </div>
+          <nav aria-label="Footer" className="contents">
+            {footerColumns.map((column) => (
+              <FooterColumn key={column.title} column={column} />
+            ))}
+          </nav>
+        </div>
+        <div className="border-t border-line-soft py-6 text-small text-ink-secondary">
+          <p>
+            © 2026 Blossom · MIT · Built by{" "}
+            <a
+              href={author.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-ink hover:text-accent"
+            >
               {author.name}
             </a>
           </p>
-        </Reveal>
-        <nav aria-label="Footer" className="contents">
-          {columns.map((column, index) => (
-            <FooterColumn key={column.title} column={column} delay={(index + 1) * 0.05} />
-          ))}
-        </nav>
+        </div>
       </div>
-      <Reveal delay={0.06}>
-        <Garden />
-      </Reveal>
+      <p
+        aria-hidden="true"
+        className="pointer-events-none mx-auto -mb-[0.22em] max-w-site text-center font-display text-wordmark leading-none tracking-tighter text-transparent select-none bg-riding bg-cover bg-center bg-clip-text"
+      >
+        blossom
+      </p>
     </footer>
   );
 }
