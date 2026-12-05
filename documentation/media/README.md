@@ -24,7 +24,14 @@ for variant in light dark social; do
 done
 ```
 
-Then copy `light.png` to `banner.png`, `dark.png` to `dark/banner.png` and `social.png` to `social.png`. The page loads Outfit from Google Fonts, so it needs the network.
+Then copy `light.png` to `banner.png`, `dark.png` to `dark/banner.png` and `social.png` to `social.png`. The page shows [../design/icon.png](../design/icon.png) and loads Bricolage Grotesque and Geist, the fonts of the landing, from Google Fonts, so it needs the network.
+
+The preview of the landing for social networks is the same `social.png`, scaled and cut to 1200 by 630:
+
+```sh
+sips -z 630 1260 documentation/media/social.png --out /tmp/opengraph.png
+sips -c 630 1200 /tmp/opengraph.png --out apps/landing/public/opengraph.png
+```
 
 ## Turning a screen recording into a GIF
 
