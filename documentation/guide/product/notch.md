@@ -40,7 +40,7 @@ One working session is promoted — the one that has worked longest, an agent be
 
 ## Toast
 
-The notch drops one message, holds it two seconds and takes it back: `Aurora Code is done · 12 min`, `Aurora Code failed` or `Aurora Code needs you`, with the reason of the agent on the second line. Toasts come one at a time and wait behind an open panel. **A toast never takes focus**, and a click on it reaches the app below. A request never waits behind one: its panel opens by itself.
+The notch drops one message, holds it two seconds and takes it back: `Claude Code is done · 12 min`, `Claude Code failed` or `Claude Code needs you`, with the reason of the agent on the second line. Toasts come one at a time and wait behind an open panel. **A toast never takes focus**, and a click on it reaches the app below. A request never waits behind one: its panel opens by itself.
 
 ## Hidden
 

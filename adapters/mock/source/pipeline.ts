@@ -6,9 +6,10 @@ const defaultFailingStage = 3;
 const stageNames = ["Build", "Test", "Package", "Deploy"];
 
 const service: AgentManifest = {
-  agentId: "nimbus",
-  displayName: "Nimbus CI",
-  colors: { background: "#1f2328", foreground: "#ffffff" },
+  agentId: "actions",
+  displayName: "GitHub Actions",
+  colors: { background: "#f2f2f0", foreground: "#181717" },
+  logo: { catalog: "github" },
 };
 
 const namedStage = Number(process.argv[2]);
@@ -25,17 +26,22 @@ interface Run {
   failingAt?: number;
 }
 
-const firstRun: Run = { sessionId: "nimbus-main", title: "CI", branch: "main", project: "blossom" };
+const firstRun: Run = {
+  sessionId: "actions-main",
+  title: "CI",
+  branch: "main",
+  project: "blossom",
+};
 const laterRuns: Run[] = [
   {
-    sessionId: "nimbus-pull",
+    sessionId: "actions-pull",
     title: "CI",
     branch: "feature/stages",
     project: "blossom",
     failingAt: failingStage,
   },
-  { sessionId: "nimbus-lint", title: "Lint", branch: "feature/stages", project: "blossom" },
-  { sessionId: "nimbus-site", title: "Deploy", branch: "main", project: "website" },
+  { sessionId: "actions-lint", title: "Lint", branch: "feature/stages", project: "blossom" },
+  { sessionId: "actions-site", title: "Deploy", branch: "main", project: "website" },
 ];
 
 async function play(host: Host): Promise<void> {
@@ -64,7 +70,7 @@ async function run(
   host.startSession({
     sessionId,
     agentId: service.agentId,
-    url: `https://example.com/nimbus/${sessionId}`,
+    url: "https://github.com/galfrevn/blossom/actions",
   });
   host.nameSession(sessionId, title, branch, project);
   report();

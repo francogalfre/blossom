@@ -43,7 +43,7 @@ A session identifier only has to be unique within its adapter, which reaches onl
 A permission request, and the answer Blossom writes back:
 
 ```json
-{ "jsonrpc": "2.0", "id": 1, "method": "session/request_permission", "params": { "sessionId": "borealis-tests", "toolCall": { "toolCallId": "borealis-tests-run", "title": "bun run test --filter notch" }, "options": [ { "optionId": "allow", "name": "Allow", "kind": "allow_once" }, { "optionId": "reject", "name": "Reject", "kind": "reject_once" } ] } }
+{ "jsonrpc": "2.0", "id": 1, "method": "session/request_permission", "params": { "sessionId": "codex-tests", "toolCall": { "toolCallId": "codex-tests-run", "title": "bun run test --filter notch" }, "options": [ { "optionId": "allow", "name": "Allow", "kind": "allow_once" }, { "optionId": "reject", "name": "Reject", "kind": "reject_once" } ] } }
 
 { "jsonrpc": "2.0", "id": 1, "result": { "outcome": { "outcome": "selected", "optionId": "allow" } } }
 ```
