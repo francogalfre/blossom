@@ -1,14 +1,9 @@
 "use client";
 
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogTitle,
-  DialogTrigger,
-} from "@ui-sdk/react/dialog";
+import { ArrowUpRight, Menu } from "lucide-react";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
+import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { navigation, type NavigationLink } from "./links";
 
 type MobileLinkProps = {
@@ -18,70 +13,46 @@ type MobileLinkProps = {
 
 function MobileLink({ link, className }: MobileLinkProps) {
   return (
-    <DialogClose
-      className={className}
-      render={
-        link.isExternal ? (
-          <a href={link.href} target="_blank" rel="noopener noreferrer" />
-        ) : (
-          <Link href={link.href} />
-        )
-      }
-    >
-      {link.label}
+    <SheetClose asChild>
       {link.isExternal ? (
-        <span aria-hidden="true" className="ml-1 text-ink-tertiary">
-          ↗
-        </span>
-      ) : null}
-    </DialogClose>
+        <a href={link.href} target="_blank" rel="noopener noreferrer" className={className}>
+          {link.label}
+          <ArrowUpRight aria-hidden="true" className="size-4 text-ink-tertiary" />
+        </a>
+      ) : (
+        <Link href={link.href} className={className}>
+          {link.label}
+        </Link>
+      )}
+    </SheetClose>
   );
 }
 
 export function MobileMenu() {
   return (
-    <Dialog>
-      <DialogTrigger
+    <Sheet>
+      <SheetTrigger
         aria-label="Open menu"
-        className="inline-flex size-9 items-center justify-center text-ink hover:text-ink-secondary lg:hidden"
+        className="inline-flex size-9 items-center justify-center rounded-card text-ink hover:text-ink-secondary lg:hidden"
       >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.125"
-          className="size-6"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"
-          />
-        </svg>
-      </DialogTrigger>
-      <DialogContent className="fixed inset-0 flex flex-col bg-surface px-5 lg:hidden">
-        <div className="flex h-14 shrink-0 items-center justify-end">
-          <DialogClose
-            aria-label="Close menu"
-            className="inline-flex size-9 items-center justify-center text-title text-ink hover:text-ink-secondary"
-          >
-            ×
-          </DialogClose>
+        <Menu aria-hidden="true" className="size-5" strokeWidth={1.5} />
+      </SheetTrigger>
+      <SheetContent className="lg:hidden" aria-describedby={undefined}>
+        <div className="flex h-14 shrink-0 items-center">
+          <SheetTitle>Menu</SheetTitle>
         </div>
-        <DialogTitle className="sr-only">Menu</DialogTitle>
         <nav aria-label="Mobile" className="min-h-0 flex-1 overflow-y-auto">
-          <ul className="flex flex-col gap-8 pb-8">
+          <ul className="flex flex-col gap-6 pb-8">
             {navigation.map((entry) =>
               entry.kind === "group" ? (
-                <li key={entry.label} className="flex flex-col gap-2">
-                  <h3 className="text-display text-ink">{entry.label}</h3>
-                  <ul className="flex flex-col gap-1">
+                <li key={entry.label} className="flex flex-col gap-1">
+                  <h3 className="text-caption text-ink-tertiary">{entry.label}</h3>
+                  <ul className="flex flex-col">
                     {entry.links.map((link) => (
                       <li key={link.label}>
                         <MobileLink
                           link={link}
-                          className="block py-1 text-title text-ink-secondary hover:text-ink"
+                          className="flex items-center gap-1 py-1.5 text-lead text-ink hover:text-ink-secondary"
                         />
                       </li>
                     ))}
@@ -91,14 +62,14 @@ export function MobileMenu() {
                 <li key={entry.label}>
                   <MobileLink
                     link={entry}
-                    className="block text-display text-ink hover:text-ink-secondary"
+                    className="flex items-center gap-1 text-lead text-ink hover:text-ink-secondary"
                   />
                 </li>
               ),
             )}
           </ul>
         </nav>
-        <div className="shrink-0 border-t border-line-soft py-5">
+        <div className="shrink-0 border-t border-line py-5">
           <ButtonLink href="/download" variant="download" className="w-full">
             Download for macOS
             <span data-slot="download-glyph" aria-hidden="true">
@@ -106,7 +77,7 @@ export function MobileMenu() {
             </span>
           </ButtonLink>
         </div>
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   );
 }

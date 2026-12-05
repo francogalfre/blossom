@@ -1,13 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import {
   Accordion,
-  AccordionHeader,
+  AccordionContent,
   AccordionItem,
-  AccordionPanel,
   AccordionTrigger,
-} from "@ui-sdk/react/accordion";
-import Link from "next/link";
+} from "@/components/ui/accordion";
 import { ButtonLink } from "@/components/ui/button";
 import { documentation } from "@/lib/links";
 import { latestVersion, releases } from "./data";
@@ -24,36 +23,24 @@ export function ReleasesSection() {
             The Blossom desktop app is available for macOS.
           </h2>
         </div>
-        <Accordion defaultValue={[latestVersion]} hiddenUntilFound className="w-full text-ink">
+        <Accordion
+          type="multiple"
+          defaultValue={[latestVersion]}
+          className="w-full border-t border-line text-ink"
+        >
           {releases.map((release) => (
-            <AccordionItem
-              key={release.version}
-              value={release.version}
-              className="border-t border-line last:border-b"
-            >
-              <AccordionHeader className="flex">
-                <AccordionTrigger
-                  render={(properties, state) => (
-                    <button
-                      {...properties}
-                      className="flex flex-1 items-center justify-between py-4 text-left"
-                    >
-                      <span className="flex items-center gap-2.5">
-                        <span className="text-title text-ink">{release.version}</span>
-                        {release.badge ? (
-                          <span className="rounded-full border border-line-strong px-2 py-0.5 text-caption text-ink-secondary">
-                            {release.badge}
-                          </span>
-                        ) : null}
-                      </span>
-                      <span aria-hidden="true" className="text-body text-ink-secondary">
-                        {state.open ? "↑" : "↓"}
-                      </span>
-                    </button>
-                  )}
-                />
-              </AccordionHeader>
-              <AccordionPanel>
+            <AccordionItem key={release.version} value={release.version}>
+              <AccordionTrigger>
+                <span className="flex items-center gap-2.5">
+                  <span className="text-title">{release.version}</span>
+                  {release.badge ? (
+                    <span className="rounded-full border border-line-strong px-2 py-0.5 text-caption text-ink-secondary">
+                      {release.badge}
+                    </span>
+                  ) : null}
+                </span>
+              </AccordionTrigger>
+              <AccordionContent>
                 <div className="pt-2 pb-8">
                   <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
                     {release.groups.map((group) => (
@@ -104,7 +91,7 @@ export function ReleasesSection() {
                     </ButtonLink>
                   </div>
                 </div>
-              </AccordionPanel>
+              </AccordionContent>
             </AccordionItem>
           ))}
         </Accordion>
