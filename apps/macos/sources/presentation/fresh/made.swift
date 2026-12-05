@@ -26,8 +26,8 @@ struct MadeWorktreesView: View {
           .padding(.horizontal, ThemeSpacing.listRowEdge)
       }
     }
-    .task(id: made.first(where: model.isRemovalAsked(of:))?.path) {
-      guard made.contains(where: model.isRemovalAsked(of:)) else { return }
+    .task(id: made.first(where: { model.isRemovalAsked(of: $0) })?.path) {
+      guard made.contains(where: { model.isRemovalAsked(of: $0) }) else { return }
       try? await Task.sleep(for: .seconds(ThemeMotion.stopConfirmation))
       guard !Task.isCancelled else { return }
       model.forgetRemoval()
