@@ -1,12 +1,12 @@
-import { listings } from "@/lib/data/adapters";
+import { adapters } from "@/lib/data/adapters";
 import { repository } from "@/lib/links";
 import { author, siteDescription, siteName, siteUrl, socialImage } from "@/lib/seo/site";
 
 const person = { "@type": "Person", ...author };
 
-const agents = listings
-  .filter((listing) => listing.identifier !== "actions")
-  .map((listing) => listing.name);
+const agents = adapters
+  .filter((adapter) => adapter.identifier !== "actions")
+  .map((adapter) => adapter.name);
 
 export const structuredData = {
   "@context": "https://schema.org",

@@ -5,5 +5,9 @@ export function file(path: string): string {
 }
 
 export function documentation(path: string): string {
-  return file(`documentation/${path}`);
+  const [page = "", anchor] = path.split("#");
+  const route = page.replace(/README\.md$/, "").replace(/\.md$/, "");
+  const segments = route.split("/").filter((segment) => segment.length > 0);
+  const suffix = anchor ? `#${anchor}` : "";
+  return ["/docs", ...segments].join("/") + suffix;
 }

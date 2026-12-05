@@ -1,39 +1,52 @@
+import Link from "next/link";
+import { Suspense } from "react";
 import { ButtonLink } from "@/components/ui/button";
-import { Sprite } from "@/components/ui/sprite";
-import { repository } from "@/lib/links";
-import { mark } from "@/lib/sprites/mark";
-
-const links = [
-  { label: "Features", href: "#features" },
-  { label: "Install", href: "#install" },
-  { label: "FAQ", href: "#questions" },
-  { label: "GitHub", href: repository },
-];
+import { DocsIcon, GitHubIcon } from "@/components/ui/icons";
+import { Mark } from "@/components/ui/mark";
+import { documentation, repository } from "@/lib/links";
+import { DesktopMenu } from "./menu";
+import { MobileMenu } from "./mobile";
+import { RepositoryStars } from "./stars";
 
 export function Navbar() {
   return (
-    <header className="animate-drop px-6 pt-4">
-      <nav aria-label="Main" className="mx-auto flex h-16 w-full max-w-5xl items-center gap-1">
-        <a href="#top" className="group flex h-11 items-center gap-2">
-          <Sprite art={mark} className="w-5 transition duration-300 group-hover:rotate-12" />
-          <span className="text-body-base font-medium tracking-tight">Blossom</span>
-        </a>
-        <span className="flex-1" />
-        {links.map((link) => (
+    <header className="sticky top-0 z-50 w-full bg-surface px-5">
+      <div className="mx-auto grid h-14 w-full max-w-site grid-cols-[1fr_auto_auto] items-center lg:grid-cols-[auto_1fr_auto]">
+        <Link href="/" className="inline-flex items-center gap-2 text-ink">
+          <Mark className="size-4.5" />
+          <span className="text-body font-semibold tracking-tight uppercase">Blossom</span>
+        </Link>
+        <div className="hidden justify-center lg:flex">
+          <DesktopMenu />
+        </div>
+        <div className="flex items-center gap-2 justify-self-end">
           <a
-            key={link.label}
-            href={link.href}
-            className="hidden h-11 items-center rounded-full px-3.5 text-button-small text-ink transition duration-200 hover:bg-surface-secondary sm:flex"
+            href={repository}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Blossom on GitHub"
+            title="Blossom on GitHub"
+            className="inline-flex h-8 items-center gap-2 rounded-full border border-line-strong px-2.5 text-ink hover:bg-card"
           >
-            {link.label}
+            <GitHubIcon className="size-4.5" />
+            <Suspense fallback={null}>
+              <RepositoryStars />
+            </Suspense>
           </a>
-        ))}
-        <span className="ml-2">
-          <ButtonLink href="#install" variant="primary">
-            Get Blossom
+          <Link
+            href={documentation("README.md")}
+            aria-label="Documentation"
+            title="Documentation"
+            className="inline-flex size-8 items-center justify-center rounded-full border border-line-strong text-ink hover:bg-card max-lg:hidden"
+          >
+            <DocsIcon className="size-4.5" />
+          </Link>
+          <ButtonLink href="/download" variant="download" size="small" className="max-sm:hidden">
+            Download
           </ButtonLink>
-        </span>
-      </nav>
+          <MobileMenu />
+        </div>
+      </div>
     </header>
   );
 }

@@ -1,71 +1,33 @@
-import { SchemeSwitcher } from "@/components/scheme/switcher";
-import { Reveal } from "@/components/ui/reveal";
-import { Sprite } from "@/components/ui/sprite";
-import { documentation, file, repository } from "@/lib/links";
 import { author } from "@/lib/seo/site";
-import { mark } from "@/lib/sprites/mark";
-import { FooterColumn, type Column } from "./column";
-import { Garden } from "./garden";
-
-const columns: readonly Column[] = [
-  {
-    title: "Blossom",
-    links: [
-      { label: "Features", href: "#features" },
-      { label: "Agents", href: "#agents" },
-      { label: "Install", href: "#install" },
-      { label: "Changelog", href: documentation("changelog.md") },
-    ],
-  },
-  {
-    title: "Build with it",
-    links: [
-      { label: "Protocol", href: documentation("architecture/protocol.md") },
-      { label: "Plugin guide", href: documentation("plugins.md") },
-      { label: "Roadmap", href: documentation("roadmap/README.md") },
-      { label: "Contributing", href: documentation("contributing.md") },
-    ],
-  },
-  {
-    title: "Project",
-    links: [
-      { label: "GitHub", href: repository },
-      { label: "License", href: file("LICENSE") },
-      { label: "Privacy", href: documentation("privacy.md") },
-      { label: "Trademarks", href: documentation("trademarks.md") },
-    ],
-  },
-];
+import { FooterColumn } from "./column";
+import { footerColumns } from "./links";
 
 export function Footer() {
   return (
-    <footer>
-      <div className="mx-auto grid w-full max-w-5xl grid-cols-2 gap-x-6 gap-y-10 px-6 py-16 md:grid-cols-[1.4fr_repeat(3,1fr)]">
-        <Reveal className="col-span-2 flex flex-col items-start gap-4 md:col-span-1">
-          <span className="flex items-center gap-2">
-            <Sprite art={mark} className="w-5" />
-            <span className="text-xl font-medium tracking-tight">Blossom</span>
-          </span>
-          <p className="max-w-xs text-body-small text-ink-muted">
-            Open source under the MIT license.
-          </p>
-          <SchemeSwitcher />
-          <p className="text-eyebrow text-ink-faint">
-            Made by{" "}
-            <a href={author.url} className="text-ink-muted underline hover:text-ink">
+    <footer className="w-full bg-card px-5 pt-16 pb-10">
+      <div className="mx-auto w-full max-w-site">
+        <nav aria-label="Footer" className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-5">
+          {footerColumns.map((column) => (
+            <FooterColumn key={column.title} column={column} />
+          ))}
+        </nav>
+        <div className="mt-16 flex flex-col gap-4 border-t border-line-soft pt-6 text-small text-ink-secondary sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            © 2026 Blossom · Open source under MIT · Built by{" "}
+            <a
+              href={author.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-ink hover:text-ink-secondary"
+            >
               {author.name}
             </a>
           </p>
-        </Reveal>
-        <nav aria-label="Footer" className="contents">
-          {columns.map((column, index) => (
-            <FooterColumn key={column.title} column={column} delay={(index + 1) * 0.05} />
-          ))}
-        </nav>
+          <span className="self-start rounded-full border border-line px-3 py-1 text-caption text-ink-secondary sm:self-auto">
+            macOS 14+ · Apple Silicon
+          </span>
+        </div>
       </div>
-      <Reveal delay={0.06}>
-        <Garden />
-      </Reveal>
     </footer>
   );
 }

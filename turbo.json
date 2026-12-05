@@ -128,7 +128,9 @@
         "$TURBO_DEFAULT$",
         "../macos/resources/logos/catalog.json",
         "../../README.md",
-        "../../adapters/*/package.json"
+        "../../adapters/*/package.json",
+        "../../adapters/*/README.md",
+        "../../documentation/**/*.md"
       ],
       "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
     },
@@ -138,7 +140,9 @@
         "$TURBO_DEFAULT$",
         "../macos/resources/logos/catalog.json",
         "../../README.md",
-        "../../adapters/*/package.json"
+        "../../adapters/*/package.json",
+        "../../adapters/*/README.md",
+        "../../documentation/**/*.md"
       ]
     },
     "@blossom/landing#dev": {

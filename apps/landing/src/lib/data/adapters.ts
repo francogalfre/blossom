@@ -1,11 +1,8 @@
 import type { LogoName, TileColors } from "@/components/ui/logo";
 
-export type Listing = {
+export type Adapter = {
   identifier: string;
   name: string;
-};
-
-export type Adapter = Listing & {
   kind: "Agent" | "Pipelines";
   logo: LogoName | undefined;
   colors: TileColors;
@@ -26,8 +23,8 @@ function agent(identifier: string, name: string, logo?: LogoName): Adapter {
   return { identifier, name, kind: "Agent", logo, colors: neutral };
 }
 
-function pictured(identifier: string, name: string): Adapter {
-  return { ...agent(identifier, name), picture: identifier };
+function pictured(identifier: string, name: string, picture: string = identifier): Adapter {
+  return { ...agent(identifier, name), picture };
 }
 
 export const adapters: readonly Adapter[] = [
@@ -80,31 +77,22 @@ export const adapters: readonly Adapter[] = [
   pictured("vibe", "Mistral Vibe"),
   pictured("qwen", "Qwen Code"),
   pictured("kimi", "Kimi Code"),
+  pictured("antigravity", "Antigravity CLI"),
+  pictured("grok", "Grok Build"),
+  pictured("kiro", "Kiro CLI"),
+  pictured("qoder", "Qoder CLI"),
+  pictured("zcode", "ZCode"),
+  pictured("devin", "Devin CLI"),
+  pictured("codebuddy", "CodeBuddy Code"),
+  pictured("droid", "Droid"),
+  pictured("codewhale", "Codewhale"),
+  pictured("trae", "Trae"),
+  pictured("qoderwork", "QoderWork", "qoder"),
+  pictured("qwenwork", "QwenWork", "qwen"),
+  pictured("omp", "Oh My Pi"),
+  pictured("gjc", "Gajae-Code"),
+  pictured("amp", "Amp"),
+  pictured("mimo", "MiMoCode"),
 ];
 
-const unshownAdapters: readonly Listing[] = [
-  { identifier: "antigravity", name: "Antigravity CLI" },
-  { identifier: "grok", name: "Grok Build" },
-  { identifier: "kiro", name: "Kiro CLI" },
-  { identifier: "qoder", name: "Qoder CLI" },
-  { identifier: "zcode", name: "ZCode" },
-  { identifier: "devin", name: "Devin CLI" },
-  { identifier: "codebuddy", name: "CodeBuddy Code" },
-  { identifier: "droid", name: "Droid" },
-  { identifier: "codewhale", name: "Codewhale" },
-  { identifier: "trae", name: "Trae" },
-  { identifier: "qoderwork", name: "QoderWork" },
-  { identifier: "qwenwork", name: "QwenWork" },
-  { identifier: "omp", name: "Oh My Pi" },
-  { identifier: "gjc", name: "Gajae-Code" },
-  { identifier: "amp", name: "Amp" },
-  { identifier: "mimo", name: "MiMoCode" },
-];
-
-export const featured = adapters.slice(0, 7);
-
-export const listings: readonly Listing[] = [...adapters, ...unshownAdapters];
-
-export function findAdapter(identifier: string): Adapter | undefined {
-  return adapters.find((adapter) => adapter.identifier === identifier);
-}
+export const featured = adapters.slice(0, 8);

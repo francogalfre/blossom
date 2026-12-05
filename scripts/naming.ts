@@ -48,6 +48,7 @@ const routedFolders = ["apps/landing/src/app"];
 const folderPattern = /^[a-z][a-z0-9]*$/;
 const privateFolderPattern = /^_[a-z][a-z0-9]*$/;
 const routeGroupPattern = /^\([a-z][a-z0-9]*\)$/;
+const dynamicRoutePattern = /^\[(\[)?(\.\.\.)?[a-z][a-z0-9]*(\])?\]$/;
 const filePattern = /^[a-z][a-z0-9]*(\.[a-z0-9]+)?$/;
 
 export function findNamingViolations(paths: readonly string[]): NamingViolation[] {
@@ -83,7 +84,10 @@ function isValidFolderName(name: string, parentPath: string): boolean {
   return (
     mandatedFolderNames.has(name) ||
     folderPattern.test(name) ||
-    ((privateFolderPattern.test(name) || routeGroupPattern.test(name)) && isRouted(parentPath))
+    ((privateFolderPattern.test(name) ||
+      routeGroupPattern.test(name) ||
+      dynamicRoutePattern.test(name)) &&
+      isRouted(parentPath))
   );
 }
 

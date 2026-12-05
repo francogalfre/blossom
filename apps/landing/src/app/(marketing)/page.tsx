@@ -1,20 +1,20 @@
-import { AgentsSection } from "@/components/sections/agents/section";
+import { ChangelogSection } from "@/components/sections/changelog/section";
 import { ClosingSection } from "@/components/sections/closing/section";
-import { FeaturesSection } from "@/components/sections/features/section";
+import { FrontierSection } from "@/components/sections/frontier/section";
 import { HeroSection } from "@/components/sections/hero/section";
-import { InstallSection } from "@/components/sections/install/section";
-import { IntroSection } from "@/components/sections/intro/section";
-import { QuestionsSection } from "@/components/sections/questions/section";
+import { HighlightsSection } from "@/components/sections/highlights/section";
+import { LogosSection } from "@/components/sections/logos/section";
+import { ShowcaseSection } from "@/components/sections/showcase/section";
 
 export default function Home() {
   return (
     <>
       <HeroSection />
-      <IntroSection />
-      <FeaturesSection />
-      <AgentsSection />
-      <InstallSection />
-      <QuestionsSection />
+      <LogosSection />
+      <ShowcaseSection />
+      <FrontierSection />
+      <ChangelogSection />
+      <HighlightsSection />
       <ClosingSection />
     </>
   );
