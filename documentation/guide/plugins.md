@@ -2,6 +2,8 @@
 
 A plugin is a sandboxed module that adds an indicator, commands and a panel to Blossom, written in Rust, AssemblyScript or JavaScript.
 
+![A row of painted tiles, each a plugin](/docs/tiles.jpg)
+
 ## What a plugin can contribute
 
 - **Indicator** — a neutral chip at the foot of peek: a label and a value, asked again about once a minute.

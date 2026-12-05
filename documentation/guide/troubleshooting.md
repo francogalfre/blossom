@@ -2,6 +2,8 @@
 
 The problems that already cost someone time, each with its cause and its fix.
 
+![Hands untangling a knotted string beneath a cherry branch](/docs/troubleshooting.jpg)
+
 ## First launch blocked on macOS
 
 **Cause.** Blossom is signed ad hoc and is not notarized, so Gatekeeper stops the first launch of a copy you downloaded — with Homebrew too.

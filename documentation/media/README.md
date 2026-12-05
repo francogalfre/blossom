@@ -6,7 +6,7 @@ The images of the [README](../../README.md) and the social preview of the reposi
 |---|---|
 | `banner.html` | The source of the banners and the social preview. The line under the name is written here and nowhere else |
 | `banner.png`, `dark/banner.png`, `social.png` | `banner.html` rendered as `#light`, `#dark` and `#social`, 1280 by 640 |
-| `hero.gif`, `pipeline.gif` | Recordings of the window of Blossom alone, without the pointer, running `adapters/mock` and `adapters/mock/pipeline.json`, laid over a drawn backdrop |
+| `pipeline.gif` | Recordings of the window of Blossom alone, without the pointer, running `adapters/mock` and `adapters/mock/pipeline.json`, laid over a drawn backdrop |
 | `request.png`, `detail.png`, `peek.png`, `command.png`, `plugins.png`, `dark/plugins.png` | The views of the app drawn off screen from the snapshots of the real core running the mock, laid over the same backdrop |
 
 The backdrop, a gradient with a menu bar and a notch, is drawn, not captured.

@@ -77,7 +77,7 @@ export const navigation: readonly NavigationEntry[] = [
       {
         label: "Roadmap",
         href: documentation("roadmap/README.md"),
-        isExternal: false,
+        isExternal: true,
       },
       {
         label: "Contributing",
@@ -159,7 +159,7 @@ export const footerColumns: readonly Column[] = [
       {
         label: "Roadmap",
         href: documentation("roadmap/README.md"),
-        isExternal: false,
+        isExternal: true,
       },
       { label: "Privacy", href: documentation("privacy.md"), isExternal: false },
       { label: "License", href: file("LICENSE"), isExternal: true },

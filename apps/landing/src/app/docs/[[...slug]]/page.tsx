@@ -1,12 +1,4 @@
-import {
-  DocsBody,
-  DocsDescription,
-  DocsPage,
-  DocsTitle,
-  EditOnGitHub,
-  MarkdownCopyButton,
-  ViewOptionsPopover,
-} from "fumadocs-ui/layouts/notebook/page";
+import { DocsBody, DocsPage, DocsTitle } from "fumadocs-ui/layouts/notebook/page";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -18,7 +10,6 @@ import { InstallationGuide } from "@/components/docs/installation";
 import { DocsOverview } from "@/components/docs/overview";
 import { renderMarkdown } from "@/lib/docs/render";
 import { adapterDirectoryEntries, docsSource } from "@/lib/docs/source";
-import { file } from "@/lib/links";
 
 type DocsPageRouteProps = {
   params: Promise<{ slug?: string[] }>;
@@ -49,32 +40,13 @@ async function DocsArticle({ params }: DocsPageRouteProps) {
     notFound();
   }
 
-  const slugPath = slug?.join("/") ?? "";
-  const markdownUrl = slugPath ? `/api/markdown/${slugPath}` : "/api/markdown";
-  const githubUrl = page.data.repositoryPath.endsWith(".md")
-    ? file(page.data.repositoryPath)
-    : undefined;
   const isAdaptersDirectory = page.url === "/docs/adapters";
-  const body = isAdaptersDirectory
-    ? null
-    : await renderMarkdown(page.data.content, page.data.repositoryPath);
+  const body = await renderMarkdown(page.data.content, page.data.repositoryPath);
 
   return (
     <DocsPage toc={page.data.toc}>
       <DocsTitle>{page.data.title}</DocsTitle>
-      {page.data.description ? <DocsDescription>{page.data.description}</DocsDescription> : null}
-      <div className="not-prose mb-6 flex flex-wrap items-center gap-2 border-b border-line pb-5">
-        <MarkdownCopyButton markdownUrl={markdownUrl} />
-        <ViewOptionsPopover
-          markdownUrl={markdownUrl}
-          {...(githubUrl !== undefined ? { githubUrl } : {})}
-        />
-        <a href="/api/llms" className="ml-auto text-caption text-ink-secondary hover:text-accent">
-          llms.txt
-        </a>
-      </div>
       <DocsBody>
-        {page.url === "/docs" ? <DocsOverview /> : null}
         {page.url === "/docs/installation" ? <InstallationGuide /> : null}
         {page.url === "/docs/privacy" || page.url === "/docs/permissions" ? (
           <PrivacySummary />
@@ -89,13 +61,10 @@ async function DocsArticle({ params }: DocsPageRouteProps) {
             connection={page.data.connectionKind}
           />
         ) : null}
-        {isAdaptersDirectory ? <AdapterDirectory entries={adapterDirectoryEntries} /> : body}
+        {body}
+        {page.url === "/docs" ? <DocsOverview /> : null}
+        {isAdaptersDirectory ? <AdapterDirectory entries={adapterDirectoryEntries} /> : null}
       </DocsBody>
-      {githubUrl ? (
-        <div className="pt-4">
-          <EditOnGitHub href={githubUrl} />
-        </div>
-      ) : null}
     </DocsPage>
   );
 }

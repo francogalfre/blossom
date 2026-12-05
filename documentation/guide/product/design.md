@@ -2,6 +2,8 @@
 
 The rules that always hold for every pixel of Blossom; the approved values, components and layouts are in [the design system](../../design/README.md), and behavior is in [The notch](notch.md).
 
+![A brush, an ink stone and swatches beside a cherry blossom](/docs/design.jpg)
+
 ## Rules
 
 - **Theme only.** Colors, type, spacing, sizes, radii and motion come from `apps/macos/sources/presentation/theme/`. Views use no literal values; a view that needs a value the theme lacks adds the token first.

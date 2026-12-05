@@ -8,6 +8,7 @@ import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
 import type { AdapterDirectoryEntry } from "@/components/docs/directory";
+import { guideFolder, referenceFiles } from "./published";
 
 type DocsPageData = PageData & {
   title: string;
@@ -77,31 +78,6 @@ const pluginDocFiles = new Set([
   "decisions/catalog.md",
 ]);
 
-const guideFolder = "guide/";
-
-const referenceFiles = new Set([
-  "changelog.md",
-  "contributing.md",
-  "technologies.md",
-  "quality.md",
-  "licenses.md",
-  "forks.md",
-  "trademarks.md",
-  "product/glossary.md",
-  "architecture/pipeline.md",
-  "design/README.md",
-  "design/tokens.md",
-  "design/notch.md",
-  "design/panels.md",
-  "design/components.md",
-  "design/settings.md",
-  "design/logos.md",
-  "design/icon.md",
-  "decisions/plugins.md",
-  "decisions/javascript.md",
-  "decisions/catalog.md",
-]);
-
 const moduleAdapters = new Set(["pi", "omp", "gjc", "amp", "mimo"]);
 const serviceAdapters = new Set(["opencode"]);
 const pipelineAdapters = new Set(["actions"]);
@@ -131,6 +107,10 @@ function stripMarkdownInline(text: string): string {
     .replace(/(\*\*|__|\*|_)(.*?)\1/g, "$2")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+function firstSentence(text: string): string {
+  return /^.*?[.!?](?=\s|$)/.exec(text)?.[0] ?? text;
 }
 
 function extractTitleAndDescription(
@@ -198,7 +178,7 @@ function extractTitleAndDescription(
   }
 
   if (paragraphLines.length > 0) {
-    description = stripMarkdownInline(paragraphLines.join(" "));
+    description = firstSentence(stripMarkdownInline(paragraphLines.join(" ")));
   }
 
   return {
@@ -355,6 +335,8 @@ function buildSourceArtifacts(): {
     "# Included Adapters",
     "",
     "Blossom ships adapters for AI coding agents, CLI harnesses, and CI/CD pipelines. Pick any adapter below to see how it connects, what it reports, and how to set it up.",
+    "",
+    "![Stepping stones across a stream toward a garden gate](/docs/garden.jpg)",
   ].join("\n");
   const adaptersIndexParsed = parseMetadata(adaptersIndexRaw, "Included Adapters");
 

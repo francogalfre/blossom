@@ -2,6 +2,8 @@
 
 Blossom runs on a Mac with Apple silicon and macOS 14 or later; what follows is what it needs, how it updates itself and how to take it off the Mac.
 
+![A box opened, a cherry branch rising out of it toward a laptop](/docs/installation.jpg)
+
 ## Requirements
 
 | Item | What Blossom needs |

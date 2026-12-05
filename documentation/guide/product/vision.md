@@ -2,6 +2,8 @@
 
 Blossom is an open source (MIT) macOS app that lives in the MacBook notch: a control center for AI coding agents, CI/CD pipelines and plugins.
 
+![A cherry tree on a hill below distant mountains](/docs/vision.jpg)
+
 People who work with coding agents run several at once, in terminals and editors they are not looking at. An agent that finishes, fails or waits for permission stays unnoticed until someone checks. **Blossom puts that state where the eye already is, and lets you answer without switching windows.**
 
 ## Principles

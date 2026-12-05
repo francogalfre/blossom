@@ -2,6 +2,8 @@
 
 Blossom is an open source (MIT) macOS control center that lives in the MacBook notch for AI coding agents, CI/CD pipelines, and sandboxed plugins.
 
+![A cherry blossom branch over the notch of a MacBook](/docs/home.jpg)
+
 ## Start here
 
 - **[Installing Blossom](installation.md)** — Homebrew, release archive, first-launch approval, updates, and uninstall.
@@ -17,6 +19,4 @@ Blossom is an open source (MIT) macOS control center that lives in the MacBook n
 
 ## Reference and project
 
-- **[Architecture Decisions](../decisions/README.md)** — 15 core technical decisions and trade-offs.
-- **[Roadmap](../roadmap/README.md)** — Current state, distribution plan, and open explorations.
 - **[Troubleshooting](troubleshooting.md)**, **[Changelog](../changelog.md)**, and **[Contributing](../contributing.md)**.
