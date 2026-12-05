@@ -6,91 +6,110 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400&family=Geist:wght@400&display=block"
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600&family=Geist:wght@400&display=block"
       rel="stylesheet"
     />
     <style>
       :root {
-        --ground: #fdeff0;
-        --ink: #1f0f18;
-        --quiet: #7a5a6c;
+        --ink: #26251e;
+        --secondary: #26251e99;
         --accent: #c4327f;
-        --corner: 28px;
-      }
-      :root[data-variant="dark"] {
-        --ground: #000000;
-        --ink: #f5f5f7;
-        --quiet: #a1a1a6;
-        --accent: #f59bd2;
+        --paper: rgba(246, 232, 233, 1);
+        --width: 1600px;
+        --height: 480px;
+        --corner: 24px;
+        --title: 64px;
+        --text: 760px;
       }
       :root[data-variant="social"] {
+        --width: 1280px;
+        --height: 640px;
         --corner: 0;
+        --title: 60px;
+        --text: 560px;
       }
       html,
       body {
         margin: 0;
-        width: 1280px;
-        height: 640px;
+        width: var(--width);
+        height: var(--height);
         background: transparent;
         overflow: hidden;
       }
       main {
-        width: 1280px;
-        height: 640px;
+        position: relative;
+        width: var(--width);
+        height: var(--height);
         box-sizing: border-box;
         border-radius: var(--corner);
-        background: var(--ground);
+        overflow: hidden;
+        background: #f6e8e9 url("../../apps/landing/public/art/waiting.jpg") right center / auto 100% no-repeat;
         display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 56px;
-        font-family: "Bricolage Grotesque", sans-serif;
-        font-weight: 400;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 56px 72px;
+        font-family: "Geist", sans-serif;
         color: var(--ink);
       }
-      img {
-        width: 288px;
-        height: 288px;
-        margin: -28px;
-        flex: none;
+      main::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, var(--paper) 0%, rgba(246, 232, 233, 0.9) 40%, rgba(246, 232, 233, 0) 62%);
+      }
+      main > * {
+        position: relative;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-family: "Bricolage Grotesque", sans-serif;
+        font-size: 30px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        text-transform: uppercase;
+      }
+      svg {
+        width: 34px;
+        height: 34px;
+        fill: var(--accent);
       }
       h1 {
-        margin: 0;
-        font-size: 128px;
-        line-height: 1;
-        letter-spacing: -0.032em;
+        margin: 0 0 20px;
+        max-width: var(--text);
+        font-family: "Bricolage Grotesque", sans-serif;
+        font-size: var(--title);
         font-weight: 400;
+        line-height: 1.05;
+        letter-spacing: -0.03em;
       }
       p {
-        margin: 18px 0 0 6px;
-        font-size: 46px;
-        line-height: 1.15;
-        letter-spacing: -0.015em;
-      }
-      p span {
-        color: var(--accent);
-      }
-      small {
-        display: block;
-        margin: 26px 0 0 6px;
-        font-family: "Geist", sans-serif;
-        font-size: 24px;
-        letter-spacing: 0;
-        color: var(--quiet);
+        margin: 0;
+        max-width: 640px;
+        font-size: 28px;
+        line-height: 1.35;
+        color: var(--secondary);
       }
     </style>
   </head>
   <body>
     <main>
-      <img src="../design/icon.png" alt="" />
+      <header>
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <path
+            d="M13.38 93.25C12.30 92.75 11.06 91.59 10.64 90.67C7.90 84.65 7.46 67.32 9.76 56.21C11.41 48.29 14.70 39.62 18.55 33.04C22.23 26.75 30.45 18.61 36.94 14.79C45.47 9.79 57.21 6.55 66.87 6.54C75.01 6.53 75.69 7.68 73.60 17.96C72.23 24.69 72.18 25.52 73.12 25.15C73.70 24.91 77.17 23.71 80.82 22.48C91.11 19.02 92.40 20.30 92.34 33.99C92.23 59.32 79.33 78.44 55.91 87.99C45.36 92.29 38.89 93.59 26.47 93.88C17.94 94.09 14.90 93.94 13.38 93.25Z"
+          />
+        </svg>
+        Blossom
+      </header>
       <div>
-        <h1>Blossom</h1>
-        <p>The ultimate <span>notch</span> for devs</p>
-        <small>Agents, pipelines and plugins in the MacBook notch</small>
+        <h1>Every coding agent you run, one glance away.</h1>
+        <p>Claude Code, Codex and 25 more agents, answered from the notch.</p>
       </div>
     </main>
     <script>
-      document.documentElement.dataset.variant = location.hash.slice(1) || "light";
+      document.documentElement.dataset.variant = location.hash.slice(1) || "banner";
     </script>
   </body>
 </html>
