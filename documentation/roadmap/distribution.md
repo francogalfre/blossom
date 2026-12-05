@@ -34,9 +34,9 @@ Building notarization before the account exists; it is specified, not built. The
 ### The app icon
 
 - Layers: the macOS app resources.
-- Build the icon set from [../design/icon.svg](../design/icon.svg), with the simplifications [../design/icon.md](../design/icon.md) asks for at small sizes, and ship it in the bundle.
+- Build the icon set from [../design/icon.png](../design/icon.png), as [../design/icon.md](../design/icon.md) says, and ship it in the bundle.
 - Done when: Finder, the About pane and the approval dialog show the icon at every size, and the source stays the only file edited by hand.
-- Not built.
+- Built. `apps/macos/resources/icon.icns` holds every size from 16 to 1024, `CFBundleIconFile` names it, and the About pane draws the icon of the bundle. Tested: the build; Finder, the About pane and the approval dialog were not looked at yet.
 
 ### Release builds
 

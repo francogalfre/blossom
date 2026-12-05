@@ -51,6 +51,7 @@ targets:
         SUPublicEDKey: LU5IUaynzoBortoZWQZv16IY9V8VxlQ+6lQDDpYn3vo=
         ATSApplicationFontsPath: "."
         NSAppleEventsUsageDescription: When you go to the terminal of a session, Blossom asks that terminal to show its tab. It is optional; without it Blossom only brings the app forward.
+        CFBundleIconFile: icon
         CFBundleDisplayName: $(BLOSSOM_IDENTITY)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
