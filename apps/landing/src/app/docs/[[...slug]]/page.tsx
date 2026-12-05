@@ -9,6 +9,7 @@ import { AdapterStrip, PrivacySummary } from "@/components/docs/highlights";
 import { InstallationGuide } from "@/components/docs/installation";
 import { DocsOverview } from "@/components/docs/overview";
 import { renderMarkdown } from "@/lib/docs/render";
+import { sharing } from "@/lib/seo/social";
 import { adapterDirectoryEntries, docsSource } from "@/lib/docs/source";
 
 type DocsPageRouteProps = {
@@ -27,9 +28,15 @@ export async function generateMetadata({ params }: DocsPageRouteProps): Promise<
   }
 
   return {
-    title: page.data.title,
+    title: { absolute: `Blossom: documentation | ${page.data.title}` },
     description: page.data.description,
     alternates: { canonical: page.url },
+    ...sharing(
+      `Blossom: documentation | ${page.data.title}`,
+      page.data.description ?? "",
+      page.url,
+      ["/api/social/docs", ...(slug ?? [])].join("/"),
+    ),
   };
 }
 
