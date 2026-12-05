@@ -127,6 +127,7 @@ function stripMarkdownInline(text: string): string {
     .replace(/!\[([^\]]*)\]\([^)]+\)/g, "$1")
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
     .replace(/`([^`]+)`/g, "$1")
+    .replace(/<[^>]+>/g, "")
     .replace(/(\*\*|__|\*|_)(.*?)\1/g, "$2")
     .replace(/\s+/g, " ")
     .trim();

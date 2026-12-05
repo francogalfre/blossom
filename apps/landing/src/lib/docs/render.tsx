@@ -22,6 +22,13 @@ type HastNode = {
   children?: HastNode[];
 };
 
+type MarkdownNode = {
+  type: string;
+  value?: string;
+  data?: { hName?: string };
+  children?: MarkdownNode[];
+};
+
 type HeadingTag = "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
 
 const admonitionTypes: Record<string, { type: CalloutType; title: string }> = {
@@ -82,6 +89,41 @@ function isStandaloneImageParagraph(node: HastNode): HastNode | null {
   }
 
   return null;
+}
+
+function remarkKeys() {
+  return (tree: MarkdownNode) => {
+    joinKeys(tree);
+  };
+}
+
+function joinKeys(node: MarkdownNode): void {
+  if (!node.children) {
+    return;
+  }
+
+  const joined: MarkdownNode[] = [];
+  for (let index = 0; index < node.children.length; index++) {
+    const opening = node.children[index];
+    const content = node.children[index + 1];
+    const closing = node.children[index + 2];
+    if (
+      opening?.type === "html" &&
+      opening.value === "<kbd>" &&
+      content?.type === "text" &&
+      closing?.type === "html" &&
+      closing.value === "</kbd>"
+    ) {
+      joined.push({ type: "key", data: { hName: "kbd" }, children: [content] });
+      index += 2;
+      continue;
+    }
+    if (opening) {
+      joinKeys(opening);
+      joined.push(opening);
+    }
+  }
+  node.children = joined;
 }
 
 function transformHastTree(node: HastNode, repositoryPath: string): void {
@@ -285,6 +327,7 @@ export async function renderMarkdown(
     .use(remarkParse)
     .use(remarkGfm)
     .use(remarkHeading)
+    .use(remarkKeys)
     .use(remarkRehype)
     .use(rehypeCode, {
       themes: {
