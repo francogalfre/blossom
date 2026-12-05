@@ -6,14 +6,10 @@ The images of the [README](../../README.md) and the social preview of the reposi
 |---|---|
 | `banner.html` | The source of the banners and the social preview. The line under the name is written here and nowhere else |
 | `banner.png`, `dark/banner.png`, `social.png` | `banner.html` rendered as `#light`, `#dark` and `#social`, 1280 by 640 |
-| `pipeline.gif` | Recordings of the window of Blossom alone, without the pointer, running `adapters/mock` and `adapters/mock/pipeline.json`, laid over a drawn backdrop |
+| `pipeline.gif` | The window of Blossom drawn off screen, a frame every tenth of a second, while the real core runs `adapters/mock/source/pipeline.ts`, laid over a drawn backdrop |
 | `request.png`, `detail.png`, `peek.png`, `command.png`, `plugins.png`, `dark/plugins.png` | The views of the app drawn off screen from the snapshots of the real core running the mock, laid over the same backdrop |
 
 The backdrop, a gradient with a menu bar and a notch, is drawn, not captured.
-
-## Pending
-
-The stills and `pipeline.gif` show the agents the mock announced when they were made: Aurora Code under the `jenkins` logo, Borealis with a mark of its own and Nimbus CI. The mock now announces real tools with their logos, Claude Code, Codex, Gemini CLI, Cursor CLI, OpenCode and GitHub Actions, so these images are to be made again from it.
 
 ## Rendering the banners
 

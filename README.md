@@ -17,7 +17,7 @@ The agents that run sit as tiles next to the notch, with a badge for the most ur
 
 Peek lists the sessions under the pointer, grouped by agent or by project, and beside Claude Code and Codex how much of the usage limits of their plan they used, Claude Code's only once you turn that on. Detail shows the steps of a turn and what the agent prints, and takes you to the terminal the session runs in: its tab in Terminal, iTerm2 or Ghostty, its pane in tmux, Zellij, WezTerm or kitty, or the window of its folder in an editor. The limits and the jump to the terminal were not tried with the real tools.
 
-<img src="documentation/media/request.png" width="400" alt="A permission request in the notch: Borealis asks to run the test suite, with Allow and Reject, and a second agent waiting"> <img src="documentation/media/detail.png" width="400" alt="The detail of a session in the notch: its title, its context, four steps with their times and the last lines it printed">
+<img src="documentation/media/request.png" width="400" alt="A permission request in the notch: Codex asks to run the test suite, with Allow and Reject, and a second agent waiting"> <img src="documentation/media/detail.png" width="400" alt="The detail of a session in the notch: its title, its context, four steps with their times and the last lines it printed">
 
 ### Pipelines
 
@@ -35,7 +35,7 @@ A plugin is a WebAssembly module in a sandbox. It adds an indicator at the foot 
 
 A global shortcut, `⌥ Space` by default, opens a command bar that searches the requests waiting for you, the sessions, the commands of your plugins and the actions of Blossom.
 
-<img src="documentation/media/command.png" width="400" alt="The command bar in the notch: two requests waiting, the commands of the Tally plugin and two sessions">
+<img src="documentation/media/command.png" width="400" alt="The command bar in the notch: two requests waiting and the commands of the Releases and Tally plugins">
 
 ## Agents
 
