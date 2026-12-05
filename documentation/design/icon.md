@@ -26,7 +26,7 @@ The dark, tinted and clear icons of macOS 26 need a file of Icon Composer, which
 
 The About pane of settings shows the icon of the bundle at 56 points, which leaves the square at about 45.
 
-The landing serves it as `favicon.ico` and as `branding/icon.png` and `branding/touch.png`, and its preview for social networks is the banner of the README; see [../media/README.md](../media/README.md).
+The landing serves it as `favicon.ico` and as `branding/icon.png` and `branding/touch.png`, and draws its previews for social networks in `apps/landing/src/app/api/social`. The banner of the README and the social preview of the repository are in [../media/README.md](../media/README.md).
 
 ## Mark
 
