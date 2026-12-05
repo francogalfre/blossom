@@ -12,7 +12,7 @@ const variants = {
 
 const sizes = {
   default: "px-[1.45em] py-[0.89em] text-body leading-none",
-  small: "px-[0.85em] py-[0.48em] text-small leading-none",
+  small: "h-8 px-[1.15em] text-caption font-medium leading-none",
   plain: "text-body leading-normal",
 };
 

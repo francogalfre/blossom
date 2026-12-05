@@ -8,8 +8,8 @@ export async function RepositoryStars() {
   }
 
   return (
-    <span className="inline-flex items-center gap-1 border-l border-line pl-2 text-caption text-ink-secondary tabular-nums">
-      <StarIcon className="size-3.5 text-ink-mid" />
+    <span className="inline-flex items-center gap-1 border-l border-line pl-2 text-caption tabular-nums">
+      <StarIcon className="size-3" />
       <span>{formatStars(count)}</span>
     </span>
   );

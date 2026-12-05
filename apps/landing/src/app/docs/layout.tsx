@@ -1,10 +1,10 @@
 import { DocsLayout } from "fumadocs-ui/layouts/notebook";
 import type { ReactNode } from "react";
 import { DocsProvider } from "@/components/docs/provider";
+import { NavbarActions } from "@/components/layout/actions";
 import { Mark } from "@/components/ui/mark";
 import { LogoSymbols } from "@/components/ui/symbols";
 import { docsSource } from "@/lib/docs/source";
-import { repository } from "@/lib/links";
 
 type DocsRootLayoutProps = {
   children: ReactNode;
@@ -19,7 +19,6 @@ export default function DocsRootLayout({ children }: DocsRootLayoutProps) {
         tabMode="navbar"
         sidebar={{ collapsible: false }}
         themeSwitch={{ enabled: false }}
-        githubUrl={repository}
         nav={{
           mode: "top",
           title: (
@@ -31,9 +30,17 @@ export default function DocsRootLayout({ children }: DocsRootLayoutProps) {
           url: "/",
         }}
         links={[
-          { text: "Home", url: "/" },
-          { text: "Download", url: "/download" },
+          {
+            type: "custom",
+            secondary: true,
+            children: (
+              <div className="-me-2">
+                <NavbarActions isInDocumentation />
+              </div>
+            ),
+          },
         ]}
+        containerProps={{ className: "[--fd-layout-width:calc(var(--container-site)+3rem)]" }}
       >
         {children}
       </DocsLayout>

@@ -1,12 +1,8 @@
 import Link from "next/link";
-import { Suspense } from "react";
-import { ButtonLink } from "@/components/ui/button";
-import { DocsIcon, GitHubIcon } from "@/components/ui/icons";
 import { Mark } from "@/components/ui/mark";
-import { documentation, repository } from "@/lib/links";
+import { NavbarActions } from "./actions";
 import { DesktopMenu } from "./menu";
 import { MobileMenu } from "./mobile";
-import { RepositoryStars } from "./stars";
 
 export function Navbar() {
   return (
@@ -20,30 +16,7 @@ export function Navbar() {
           <DesktopMenu />
         </div>
         <div className="flex items-center gap-2 justify-self-end">
-          <a
-            href={repository}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Blossom on GitHub"
-            title="Blossom on GitHub"
-            className="inline-flex h-8 items-center gap-2 rounded-full border border-line-strong px-2.5 text-ink hover:bg-card"
-          >
-            <GitHubIcon className="size-4.5" />
-            <Suspense fallback={null}>
-              <RepositoryStars />
-            </Suspense>
-          </a>
-          <Link
-            href={documentation("README.md")}
-            aria-label="Documentation"
-            title="Documentation"
-            className="inline-flex size-8 items-center justify-center rounded-full border border-line-strong text-ink hover:bg-card max-lg:hidden"
-          >
-            <DocsIcon className="size-4.5" />
-          </Link>
-          <ButtonLink href="/download" variant="download" size="small" className="max-sm:hidden">
-            Download
-          </ButtonLink>
+          <NavbarActions isInDocumentation={false} />
           <MobileMenu />
         </div>
       </div>
