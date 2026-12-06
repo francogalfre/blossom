@@ -227,8 +227,13 @@
   }
 
   a,
-  button {
-    transition-property: color, background-color, border-color, opacity, transform;
+  button,
+  summary,
+  [class*="hover:"],
+  [class*="group-hover:"] {
+    transition-property:
+      color, background-color, border-color, text-decoration-color, fill, stroke, opacity,
+      box-shadow, transform, translate, scale, rotate;
     transition-duration: 160ms;
     transition-timing-function: var(--ease-cursor);
   }
