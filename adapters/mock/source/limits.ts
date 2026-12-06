@@ -15,8 +15,8 @@ interface Plan {
 }
 
 const plans: Record<string, Plan> = {
-  aurora: { fiveHours: 74, week: 31 },
-  borealis: { fiveHours: 38, week: 12 },
+  claude: { fiveHours: 74, week: 31 },
+  codex: { fiveHours: 38, week: 12 },
 };
 
 export class MockLimits {

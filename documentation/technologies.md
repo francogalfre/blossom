@@ -55,7 +55,7 @@ Use `bun install`, `bun run` and `bunx`. Never npm, npx, pnpm or yarn.
 | Next.js, React | The website, prerendered as static HTML | The App Router prerenders a page, and a page with nothing to read at request time costs no server work | `apps/landing/next.config.ts` |
 | Tailwind CSS | Styles | Runs at build time, through its Turbopack loader, and ships only the classes used | `apps/landing/src/styles/globals.css`, `apps/landing/next.config.ts` |
 | React Compiler | Memoizes components at build time | No `useMemo` or `useCallback` written by hand in a page made of animations | `apps/landing/next.config.ts` |
-| UI SDK | Behavior of the tabs and of the control of the color scheme, without styles | Keyboard, focus and ARIA come done, and the look stays in the tokens of the landing | `apps/landing/src/components/scheme`, `apps/landing/src/components/sections/agents/section.tsx` |
+| shadcn/ui on Radix | The navigation menu, the mobile menu and the list of releases | Components copied into the repository, so their look stays in the tokens of the landing; Radix gives keyboard, focus and ARIA, and fumadocs-ui already brings it | `apps/landing/components.json`, `apps/landing/src/components/ui`, `apps/landing/src/lib/classes.ts` |
 | Inter, Geist Mono | Typefaces | Served by `next/font` from the build, with no request to another host | `apps/landing/src/styles/fonts.ts` |
 
 See [decisions/landing.md](decisions/landing.md).

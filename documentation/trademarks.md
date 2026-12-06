@@ -14,8 +14,6 @@ Blossom is an open source tool for the community of people who use coding agents
 
 The website draws the shapes of the catalog of the app, so a logo taken out of the catalog leaves the website in the same change. The marks of its own are listed below.
 
-One place uses a logo for something else. The mock adapter of this repository, a tool for development that is not part of the app, gives an invented agent the Jenkins logo, so that a tile with a logo of the catalog can be seen without a real agent.
-
 ## Marks of the website alone
 
 Some marks of the website are files of `apps/landing/public/logos`, drawn on a white tile, for tools whose mark has colors of its own or has no shape in the catalog. Each is a trademark of its holder, and the notice above applies to it. The `<title>` of each file was removed.

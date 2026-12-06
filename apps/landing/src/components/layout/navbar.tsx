@@ -1,39 +1,25 @@
-import { ButtonLink } from "@/components/ui/button";
-import { Sprite } from "@/components/ui/sprite";
-import { repository } from "@/lib/links";
-import { mark } from "@/lib/sprites/mark";
-
-const links = [
-  { label: "Features", href: "#features" },
-  { label: "Install", href: "#install" },
-  { label: "FAQ", href: "#questions" },
-  { label: "GitHub", href: repository },
-];
+import Link from "next/link";
+import { Mark } from "@/components/ui/mark";
+import { NavbarActions } from "./actions";
+import { DesktopMenu } from "./menu";
+import { MobileMenu } from "./mobile";
 
 export function Navbar() {
   return (
-    <header className="animate-drop px-6 pt-4">
-      <nav aria-label="Main" className="mx-auto flex h-16 w-full max-w-5xl items-center gap-1">
-        <a href="#top" className="group flex h-11 items-center gap-2">
-          <Sprite art={mark} className="w-5 transition duration-300 group-hover:rotate-12" />
-          <span className="text-body-base font-medium tracking-tight">Blossom</span>
-        </a>
-        <span className="flex-1" />
-        {links.map((link) => (
-          <a
-            key={link.label}
-            href={link.href}
-            className="hidden h-11 items-center rounded-full px-3.5 text-button-small text-ink transition duration-200 hover:bg-surface-secondary sm:flex"
-          >
-            {link.label}
-          </a>
-        ))}
-        <span className="ml-2">
-          <ButtonLink href="#install" variant="primary">
-            Get Blossom
-          </ButtonLink>
-        </span>
-      </nav>
+    <header className="sticky top-0 z-50 w-full bg-surface px-5">
+      <div className="mx-auto grid h-14 w-full max-w-site grid-cols-[1fr_auto_auto] items-center lg:grid-cols-[auto_1fr_auto]">
+        <Link href="/" className="inline-flex items-center gap-2 text-ink">
+          <Mark className="size-4.5" />
+          <span className="font-display text-body font-semibold tracking-tight">Blossom</span>
+        </Link>
+        <div className="hidden justify-center lg:flex">
+          <DesktopMenu />
+        </div>
+        <div className="flex items-center gap-2 justify-self-end">
+          <NavbarActions isInDocumentation={false} />
+          <MobileMenu />
+        </div>
+      </div>
     </header>
   );
 }

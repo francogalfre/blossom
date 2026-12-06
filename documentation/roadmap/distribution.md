@@ -12,7 +12,7 @@ The maintainer chose, in December 2026: Homebrew as the way in, through a tap of
 
 ## State
 
-Built: the release workflow, its rehearsal in pull requests, the checks of what it packs, signing with the Developer ID and notarizing, updates with Sparkle, the rule of where the app runs from, the text of the cask and the installation guide. Not built: the app icon. Done by the maintainer: the key of Sparkle, the environment `release` with its secrets, the certificate, the profile and the notary key. Not done yet, because only the maintainer can: the rule of tags, the repository of the tap and the first release; see "What only the maintainer does". Nothing here has run against a real tag: what only the first release will tell is under "Known only after the first release".
+Built: the release workflow, its rehearsal in pull requests, the checks of what it packs, signing with the Developer ID and notarizing, updates with Sparkle, the rule of where the app runs from, the text of the cask, the installation guide and the app icon. Done by the maintainer: the key of Sparkle, the environment `release` with its secrets, the certificate, the profile and the notary key. Not done yet, because only the maintainer can: the rule of tags, the repository of the tap and the first release; see "What only the maintainer does". Nothing here has run in a real release: what only the first release will tell is under "Known only after the first release".
 
 ## Scope
 
@@ -27,9 +27,9 @@ The Mac App Store, and the official Homebrew cask repository. Intel Macs. Window
 ### The app icon
 
 - Layers: the macOS app resources.
-- Build the icon set from [../design/icon.svg](../design/icon.svg), with the simplifications [../design/icon.md](../design/icon.md) asks for at small sizes, and ship it in the bundle.
+- Build the icon set from [../design/icon.png](../design/icon.png), as [../design/icon.md](../design/icon.md) says, and ship it in the bundle.
 - Done when: Finder, the About pane and the dialog of the first launch show the icon at every size, and the source stays the only file edited by hand.
-- Not built.
+- Built. `apps/macos/resources/icon.icns` holds every size from 16 to 1024, `CFBundleIconFile` names it, and the About pane draws the icon of the bundle. Tested: the build; Finder, the About pane and the dialog of the first launch were not looked at yet.
 
 ### Release builds
 

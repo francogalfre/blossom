@@ -12,9 +12,9 @@ struct AboutPaneView: View {
   var body: some View {
     SettingsPaneView(title: "About") {
       HStack(spacing: ThemeSpacing.aboutIdentityItem) {
-        MarkShape()
-          .fill(.tint)
-          .frame(width: ThemeSizes.aboutMark, height: ThemeSizes.aboutMark)
+        Image(nsImage: NSApp.applicationIconImage)
+          .resizable()
+          .frame(width: ThemeSizes.aboutIcon, height: ThemeSizes.aboutIcon)
           .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: ThemeSpacing.aboutLine) {
           Text("Blossom")

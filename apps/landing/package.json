@@ -8,12 +8,24 @@
     "dev": "next dev"
   },
   "dependencies": {
-    "@ui-sdk/core": "0.1.0-beta.23",
-    "@ui-sdk/react": "0.1.0-beta.23",
+    "@radix-ui/react-accordion": "1.3.2",
+    "@radix-ui/react-dialog": "1.3.2",
+    "@radix-ui/react-navigation-menu": "1.4.2",
+    "clsx": "2.1.1",
+    "fumadocs-core": "16.19.11",
+    "fumadocs-ui": "16.19.11",
+    "hast-util-to-jsx-runtime": "2.3.7",
+    "lucide-react": "1.88.0",
     "motion": "14.14.0",
     "next": "16.5.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "remark-gfm": "4.0.1",
+    "remark-parse": "11.0.0",
+    "remark-rehype": "11.1.2",
+    "slot-text": "0.3.4",
+    "tailwind-merge": "3.7.3",
+    "unified": "11.0.5"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.5",

@@ -12,5 +12,5 @@ const changes: SessionChanges = {
 };
 
 export function changesOf(request: ChangesRequest): Promise<SessionChanges | undefined> {
-  return Promise.resolve(request.sessionId.startsWith("aurora-") ? changes : undefined);
+  return Promise.resolve(request.sessionId.startsWith("claude-") ? changes : undefined);
 }

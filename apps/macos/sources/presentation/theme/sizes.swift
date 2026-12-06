@@ -22,7 +22,7 @@ public enum ThemeSizes {
   static let pressedToggleBorder: CGFloat = 1.5
   static let focusRing: CGFloat = 2
   static let fieldBorder: CGFloat = 1.5
-  static let aboutMark: CGFloat = 44
+  static let aboutIcon: CGFloat = 56
   static let introductionMark: CGFloat = 44
   static let panelWidth: CGFloat = 380
   static let previewNotchHeight: CGFloat = 32

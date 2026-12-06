@@ -1,27 +1,31 @@
-import { Accordion } from "@ui-sdk/react/accordion";
-import { Reveal } from "@/components/ui/reveal";
-import { QuestionEntry } from "./entry";
-import { questions } from "./list";
-import { SupportCard } from "./support";
+"use client";
+
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { questions } from "@/lib/data/questions";
 
 export function QuestionsSection() {
   return (
-    <section id="questions" className="py-16 sm:py-24 lg:py-40">
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-12 px-6">
-        <Reveal className="flex flex-col items-start gap-4">
-          <h2 className="text-h3">Questions.</h2>
-          <p className="text-body-base text-ink-muted">Short answers, checked against the code.</p>
-        </Reveal>
-        <div className="grid gap-6 lg:grid-cols-[2fr_3fr] lg:items-stretch">
-          <SupportCard />
-          <Accordion defaultValue={["free"]} className="flex w-full flex-col gap-3">
-            {questions.map((entry, index) => (
-              <Reveal key={entry.value} delay={index * 0.05}>
-                <QuestionEntry entry={entry} />
-              </Reveal>
-            ))}
-          </Accordion>
-        </div>
+    <section id="questions" className="bg-surface px-5 py-16">
+      <div className="mx-auto grid w-full max-w-site grid-cols-1 gap-8 lg:grid-cols-[1fr_2fr]">
+        <h2 className="text-display text-balance text-ink">Questions, answered</h2>
+        <Accordion type="multiple" className="border-t border-line">
+          {questions.map((item) => (
+            <AccordionItem key={item.question} value={item.question}>
+              <AccordionTrigger className="text-lead">{item.question}</AccordionTrigger>
+              <AccordionContent
+                forceMount
+                className="max-w-[44rem] pb-5 text-body text-ink-secondary"
+              >
+                {item.answer}
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
       </div>
     </section>
   );

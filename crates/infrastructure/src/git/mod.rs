@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 use blossom_application::worktree::GitFault;
 
-const PROGRAMS: [&str; 4] = [
+pub(crate) const PROGRAMS: [&str; 4] = [
     "/opt/homebrew/bin/git",
     "/usr/local/bin/git",
     "/Library/Developer/CommandLineTools/usr/bin/git",
@@ -71,7 +71,7 @@ impl Git {
         Self::among(&PROGRAMS.map(PathBuf::from), home)
     }
 
-    fn among(programs: &[PathBuf], home: &Path) -> Option<Self> {
+    pub(crate) fn among(programs: &[PathBuf], home: &Path) -> Option<Self> {
         programs
             .iter()
             .find(|program| is_a_program(program))

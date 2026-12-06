@@ -25,6 +25,7 @@
     "test": "turbo run test",
     "dev": "turbo run dev --filter=@blossom/macos",
     "landing": "turbo run dev --filter=@blossom/landing",
+    "indexnow": "bun scripts/indexnow.ts",
     "plugin": "bun scripts/plugin.ts",
     "catalog": "cargo run --quiet --package blossom-catalog --",
     "index": "bun scripts/index.ts"

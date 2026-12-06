@@ -1,31 +1,43 @@
-import { Reveal } from "@/components/ui/reveal";
-
-export type Column = {
-  title: string;
-  links: readonly { label: string; href: string }[];
-};
+import Link from "next/link";
+import { type Column } from "./links";
 
 type FooterColumnProps = {
   column: Column;
-  delay: number;
 };
 
-export function FooterColumn({ column, delay }: FooterColumnProps) {
+export function FooterColumn({ column }: FooterColumnProps) {
   return (
-    <Reveal delay={delay}>
-      <h2 className="text-body-small text-ink-faint">{column.title}</h2>
-      <ul className="mt-4 flex flex-col gap-1.5 text-body-small pointer-coarse:mt-1 pointer-coarse:gap-0">
+    <div>
+      <h3 className="mb-3 text-small text-ink-secondary">{column.title}</h3>
+      <ul className="flex flex-col">
         {column.links.map((link) => (
           <li key={link.label}>
-            <a
-              href={link.href}
-              className="inline-block transition duration-200 hover:translate-x-1 hover:text-ink-muted pointer-coarse:py-3"
-            >
-              {link.label}
-            </a>
+            {link.isExternal ? (
+              <a
+                href={link.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group inline-block py-1 text-small text-ink hover:text-ink-secondary"
+              >
+                {link.label}
+                <span
+                  aria-hidden="true"
+                  className="ml-1 inline-block opacity-0 transition-opacity group-hover:opacity-100"
+                >
+                  ↗
+                </span>
+              </a>
+            ) : (
+              <Link
+                href={link.href}
+                className="inline-block py-1 text-small text-ink hover:text-ink-secondary"
+              >
+                {link.label}
+              </Link>
+            )}
           </li>
         ))}
       </ul>
-    </Reveal>
+    </div>
   );
 }

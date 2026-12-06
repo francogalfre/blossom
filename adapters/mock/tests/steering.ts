@@ -67,26 +67,26 @@ describe("cancelling a turn", () => {
     narrate(
       host,
       {
-        sessionId: "aurora-session",
+        sessionId: "claude-session",
         beats: [
           { afterMilliseconds: 0, output: "first" },
           { afterMilliseconds: 50, output: "second" },
         ],
       },
-      steering.working("aurora-session"),
+      steering.working("claude-session"),
     );
     await Bun.sleep(10);
 
-    await steering.cancelTurn({ sessionId: "aurora-session", isPromptAborted: false });
+    await steering.cancelTurn({ sessionId: "claude-session", isPromptAborted: false });
     await Bun.sleep(100);
 
-    expect(host.sent).toEqual(["first aurora-session", "completed aurora-session"]);
+    expect(host.sent).toEqual(["first claude-session", "completed claude-session"]);
   });
 
   test("leaves a turn that a prompt of blossom started to the prompt", async () => {
     const { steering, host } = steered();
 
-    await steering.cancelTurn({ sessionId: "aurora-owned-1", isPromptAborted: true });
+    await steering.cancelTurn({ sessionId: "claude-owned-1", isPromptAborted: true });
 
     expect(host.sent).toEqual([]);
   });
@@ -106,26 +106,26 @@ test("a session started in a worktree is named after its repository and its bran
   writeFileSync(join(linked, "commondir"), "../..\n");
   writeFileSync(join(worktree, ".git"), `gitdir: ${linked}\n`);
 
-  await steering.newSession({ agentId: "aurora", cwd: worktree, approval: "ask_before_edits" });
+  await steering.newSession({ agentId: "claude", cwd: worktree, approval: "ask_before_edits" });
   rmSync(root, { recursive: true });
 
-  expect(host.named).toEqual(["aurora-owned-1 blossom - blossom/fix-the-tests"]);
+  expect(host.named).toEqual(["claude-owned-1 blossom - blossom/fix-the-tests"]);
 });
 
 test("stopping closes the sessions the mock started", async () => {
   const { steering, host } = steered();
   const folder = mkdtempSync("/tmp/blossom");
-  await steering.newSession({ agentId: "aurora", cwd: folder, approval: "ask_before_edits" });
-  await steering.newSession({ agentId: "aurora", cwd: folder, approval: "ask_before_edits" });
+  await steering.newSession({ agentId: "claude", cwd: folder, approval: "ask_before_edits" });
+  await steering.newSession({ agentId: "claude", cwd: folder, approval: "ask_before_edits" });
   rmSync(folder, { recursive: true });
 
   await steering.stop();
 
   expect(host.sent).toEqual([
-    "started aurora-owned-1",
-    "started aurora-owned-2",
-    "closed aurora-owned-1",
-    "closed aurora-owned-2",
+    "started claude-owned-1",
+    "started claude-owned-2",
+    "closed claude-owned-1",
+    "closed claude-owned-2",
   ]);
 });
 
@@ -166,7 +166,7 @@ test("the mock closes the sessions it started when the host closes its input", a
     jsonrpc: "2.0",
     id: 1,
     method: "session/new",
-    params: { agentId: "aurora", cwd: folder, approval: "ask_before_edits" },
+    params: { agentId: "claude", cwd: folder, approval: "ask_before_edits" },
   });
   await until((line) => line.includes('"id":1'));
   void mock.stdin.end();
@@ -174,7 +174,7 @@ test("the mock closes the sessions it started when the host closes its input", a
   rmSync(folder, { recursive: true });
 
   expect(afterTheInput.at(-1)).toBe(
-    '{"jsonrpc":"2.0","method":"session/closed","params":{"sessionId":"aurora-owned-1"}}',
+    '{"jsonrpc":"2.0","method":"session/closed","params":{"sessionId":"claude-owned-1"}}',
   );
   expect(await mock.exited).toBe(0);
 });

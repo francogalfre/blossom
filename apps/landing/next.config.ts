@@ -41,10 +41,18 @@ const configuration: NextConfig = {
         loaders: ["@tailwindcss/turbopack"],
         as: "*.css",
       },
-      "README.md": {
+      "*.md": {
         type: "text",
       },
     },
+  },
+  async rewrites() {
+    return [
+      { source: "/llms-full.txt", destination: "/api/llms/full" },
+      { source: "/llms.txt", destination: "/api/llms" },
+      { source: "/docs.md", destination: "/api/markdown" },
+      { source: "/docs/:path*.md", destination: "/api/markdown/:path*" },
+    ];
   },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];

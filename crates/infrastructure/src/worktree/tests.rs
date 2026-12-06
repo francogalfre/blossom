@@ -11,7 +11,7 @@ use blossom_application::worktree::{
 use blossom_domain::time::EpochMilliseconds;
 
 use super::{READING, checking, inspection, making, perform, removal};
-use crate::git::Git;
+use crate::git::{Git, PROGRAMS};
 use crate::temporary::TemporaryFolder;
 
 struct Scene {
@@ -19,6 +19,14 @@ struct Scene {
     home: PathBuf,
     git: Git,
     repository: PathBuf,
+}
+
+fn installed_programs() -> Vec<PathBuf> {
+    PROGRAMS
+        .iter()
+        .chain(["/usr/bin/git"].iter())
+        .map(PathBuf::from)
+        .collect()
 }
 
 impl Scene {
@@ -29,7 +37,7 @@ impl Scene {
         let repository = root.join("code").join("blossom");
         fs::create_dir_all(&home).unwrap();
         fs::create_dir_all(repository.join("apps").join("web")).unwrap();
-        let git = Git::find(&home).expect("git is installed where Blossom looks for it");
+        let git = Git::among(&installed_programs(), &home).expect("git is installed");
         let scene = Self {
             folder,
             home,

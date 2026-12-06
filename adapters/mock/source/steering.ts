@@ -14,8 +14,8 @@ import {
 } from "@blossom/adapter";
 
 const beatMilliseconds = 400;
-const heldSessionId = "borealis-session";
-const continuedSessionId = "aurora-session";
+const heldSessionId = "codex-session";
+const continuedSessionId = "claude-session";
 const steps = ["Read the request", "Do the work", "Check it"];
 
 interface Owned {
@@ -54,7 +54,7 @@ export class Steering implements Sessions {
   async prompt(prompt: Prompt, cancellation: AbortSignal): Promise<StopReason> {
     const { sessionId } = prompt;
     if (sessionId === heldSessionId) {
-      throw new SessionRefusal("held", "Borealis has this session open in its terminal");
+      throw new SessionRefusal("held", "Codex has this session open in its terminal");
     }
     const owned = this.#owned.get(sessionId);
     if (owned === undefined && sessionId !== continuedSessionId) {

@@ -22,8 +22,8 @@ use crate::temporary::TemporaryFolder;
 
 const PATIENCE: Duration = Duration::from_secs(20);
 const LAUNCH: LaunchNumber = LaunchNumber(1);
-const OWNED: &str = "aurora-owned-1";
-const OBSERVED: &str = "aurora-session";
+const OWNED: &str = "claude-owned-1";
+const OBSERVED: &str = "claude-session";
 const LONGEST_SCRIPTED_TURN: Duration = Duration::from_millis(4_500);
 
 #[test]
@@ -40,7 +40,7 @@ fn the_mock_adapter_starts_continues_cancels_and_closes_a_session_blossom_owns()
     assert_eq!(
         declared,
         Event::CapabilitiesDeclared {
-            agent_identifier: AgentIdentifier("aurora".to_owned()),
+            agent_identifier: AgentIdentifier("claude".to_owned()),
             capabilities: Capabilities {
                 can_start: true,
                 can_prompt: true,
@@ -53,7 +53,7 @@ fn the_mock_adapter_starts_continues_cancels_and_closes_a_session_blossom_owns()
         LAUNCH,
         SessionCall::Start {
             action_identifier: ActionIdentifier(1),
-            agent_identifier: "aurora".to_owned(),
+            agent_identifier: "claude".to_owned(),
             folder: Folder::chosen(project.0.to_str().unwrap()).unwrap(),
             approval: Approval::AskBeforeCommands,
         },
