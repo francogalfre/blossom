@@ -242,6 +242,7 @@
     color: var(--color-ink);
   }
 
+  [data-surface="dark"]::selection,
   [data-surface="dark"] ::selection {
     background-color: var(--color-selection-dark);
     color: var(--color-white);

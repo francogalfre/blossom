@@ -1,9 +1,7 @@
 import { Suspense } from "react";
 import { RepositoryStars } from "@/components/layout/stars";
 import { ButtonLink } from "@/components/ui/button";
-import { Command } from "@/components/ui/command";
 import type { Release } from "@/lib/github";
-import { brewInstallCommand } from "../download/data";
 import { repository } from "@/lib/links";
 import { Headline } from "@/components/ui/headline";
 import { HeroDemo } from "./demo/stage";
@@ -33,12 +31,6 @@ export function HeroSection({ release }: { release: Release | undefined }) {
                 <RepositoryStars />
               </Suspense>
             </ButtonLink>
-          </div>
-          <div className="mt-4 flex animate-rise-later flex-wrap items-center gap-x-4 gap-y-2.5">
-            <p className="text-caption text-ink-secondary">
-              Free and open source · Apple silicon · macOS 14+
-            </p>
-            <Command value={brewInstallCommand} className="py-1.5" />
           </div>
         </div>
         <div className="animate-rise-last">
