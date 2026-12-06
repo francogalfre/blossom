@@ -87,6 +87,7 @@ The home goes under `/tmp` because the path of a socket holds 103 bytes at most.
 | Swift | swift-format `--strict` | formatting and style |
 | Swift | periphery | unused declarations |
 | All | `scripts/naming.ts` | names that are not one lowercase word |
+| All | `scripts/rules.ts` | comments, TODO markers, debug prints, shadows, relative times, Accessibility, sleeps in window tests, literal visual values in views, common abbreviations, a crate that does not deny unused code, a dependency of the domain, an Apple framework in the core, an adapter that leaves out the logo the catalog has for it and committed generated code |
 | Plugins | `cargo run --package blossom-harness --bin index -- <package>` in the lint of each plugin | an entry of `plugins/index.json` that no longer says what the plugin asks for and contributes |
 | All | `scripts/table.ts --check` | a table of `plugins/README.md`, or a list of folders, that `plugins/index.json` does not match |
 
@@ -107,8 +108,10 @@ Turbo caches a task by hashing the files of its workspace, its workspace depende
 
 Lefthook installs two git hooks.
 
-- `pre-commit` runs on staged files only: the naming check, oxfmt, oxlint, rustfmt and swift-format. It is fast on purpose; clippy and periphery run in `lint` and in CI.
+- `pre-commit` runs the naming check on staged files and the rules check, oxfmt, oxlint, rustfmt and swift-format. It is fast on purpose; clippy and periphery run in `lint` and in CI.
 - `commit-msg` runs commitlint.
+
+Claude Code runs two hooks of its own, set in `.claude/settings.json`: `.claude/hooks/guard.ts` refuses npm, npx, pnpm, yarn, a rebase and a force-push before they run, reading the command without its quoted text and here-documents, and `.claude/hooks/format.ts` formats and checks the name of every file an agent writes.
 
 Claude Code has its own hook in `.claude/settings.json`: after every file edit it formats that file and checks its name, and reports a bad name back to the agent at once.
 

@@ -85,6 +85,7 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [naming.md](naming.md) | File and folder names are one lowercase word. |
 | [comments.md](comments.md) | Code carries no comments. |
 | [lean.md](lean.md) | Write only what is needed now, and let tooling enforce it. |
+| [instructions.md](instructions.md) | A rule a program can check is a check; `CLAUDE.md` keeps only what no check can see. |
 | [linting.md](linting.md) | oxlint and oxfmt for TypeScript. |
 | [commits.md](commits.md) | Lowercase conventional commits, no co-authors. |
 | [distribution.md](distribution.md) | A Homebrew cask in a tap of the project and updates with Sparkle, from releases the maintainer publishes. |

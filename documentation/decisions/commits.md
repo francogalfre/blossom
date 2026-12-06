@@ -13,5 +13,5 @@ Conventional Commits in English, entirely lowercase, with fixed lists of types a
 ## Consequences
 
 - A uniform history that tools can parse.
-- Scopes mirror the top-level concepts of the repository. A new workspace adds its scope to `commitlint.config.ts` and `CLAUDE.md`.
+- Scopes mirror the top-level concepts of the repository. A new workspace adds its scope to `commitlint.config.ts`.
 - Agent tooling that adds attribution by default must be told not to.
