@@ -302,6 +302,45 @@
     visibility: hidden;
   }
 
+  [data-slot="copy-icon"] > svg {
+    transition:
+      opacity 200ms var(--ease-blossom),
+      transform 280ms var(--ease-blossom),
+      filter 200ms var(--ease-blossom);
+  }
+
+  [data-slot="copy-icon"] > svg:first-child {
+    opacity: 1;
+  }
+
+  [data-slot="copy-icon"] > svg:last-child {
+    opacity: 0;
+    filter: blur(2px);
+    transform: scale(0.6);
+  }
+
+  [data-slot="copy-icon"] > svg:last-child path {
+    stroke-dasharray: 14;
+    stroke-dashoffset: 14;
+    transition: stroke-dashoffset 320ms var(--ease-blossom) 90ms;
+  }
+
+  [data-copied] [data-slot="copy-icon"] > svg:first-child {
+    opacity: 0;
+    filter: blur(2px);
+    transform: scale(0.6);
+  }
+
+  [data-copied] [data-slot="copy-icon"] > svg:last-child {
+    opacity: 1;
+    filter: none;
+    transform: scale(1);
+  }
+
+  [data-copied] [data-slot="copy-icon"] > svg:last-child path {
+    stroke-dashoffset: 0;
+  }
+
   [data-slot="sheet-content"][data-state="open"] {
     animation: menu-in 160ms var(--ease-cursor);
   }
