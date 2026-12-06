@@ -4,7 +4,7 @@ import "slot-text/style.css";
 import { useEffect, useRef } from "react";
 import { animateSlotText, buildSlotText } from "slot-text";
 
-type HeroHeadlineProps = {
+type HeadlineProps = {
   text: string;
   className?: string;
 };
@@ -25,7 +25,7 @@ function splitIntoWords(text: string): WordSegment[] {
   });
 }
 
-export function HeroHeadline({ text, className = "" }: HeroHeadlineProps) {
+export function Headline({ text, className = "" }: HeadlineProps) {
   const segments = splitIntoWords(text);
   const elements = useRef<(HTMLSpanElement | null)[]>([]);
 
