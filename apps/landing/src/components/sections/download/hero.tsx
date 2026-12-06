@@ -1,15 +1,8 @@
 import Image from "next/image";
 import { ButtonLink } from "@/components/ui/button";
 import { Headline } from "@/components/ui/headline";
-import type { Release } from "@/lib/github";
+import { type Release, releaseDate } from "@/lib/github";
 import { repository } from "@/lib/links";
-
-const dateFormat = new Intl.DateTimeFormat("en", {
-  month: "long",
-  day: "numeric",
-  year: "numeric",
-  timeZone: "UTC",
-});
 
 export function DownloadHero({ release }: { release: Release | undefined }) {
   return (
@@ -19,7 +12,7 @@ export function DownloadHero({ release }: { release: Release | undefined }) {
           <p className="mb-4 flex animate-rise items-center gap-2 text-small text-ink-secondary">
             <span className="size-1.5 animate-pulse rounded-full bg-accent" />
             {release
-              ? `Blossom ${release.version} · released ${dateFormat.format(new Date(release.publishedAt))}`
+              ? `Blossom ${release.version} · released ${releaseDate(release)}`
               : "Pre-release · the first release is on its way"}
           </p>
           <Headline text="Blossom for Mac." className="mb-3 text-hero text-balance text-ink" />
