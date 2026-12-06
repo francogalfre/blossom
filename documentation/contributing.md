@@ -173,7 +173,7 @@ The rules are in `CLAUDE.md` and commitlint enforces them. In short: `type(scope
 
 ## Skills
 
-Project skills are in `.claude/skills/` and listed in `CLAUDE.md` with when to use each. `blossom-conventions` applies to every change. Skills are third-party text: where one disagrees with `CLAUDE.md` or this documentation, the repository wins.
+Project skills are in `.claude/skills/`; Claude Code lists them with the description that says when to use each. `blossom-conventions` applies to every change. Skills are third-party text: where one disagrees with `CLAUDE.md` or this documentation, the repository wins.
 
 ## Writing an adapter
 

@@ -59,16 +59,16 @@ function transformAdmonition(node: HastNode): void {
     return;
   }
 
-  const config = admonitionTypes[kind];
-  if (!config) {
+  const admonition = admonitionTypes[kind];
+  if (!admonition) {
     return;
   }
 
   firstText.value = firstText.value.slice(match[0].length);
   node.properties = {
     ...node.properties,
-    "data-callout-type": config.type,
-    "data-callout-title": config.title,
+    "data-callout-type": admonition.type,
+    "data-callout-title": admonition.title,
   };
 }
 
