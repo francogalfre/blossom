@@ -13,6 +13,8 @@ export function NavigationMenu({
   return (
     <NavigationMenuPrimitive.Root
       data-slot="navigation-menu"
+      delayDuration={40}
+      skipDelayDuration={200}
       className={cn("relative flex items-center", className)}
       {...properties}
     >

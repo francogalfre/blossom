@@ -32,7 +32,10 @@ export function ProtocolVisual() {
   });
 
   return (
-    <div className="w-full overflow-hidden rounded-window bg-black p-3 font-mono text-product-small shadow-window">
+    <div
+      data-surface="dark"
+      className="w-full overflow-hidden rounded-window bg-black p-3 font-mono text-product-small shadow-window"
+    >
       <p className="mb-2 font-sans text-white/45">adapter · stdio · JSON-RPC 2.0</p>
       <ul className="relative flex flex-col gap-1">
         <AnimatePresence initial={false} mode="popLayout">
