@@ -1,4 +1,4 @@
-export const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://blossm.sh";
+export const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.blossm.sh";
 
 export const siteName = "Blossom";
 
