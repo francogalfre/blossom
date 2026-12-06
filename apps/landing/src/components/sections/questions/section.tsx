@@ -6,9 +6,9 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { questions } from "@/lib/data/questions";
+import type { Question } from "@/lib/data/questions";
 
-export function QuestionsSection() {
+export function QuestionsSection({ questions }: { questions: readonly Question[] }) {
   return (
     <section id="questions" className="bg-surface px-5 py-16">
       <div className="mx-auto grid w-full max-w-site grid-cols-1 gap-8 lg:grid-cols-[1fr_2fr]">

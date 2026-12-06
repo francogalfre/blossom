@@ -1,6 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
 import Image from "next/image";
 import { ButtonLink } from "@/components/ui/button";
+import { type Release, releaseDate } from "@/lib/github";
 import { documentation, repository } from "@/lib/links";
 import { author } from "@/lib/seo/site";
 import { firstRelease } from "./data";
@@ -28,14 +29,16 @@ const ways = [
   },
 ];
 
-export function ChangelogSection() {
+export function ChangelogSection({ release }: { release: Release | undefined }) {
   return (
     <section id="changelog" className="bg-surface px-5 py-16">
       <div className="mx-auto grid w-full max-w-site grid-cols-1 gap-2.5 lg:grid-cols-2">
         <div className="flex flex-col rounded-card border border-line-subtle bg-card p-6 lg:p-8">
           <p className="flex items-center gap-2 text-small text-ink-secondary">
-            <span className="size-1.5 animate-pulse rounded-full bg-accent" />
-            Changelog · first release, coming soon
+            <span className={`size-1.5 rounded-full bg-accent ${release ? "" : "animate-pulse"}`} />
+            {release
+              ? `Changelog · Blossom ${release.version}, released ${releaseDate(release)}`
+              : "Changelog · first release, coming soon"}
           </p>
           <h2 className="mt-3 mb-6 text-display text-balance text-ink">What 0.1 brings</h2>
           <ol className="relative flex flex-col gap-5 border-l border-line pl-6">

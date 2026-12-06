@@ -78,7 +78,7 @@ export async function getRepositoryStars(): Promise<number | null> {
 
 export async function getLatestRelease(): Promise<Release | undefined> {
   "use cache";
-  cacheLife({ stale: 300, revalidate: 900, expire: 86400 });
+  cacheLife("release");
 
   const payload = await readGitHub<ReleasePayload>("/releases/latest");
   if (
@@ -95,6 +95,17 @@ export async function getLatestRelease(): Promise<Release | undefined> {
     publishedAt: payload.published_at,
     archive: archiveOf(payload.assets),
   };
+}
+
+const releaseDateFormat = new Intl.DateTimeFormat("en", {
+  month: "long",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+export function releaseDate(release: Release): string {
+  return releaseDateFormat.format(new Date(release.publishedAt));
 }
 
 export function formatStars(count: number): string {

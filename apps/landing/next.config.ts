@@ -28,6 +28,9 @@ const securityHeaders = [
 
 const configuration: NextConfig = {
   cacheComponents: true,
+  cacheLife: {
+    release: { stale: 300, revalidate: 900, expire: 86400 },
+  },
   partialPrefetching: true,
   reactCompiler: true,
   poweredByHeader: false,
