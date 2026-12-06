@@ -28,7 +28,9 @@ export function HeroSection() {
             </ButtonLink>
           </div>
         </div>
-        <HeroDemo />
+        <div className="animate-rise-last">
+          <HeroDemo />
+        </div>
       </div>
     </section>
   );
