@@ -10,15 +10,12 @@ use std::time::{Duration, Instant};
 
 use blossom_application::worktree::GitFault;
 
-#[cfg(target_os = "macos")]
 const PROGRAMS: [&str; 4] = [
     "/opt/homebrew/bin/git",
     "/usr/local/bin/git",
     "/Library/Developer/CommandLineTools/usr/bin/git",
     "/Applications/Xcode.app/Contents/Developer/usr/bin/git",
 ];
-#[cfg(not(target_os = "macos"))]
-const PROGRAMS: [&str; 1] = ["/usr/bin/git"];
 const ENVIRONMENT: [(&str, &str); 5] = [
     ("PATH", "/usr/bin:/bin"),
     ("LANG", "C"),
