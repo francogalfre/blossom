@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { ButtonLink } from "@/components/ui/button";
 import { Mark } from "@/components/ui/mark";
+import { Reveal } from "@/components/ui/reveal";
 import { repository } from "@/lib/links";
 import { author } from "@/lib/seo/site";
 import { FooterColumn } from "./column";
@@ -91,13 +92,18 @@ export function Footer() {
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 h-[30%] bg-linear-to-b from-surface via-surface/50 to-transparent"
         />
-        <p
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 flex items-center justify-center gap-[0.2em] font-display text-wordmark leading-none text-accent/40 select-none"
+        <Reveal
+          step={2}
+          className="pointer-events-none absolute inset-0 flex items-center justify-center"
         >
-          <Mark className="size-[0.7em] shrink-0" />
-          blossom
-        </p>
+          <p
+            aria-hidden="true"
+            className="flex items-center justify-center gap-[0.2em] font-display text-wordmark leading-none text-accent/40 select-none"
+          >
+            <Mark className="size-[0.7em] shrink-0" />
+            blossom
+          </p>
+        </Reveal>
       </div>
     </footer>
   );
