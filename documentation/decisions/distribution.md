@@ -14,5 +14,5 @@ Distribution is a Homebrew cask in a tap of the project, `galfrevn/homebrew-blos
 
 - The core decides whether a build may update: a development build, a build without the maintainer's key and an app that runs from where it cannot be replaced never check. The app only reports the facts and starts Sparkle when the snapshot allows it.
 - No update is ever checked before the maintainer pastes the public half of the key into `project.yml`; a release fails until then.
-- There is no Developer ID and no notarization: see [signing.md](signing.md). Every way of installing says how to allow the first launch.
+- Releases are signed with a Developer ID and notarized: see [signing.md](signing.md). The first launch asks one question, and nothing in System Settings.
 - The cask declares `auto_updates true`, so Sparkle updates every install and Homebrew lists the version of the tap until the maintainer updates it.

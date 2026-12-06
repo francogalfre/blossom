@@ -4,11 +4,11 @@ The problems that already cost someone time, each with its cause and its fix.
 
 ![Hands untangling a knotted string beneath a cherry branch](/docs/troubleshooting.jpg)
 
-## First launch blocked on macOS
+## First launch asks whether to open Blossom
 
-**Cause.** Blossom is signed ad hoc and is not notarized, so Gatekeeper stops the first launch of a copy you downloaded — with Homebrew too.
+**Cause.** Blossom is signed with a Developer ID and notarized by Apple, and macOS asks once before it opens any app downloaded from the internet — with Homebrew too.
 
-**Fix.** Choose *Done* in the dialog, open **System Settings → Privacy & Security**, and click *Open Anyway* on the line that says Blossom was blocked. Confirm with your password or Touch ID; from then on it opens like any app, and updates never ask again. A build from source needs no approval.
+**Fix.** Choose *Open*. From then on it opens like any app, and updates never ask again. A build from source asks nothing. If macOS says instead that it cannot check Blossom for malicious software, the copy did not come from a release: download it again from GitHub Releases.
 
 ## An agent does not appear in the notch
 

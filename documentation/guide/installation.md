@@ -10,11 +10,11 @@ Blossom runs on a Mac with Apple silicon and macOS 14 or later; what follows is 
 |---|---|
 | **Mac** | Apple silicon |
 | **macOS** | 14 Sonoma or later |
-| **Signing** | ad hoc, not notarized |
+| **Signing** | Developer ID, notarized by Apple |
 | **Screen** | the built-in display with a notch; a screen without one gets a virtual notch |
 
 > [!NOTE]
-> Blossom ships without an Apple Developer ID, so macOS blocks the first launch of a copy you downloaded — with Homebrew too — and asks you to allow it once in System Settings. Updates never ask again. Why is in [decisions/signing.md](../decisions/signing.md).
+> Blossom is signed with a Developer ID and notarized by Apple, so the first time you open a copy you downloaded — with Homebrew too — macOS only asks whether to open an app downloaded from the internet. Updates never ask again. Why is in [decisions/signing.md](../decisions/signing.md).
 
 ## Updating
 

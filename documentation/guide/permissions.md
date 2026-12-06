@@ -8,7 +8,7 @@ Blossom asks macOS for one thing — Automation, and only when you jump to a ter
 
 | Permission | Optional | What it is for | If you say no |
 |---|---|---|---|
-| **First launch** | No, for a downloaded build | Ad hoc signed and not notarized, so Gatekeeper stops it once | Allow it in **System Settings → Privacy & Security**; a source build needs none |
+| **First launch** | No, for a downloaded build | macOS asks once before it opens an app downloaded from the internet; Blossom is notarized, so that is all it asks | Blossom does not open; a source build asks nothing |
 | **Open at login** | Yes, off | Starts Blossom when you log in | You open it yourself |
 | **Keychain** | Yes | Keeps the token you type for a plugin; Blossom reads only its own items | The plugin works without it and says what it misses |
 | **Automation** | Yes | Asked once for Terminal, iTerm2 and Ghostty, the first time you jump to a session there; it finds the tab or pane by terminal device | It brings the app forward without the tab, and says once where to allow it |

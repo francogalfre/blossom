@@ -6,13 +6,11 @@ import { Command } from "@/components/ui/command";
 export function InstallationGuide() {
   return (
     <div className="not-prose mb-8 flex flex-col gap-6">
-      <Callout type="warn" title="First launch on macOS">
-        Blossom runs on a Mac with Apple silicon and macOS 14 or later, and it is signed ad hoc
-        rather than notarized. macOS therefore blocks the first launch of a copy you downloaded,
-        with Homebrew too, and says it cannot check the app for malicious software. Choose Done,
-        then open System Settings → Privacy & Security, scroll to Security and click Open Anyway
-        beside the line that says Blossom was blocked. Confirm with your password or Touch ID; from
-        then on Blossom opens like any app, and updates never ask again.
+      <Callout title="First launch on macOS">
+        Blossom runs on a Mac with Apple silicon and macOS 14 or later. It is signed with a
+        Developer ID and notarized by Apple, so the first time you open it macOS only asks whether
+        to open an app downloaded from the internet. Choose Open; from then on Blossom opens like
+        any app, and updates never ask again.
       </Callout>
 
       <Tabs items={["Homebrew", "Release ZIP", "From Source"]}>
@@ -26,7 +24,7 @@ export function InstallationGuide() {
             <Command value="brew install galfrevn/blossom/blossom" className="w-full" />
             <p className="text-small text-ink-secondary">
               Homebrew places Blossom in <code className="font-mono text-ink">/Applications</code>.
-              Open it from there and allow the first launch.
+              Open it from there and confirm the first launch.
             </p>
           </div>
         </Tab>
@@ -45,7 +43,7 @@ export function InstallationGuide() {
               cannot update itself.
             </p>
             <p className="text-small text-ink-secondary">
-              Launch it and allow the first launch as above.
+              Launch it and confirm the first launch as above.
             </p>
           </div>
         </Tab>
@@ -75,9 +73,9 @@ export function InstallationGuide() {
           </p>
         </Step>
         <Step>
-          <h3 className="text-body font-medium text-ink">Allow first launch</h3>
+          <h3 className="text-body font-medium text-ink">Confirm first launch</h3>
           <p className="mt-1.5 pb-6 text-small text-ink-secondary">
-            macOS asks once: System Settings → Privacy & Security → Open Anyway.
+            macOS asks once whether to open an app downloaded from the internet: choose Open.
           </p>
         </Step>
         <Step>

@@ -52,7 +52,7 @@ Blossom runs on a Mac with Apple silicon and macOS 14 or later.
 brew install galfrevn/blossom/blossom
 ```
 
-Or download the [latest release](https://github.com/galfrevn/blossom/releases/latest). Blossom is not notarized yet, so allow its first launch in System Settings > Privacy & Security. The rest, updates and removal included, is in [installation.md](documentation/installation.md).
+Or download the [latest release](https://github.com/galfrevn/blossom/releases/latest). It is signed with a Developer ID and notarized by Apple, so its first launch only asks whether to open an app downloaded from the internet. The rest, updates and removal included, is in [installation.md](documentation/installation.md).
 
 ## Agents
 

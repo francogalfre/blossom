@@ -89,7 +89,7 @@ Read the decision before changing what it covers. A decision is not a suggestion
 | [linting.md](linting.md) | oxlint and oxfmt for TypeScript. |
 | [commits.md](commits.md) | Lowercase conventional commits, no co-authors. |
 | [distribution.md](distribution.md) | A Homebrew cask in a tap of the project and updates with Sparkle, from releases the maintainer publishes. |
-| [signing.md](signing.md) | No Apple Developer ID: ad hoc signing, no notarization. |
+| [signing.md](signing.md) | Releases are signed with a Developer ID and notarized; other builds stay ad hoc. |
 | [language.md](language.md) | English only, through a String Catalog. |
 
 ## When to record one

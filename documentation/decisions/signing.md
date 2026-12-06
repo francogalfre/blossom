@@ -1,20 +1,21 @@
-# Blossom ships without an Apple Developer ID
+# Releases are signed with a Developer ID and notarized
 
-**Status:** accepted, until the Apple Developer account exists
+**Status:** accepted, December 2026. It replaces "Blossom ships without an Apple Developer ID".
 
 ## Context
 
-Signing with a Developer ID and notarizing need a paid Apple Developer account. The maintainer first decided not to open one, and in December 2026 decided to pay for it; the enrollment is not through yet. Until it is, everything below holds. What changes then is specified in "With a Developer ID" of [../roadmap/distribution.md](../roadmap/distribution.md#with-a-developer-id), and this decision is replaced in the change that builds it.
+Signing with a Developer ID and notarizing need a paid Apple Developer account. The maintainer first decided not to open one, so builds were signed ad hoc and not notarized: macOS blocked the first launch of a downloaded build until the user allowed it in System Settings, under Privacy and Security, the official Homebrew cask repository refused it, and the data protection keychain refused every build, so no token of a plugin was kept. In December 2026 the maintainer opened the account, as an individual, team `7DTXTY5KKV`, before the first release.
 
 ## Decision
 
-Blossom is signed ad hoc and is not notarized. It is distributed as source, and as a build that macOS treats as coming from an unidentified developer.
+Every release is signed with the certificate "Developer ID Application" of that team, with the hardened runtime, notarized by Apple and stapled, by the jobs `notarize` and `verify` of the release workflow. Every other build, from source, in CI and in the job that builds, stays signed ad hoc. How, and what was tried, is in "Signing with a Developer ID and notarizing" of [../roadmap/distribution.md](../roadmap/distribution.md#signing-with-a-developer-id-and-notarizing).
 
 ## Consequences
 
-- Gatekeeper refuses the first launch of a downloaded build. The user has to allow it once in System Settings, under Privacy and Security. The installation instructions must say so, plainly and first.
-- Building from source always works and needs no approval.
-- Updates through Sparkle can still be verified with its own EdDSA signature, which needs no Apple account.
-- A Homebrew cask in a tap of the project works, and the approval step still applies after it. The official cask repository only accepts signed and notarized apps, and Homebrew removed the flag that skipped quarantine; checked in November 2026.
-- Anything that requires a Developer ID is out of reach: notarization, hardened distribution through the App Store, and entitlements Apple grants per team.
-- First rejected, then chosen: a paid account.
+- A downloaded release opens after one confirmation that it came from the internet, as every app does, with Homebrew too. Nothing in System Settings.
+- Building from source always works, needs no account and never asks.
+- Updates through Sparkle are still verified with its own EdDSA signature. The certificate can deliver an update too, so it is guarded like the key of Sparkle: in the environment `release`, read by one job.
+- The official Homebrew cask repository becomes possible, by its own rules of notability; the tap of the project stays the way in.
+- A release keeps the tokens of plugins in the data protection keychain, through a keychain group of the team that a provisioning profile in `apps/macos/signing` authorizes. A build from source keeps none.
+- The account costs 99 dollars a year, and the certificate expires on 4 January 2028; renewing it is in "What only the maintainer does" of the roadmap.
+- A fork that releases its own builds needs its own account and its own files in `apps/macos/signing`; see [../forks.md](../forks.md).

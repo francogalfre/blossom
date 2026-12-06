@@ -3,7 +3,7 @@ mod guard;
 mod inspection;
 mod making;
 mod removal;
-#[cfg(test)]
+#[cfg(all(test, target_os = "macos"))]
 mod tests;
 
 use std::path::{Path, PathBuf};

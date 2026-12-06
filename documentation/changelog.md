@@ -2,11 +2,13 @@
 
 What changes in Blossom from one release to the next, written for the people who use it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-This file is the one source of the release notes: a release takes the text of its section, and the update feed shows the same text. A tag fails before anything is built unless its version has a section `## [1.2.3] - YYYY-MM-DD`, dated no later than the day of the tag, with at least one line and a link `[1.2.3]: ` at the end; write the links of that section as whole addresses, since GitHub and the dialog of an update do not read them from this folder. See [roadmap/distribution.md](roadmap/distribution.md#the-release-workflow). A change that someone using Blossom would notice adds a line under Unreleased in the same pull request; see [contributing.md](contributing.md).
+This file is the one source of the release notes: a release takes the text of its section, and the update feed shows the same text. A release fails before anything is built unless its version has a section `## [1.2.3] - YYYY-MM-DD`, dated no later than the day it runs, with at least one line and a link `[1.2.3]: ` at the end; write the links of that section as whole addresses, since GitHub and the dialog of an update do not read them from this folder. See [roadmap/distribution.md](roadmap/distribution.md#the-release-workflow). A change that someone using Blossom would notice adds a line under Unreleased in the same pull request; see [contributing.md](contributing.md).
 
 ## [Unreleased]
 
-Blossom has not been released yet. This is what the first release brings. It runs on Apple silicon with macOS 14 or later. It is signed ad hoc and not notarized, so macOS asks you to allow its first launch in System Settings, under Privacy and Security. Most of it was not tried by hand with the real agents; the [roadmap](roadmap/README.md) says which parts.
+## [0.1.0] - 2026-12-05
+
+The first release of Blossom. It runs on Apple silicon with macOS 14 or later. It is signed with a Developer ID and notarized by Apple, so its first launch asks only whether to open an app downloaded from the internet. Most of it was not tried by hand with the real agents; the [roadmap](https://github.com/galfrevn/blossom/blob/main/documentation/roadmap/README.md) says which parts.
 
 ### Added
 
@@ -69,4 +71,5 @@ Blossom has not been released yet. This is what the first release brings. It run
 - Detail can take you to the terminal of a session, with `↩` or the icon of a terminal in its footer: to its tab in Terminal, iTerm2 and Ghostty 1.4.0 or later, to its pane in tmux, Zellij, WezTerm and kitty with remote control on, to the window of its folder in VS Code, Cursor, Windsurf, Antigravity and Zed, and otherwise to the application. The first jump to Terminal, iTerm2 or Ghostty asks for the permission of Automation; without it, the application only comes forward. Sessions of Every agent with hooks says where it runs, Antigravity CLI from the start of each conversation; OpenCode does not. Not tried with real terminals.
 - A session that T3 Code or Orca runs for you says so in its detail, "In T3 Code" or "In Orca", and going to its terminal brings that app forward. Their sessions of Claude Code and Codex show through the hooks of those agents, with nothing more to connect. Written from the source of both apps and not tried with either.
 
-[Unreleased]: https://github.com/galfrevn/blossom/commits/main
+[Unreleased]: https://github.com/galfrevn/blossom/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/galfrevn/blossom/releases/tag/v0.1.0

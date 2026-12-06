@@ -48,7 +48,7 @@ Problems that already cost someone time. Add an entry when you lose more than a 
 
 **About says Blossom cannot update itself.** The core refused updates and says why. "A development build" and "no key" are what every build from source says, and a release before the maintainer's key. "From where it is" means the app runs translocated, from the read-only copy macOS makes of an app opened where it was downloaded, or from a read-only volume such as a disk image: quit it, move it to Applications with Finder and open it from there. "In this folder" means the user cannot write the folder that holds the app: move it to one they can.
 
-**A downloaded Blossom does not open.** It is signed ad hoc, so macOS blocks its first launch; allow it once in System Settings > Privacy & Security, see [installation.md](installation.md).
+**A downloaded Blossom does not open.** A release is notarized, so macOS only asks once whether to open it; see [installation.md](installation.md). If macOS says instead that it cannot check the app for malicious software, the copy did not come from a release of this project, or was changed after it: download it again from the [latest release](https://github.com/galfrevn/blossom/releases/latest).
 
 **A setting changed in Xcode is gone.** The project is generated. Change `apps/macos/project.yml`.
 
@@ -101,7 +101,7 @@ This was measured on macOS 26 only.
 
 **A worktree Blossom made stays "Kept".** It holds something that would be lost: uncommitted changes or files git does not ignore, a stash made on its branch, commits on no other branch, tag or remote-tracking branch, or a lock. Blossom never forces it. Commit, push, merge or delete what is there yourself, with git in that folder, and open the new session panel again; or remove it with `git worktree remove` once you are sure. A worktree you deleted by hand is only forgotten: `git worktree prune` in the repository cleans what git keeps of it.
 
-**The tests of `crates/infrastructure/src/worktree` fail at once with "git is installed where Blossom looks for it".** They run the real `git`, from the same four places Blossom looks in, in repositories they make in a temporary folder. Install the Command Line Tools or Homebrew's git.
+**The tests of `crates/infrastructure/src/worktree` fail at once with "git is installed where Blossom looks for it".** They run the real `git`, from the same four places Blossom looks in, in repositories they make in a temporary folder, and only on a Mac: CI runs them in the job `check` of the release workflow, not in the job `rust`, which runs on Linux. Install the Command Line Tools or Homebrew's git.
 
 **A finished session of Claude Code or Codex shows no "What changed".** It shows only when the repository holds something not committed or a commit was made during the turn, and only with "Show what a session changed" on. The adapter needs `git` in `/opt/homebrew/bin`, `/usr/local/bin`, the Command Line Tools or Xcode, never the one of your `PATH` or `/usr/bin/git`; with none, nothing is shown, and installing the Command Line Tools with `xcode-select --install` gives one. A folder that is not a repository, a repository with no commit, one `git` refuses as owned by another user, or one so large that `git` takes more than three seconds shows nothing either. A file the session wrote but `git` does not track shows as new without a count: Blossom does not open it.
 
