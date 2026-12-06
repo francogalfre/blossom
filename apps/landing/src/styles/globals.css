@@ -257,32 +257,32 @@
 @layer components {
   [data-slot="navigation-menu-viewport"] {
     transition:
-      width 260ms var(--ease-blossom),
-      height 260ms var(--ease-blossom);
+      width 180ms var(--ease-blossom),
+      height 180ms var(--ease-blossom);
   }
 
   [data-slot="navigation-menu-viewport"][data-state="open"] {
-    animation: menu-in 160ms var(--ease-cursor);
+    animation: menu-in 120ms var(--ease-cursor);
   }
 
   [data-slot="navigation-menu-viewport"][data-state="closed"] {
-    animation: menu-out 120ms var(--ease-cursor);
+    animation: menu-out 100ms var(--ease-cursor);
   }
 
   [data-slot="navigation-menu-content"][data-motion="from-start"] {
-    animation: menu-from-start 260ms var(--ease-blossom);
+    animation: menu-from-start 180ms var(--ease-blossom);
   }
 
   [data-slot="navigation-menu-content"][data-motion="from-end"] {
-    animation: menu-from-end 260ms var(--ease-blossom);
+    animation: menu-from-end 180ms var(--ease-blossom);
   }
 
   [data-slot="navigation-menu-content"][data-motion="to-start"] {
-    animation: menu-to-start 260ms var(--ease-blossom) forwards;
+    animation: menu-to-start 180ms var(--ease-blossom) forwards;
   }
 
   [data-slot="navigation-menu-content"][data-motion="to-end"] {
-    animation: menu-to-end 260ms var(--ease-blossom) forwards;
+    animation: menu-to-end 180ms var(--ease-blossom) forwards;
   }
 
   [data-slot="accordion-content"] > div {
