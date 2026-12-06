@@ -47,6 +47,7 @@
 
   --color-notch-raised: #161616;
   --color-notch-line: #ffffff1f;
+  --color-selection-dark: #c4327f73;
   --color-attention: #f2b84b;
   --color-success: #5cc48d;
   --color-failure: #f26d6d;
@@ -238,6 +239,12 @@
   ::selection {
     background-color: var(--color-accent-surface);
     color: var(--color-ink);
+  }
+
+  [data-surface="dark"]::selection,
+  [data-surface="dark"] ::selection {
+    background-color: var(--color-selection-dark);
+    color: var(--color-white);
   }
 
   :focus-visible {
