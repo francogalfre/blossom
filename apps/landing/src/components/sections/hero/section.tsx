@@ -1,14 +1,14 @@
 import { ButtonLink } from "@/components/ui/button";
 import { repository } from "@/lib/links";
+import { Headline } from "@/components/ui/headline";
 import { HeroDemo } from "./demo/stage";
-import { HeroHeadline } from "./headline";
 
 export function HeroSection() {
   return (
     <section className="bg-surface px-5 pt-24 pb-16 lg:pt-28">
       <div className="mx-auto w-full max-w-site">
         <div className="mb-9 max-w-[42rem] text-left">
-          <HeroHeadline
+          <Headline
             text="Every coding agent you run, one glance away."
             className="mb-3 text-hero text-balance text-ink"
           />

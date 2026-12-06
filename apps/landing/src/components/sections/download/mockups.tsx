@@ -1,112 +1,90 @@
-import { Mark } from "@/components/ui/mark";
+import { ArrowRight, Folder } from "lucide-react";
+import Image from "next/image";
+import type { ReactNode } from "react";
 import { brewInstallCommand } from "./data";
 
-const connectedAgents = ["Claude Code", "OpenCode", "GitHub Actions"];
-
-const ecosystemEntries = [
-  { name: "Claude Code", kind: "Adapter", initials: "CC" },
-  { name: "OpenCode", kind: "Adapter", initials: "OC" },
-  { name: "GitHub Actions", kind: "Pipelines", initials: "GA" },
-  { name: "Focus timer", kind: "Plugin", initials: "FT" },
-];
-
-export function DesktopMockup() {
+function Window({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div aria-hidden="true" className="flex h-full w-full flex-col items-center px-5">
-      <div className="h-5 w-36 rounded-b-window bg-black" />
-      <div className="mt-1.5 w-full max-w-[270px] rounded-window bg-surface p-3 shadow-window">
-        <div className="flex items-center gap-2">
-          <Mark className="size-3.5 text-ink" />
-          <span className="text-caption text-ink-secondary">Blossom</span>
-          <span className="ml-auto rounded-full border border-line-strong px-1.5 py-0.5 text-caption text-ink-secondary">
-            Working
-          </span>
-        </div>
-        <p className="mt-2 truncate text-small text-ink">Fix the flaky notch tests</p>
-        <div className="mt-2 flex items-center gap-2 rounded-card bg-card px-2 py-1.5">
-          <span className="truncate font-mono text-caption text-ink-secondary">reducer.rs</span>
-          <span className="ml-auto flex shrink-0 items-center gap-1 font-mono text-caption">
-            <span className="rounded-card bg-added-surface px-1 text-added">+12</span>
-            <span className="rounded-card bg-removed-surface px-1 text-removed">−4</span>
-          </span>
-        </div>
+    <div
+      aria-hidden="true"
+      className="w-full overflow-hidden rounded-window bg-surface shadow-window"
+    >
+      <div className="flex items-center gap-1.5 border-b border-line-subtle px-3 py-2">
+        <span className="size-2 rounded-full bg-dot" />
+        <span className="size-2 rounded-full bg-dot" />
+        <span className="size-2 rounded-full bg-dot" />
+        <span className="ml-2 truncate text-caption text-ink-tertiary">{title}</span>
       </div>
-      <div className="mt-3 flex w-full flex-1 flex-col overflow-hidden rounded-window bg-surface shadow-window">
-        <div className="flex items-center gap-1.5 border-b border-line-subtle px-3 py-2">
-          <span className="size-2 rounded-full bg-dot" />
-          <span className="size-2 rounded-full bg-dot" />
-          <span className="size-2 rounded-full bg-dot" />
-          <span className="ml-2 truncate font-mono text-caption text-ink-tertiary">reducer.rs</span>
-        </div>
-        <div className="flex flex-col gap-1 p-3">
-          <div className="flex items-center gap-2 rounded-card bg-removed-surface px-2 py-1">
-            <span className="w-2 shrink-0 text-center font-mono text-caption text-removed">−</span>
-            <span className="h-1.5 w-3/5 rounded-full bg-line-strong" />
-          </div>
-          <div className="flex items-center gap-2 rounded-card bg-added-surface px-2 py-1">
-            <span className="w-2 shrink-0 text-center font-mono text-caption text-added">+</span>
-            <span className="h-1.5 w-2/3 rounded-full bg-line-strong" />
-          </div>
-          <div className="flex items-center gap-2 px-2 py-1">
-            <span className="w-2 shrink-0" />
-            <span className="h-1.5 w-1/2 rounded-full bg-line" />
-          </div>
-          <div className="flex items-center gap-2 px-2 py-1">
-            <span className="w-2 shrink-0" />
-            <span className="h-1.5 w-2/5 rounded-full bg-line" />
-          </div>
-        </div>
-      </div>
+      {children}
     </div>
   );
 }
 
-export function TerminalMockup() {
+function Prompt({ children }: { children: ReactNode }) {
   return (
-    <div aria-hidden="true" className="flex h-full w-full items-center justify-center px-5">
-      <div className="w-full overflow-hidden rounded-window bg-surface shadow-window">
-        <div className="flex items-center gap-1.5 border-b border-line-subtle px-3 py-2">
-          <span className="size-2 rounded-full bg-dot" />
-          <span className="size-2 rounded-full bg-dot" />
-          <span className="size-2 rounded-full bg-dot" />
-          <span className="ml-2 text-caption text-ink-tertiary">zsh</span>
-        </div>
-        <div className="flex flex-col gap-1.5 p-3.5 font-mono text-caption">
-          <p className="flex items-center gap-2 text-ink">
-            <span className="text-ink-tertiary">$</span>
-            <span className="truncate">{brewInstallCommand}</span>
-          </p>
-          <p className="text-ink-secondary">==&gt; Pouring Blossom</p>
-          <p className="text-ink-secondary">==&gt; Connecting agents</p>
-          {connectedAgents.map((agent) => (
-            <p key={agent} className="flex items-center gap-2 text-ink">
-              <span className="text-added">✓</span>
-              {agent}
-            </p>
-          ))}
-        </div>
-      </div>
-    </div>
+    <p className="flex gap-2 text-ink">
+      <span className="text-ink-tertiary">$</span>
+      <span className="truncate">{children}</span>
+    </p>
   );
 }
 
-export function EcosystemMockup() {
+export function BrewMockup() {
   return (
-    <div aria-hidden="true" className="flex h-full w-full flex-col justify-center gap-2 px-5">
-      {ecosystemEntries.map((entry) => (
-        <div
-          key={entry.name}
-          className="flex items-center gap-2.5 rounded-card border border-line-subtle bg-surface px-3 py-2.5"
-        >
-          <span className="grid size-6 shrink-0 place-items-center rounded-card bg-card-raised text-caption text-ink">
-            {entry.initials}
+    <Window title="zsh">
+      <div className="flex flex-col gap-1.5 p-3.5 font-mono text-caption">
+        <Prompt>{brewInstallCommand}</Prompt>
+        <p className="text-ink-secondary">==&gt; Tapping galfrevn/blossom</p>
+        <p className="text-ink-secondary">==&gt; Installing Cask blossom</p>
+        <p className="truncate text-ink-secondary">==&gt; Moving App to /Applications</p>
+        <p className="flex gap-2 text-ink">
+          <span className="text-added">✓</span>
+          blossom was successfully installed
+        </p>
+      </div>
+    </Window>
+  );
+}
+
+export function ArchiveMockup() {
+  return (
+    <Window title="Downloads">
+      <div className="flex items-center justify-center gap-6 px-4 py-7">
+        <span className="flex flex-col items-center gap-1.5">
+          <Image
+            src="/branding/icon.png"
+            alt=""
+            width={64}
+            height={64}
+            unoptimized
+            className="size-14"
+          />
+          <span className="rounded-card bg-accent px-1.5 text-caption text-white">Blossom.app</span>
+        </span>
+        <ArrowRight className="size-4 text-ink-tertiary" />
+        <span className="flex flex-col items-center gap-1.5">
+          <span className="grid size-14 place-items-center">
+            <Folder className="size-12 fill-card-deep text-ink-tertiary" strokeWidth={1.2} />
           </span>
-          <span className="truncate text-small text-ink">{entry.name}</span>
-          <span className="ml-auto shrink-0 rounded-full border border-line px-2 py-0.5 text-caption text-ink-secondary">
-            {entry.kind}
-          </span>
-        </div>
-      ))}
-    </div>
+          <span className="text-caption text-ink">Applications</span>
+        </span>
+      </div>
+    </Window>
+  );
+}
+
+export function SourceMockup() {
+  return (
+    <Window title="zsh">
+      <div className="flex flex-col gap-1.5 p-3.5 font-mono text-caption">
+        <Prompt>git clone galfrevn/blossom</Prompt>
+        <Prompt>bun install && bun run bootstrap</Prompt>
+        <Prompt>bun run build</Prompt>
+        <p className="flex gap-2 text-ink">
+          <span className="text-added">✓</span>
+          Blossom Development.app
+        </p>
+      </div>
+    </Window>
   );
 }
