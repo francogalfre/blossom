@@ -57,7 +57,7 @@ export function FrontierSection() {
               className="group flex flex-col overflow-hidden rounded-card border border-line-subtle bg-card transition-colors hover:border-line"
             >
               <div
-                className={`m-2 mb-0 flex min-h-[17rem] items-center rounded-panel p-5 ${principle.backdrop}`}
+                className={`m-2 mb-0 flex min-h-[20rem] items-center rounded-panel px-5 py-8 ${principle.backdrop}`}
               >
                 {principle.visual}
               </div>
