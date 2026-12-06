@@ -11,7 +11,7 @@ use blossom_application::worktree::{
 use blossom_domain::time::EpochMilliseconds;
 
 use super::{READING, checking, inspection, making, perform, removal};
-use crate::git::{Git, PROGRAMS};
+use crate::git::{Git, PROGRAMS, Ran};
 use crate::temporary::TemporaryFolder;
 
 struct Scene {
@@ -36,6 +36,7 @@ impl Scene {
         let home = root.join("home");
         let repository = root.join("code").join("blossom");
         fs::create_dir_all(&home).unwrap();
+        fs::write(home.join(".gitconfig"), "[user]\n\tuseConfigOnly = true\n").unwrap();
         fs::create_dir_all(repository.join("apps").join("web")).unwrap();
         let git = Git::among(&installed_programs(), &home).expect("git is installed");
         let scene = Self {
@@ -55,7 +56,7 @@ impl Scene {
         scene
     }
 
-    fn run(&self, folder: &Path, texts: &[&str]) -> String {
+    fn attempt(&self, folder: &Path, texts: &[&str]) -> Ran {
         let mut every = vec![
             "-c",
             "user.name=Blossom",
@@ -63,10 +64,13 @@ impl Scene {
             "user.email=blossom@example.com",
         ];
         every.extend(texts);
-        let ran = self
-            .git
+        self.git
             .run(folder, &arguments(&every), READING)
-            .unwrap_or_else(|fault| panic!("{texts:?}: {fault:?}"));
+            .unwrap_or_else(|fault| panic!("{texts:?}: {fault:?}"))
+    }
+
+    fn run(&self, folder: &Path, texts: &[&str]) -> String {
+        let ran = self.attempt(folder, texts);
         assert!(ran.is_success, "{texts:?}: {}", ran.said());
         String::from_utf8(ran.output).unwrap().trim().to_owned()
     }
@@ -219,10 +223,7 @@ fn a_folder_that_cannot_take_a_worktree_says_why() {
     scene.run(&scene.repository, &["checkout", "--quiet", "main"]);
     scene.write("README.md", "Main\n");
     scene.commit("Main");
-    let merged = scene
-        .git
-        .run(&scene.repository, &arguments(&["merge", "other"]), READING)
-        .unwrap();
+    let merged = scene.attempt(&scene.repository, &["merge", "other"]);
     assert!(!merged.is_success);
     assert_eq!(scene.inspect(&scene.repository), FolderInspection::Midway);
 
