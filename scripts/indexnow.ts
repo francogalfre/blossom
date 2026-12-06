@@ -1,7 +1,7 @@
 import { exit } from "node:process";
 
 const key = "b0c06d0b64daf4054dc443073d98e2f2";
-const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://blossm.sh";
+const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.blossm.sh";
 
 const sitemap = await fetch(`${site}/sitemap.xml`);
 if (!sitemap.ok) {
