@@ -158,9 +158,9 @@
   --text-closing-large--letter-spacing: -0.04em;
   --text-closing-large--font-weight: 400;
 
-  --text-wordmark: clamp(5rem, 19vw, 16rem);
+  --text-wordmark: clamp(2rem, 5vw, 3.75rem);
   --text-wordmark--line-height: 1;
-  --text-wordmark--letter-spacing: -0.05em;
+  --text-wordmark--letter-spacing: -0.06em;
 
   --text-product-small: 0.6875rem;
   --text-product-small--line-height: 1.27273;
