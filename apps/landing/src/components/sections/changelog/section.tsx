@@ -64,11 +64,12 @@ export function ChangelogSection({ release }: { release: Release | undefined }) 
           <div className="flex flex-col rounded-card border border-line-subtle bg-card p-2.5">
             <div className="relative h-44 overflow-hidden rounded-panel sm:h-52">
               <Image
-                src="/art/bridge.jpg"
-                alt="A samurai on a wooden bridge looks up at a cherry branch in bloom."
+                src="/art/growing.webp"
+                alt="Gardeners water, plant and prune cherry trees of every size on a terraced hillside."
                 fill
+                quality={90}
                 sizes="(min-width: 1024px) 650px, 100vw"
-                className="object-cover object-[85%_40%]"
+                className="object-cover object-center"
               />
             </div>
             <div className="flex flex-1 flex-col px-3.5 pt-6 pb-3 lg:px-5.5">
