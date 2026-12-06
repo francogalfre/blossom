@@ -15,7 +15,7 @@ export default async function Home() {
   const questions = questionsFor(release);
   return (
     <>
-      <HeroSection />
+      <HeroSection release={release} />
       <LogosSection />
       <ShowcaseSection />
       <FrontierSection />
