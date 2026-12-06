@@ -16,36 +16,12 @@
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
-    "find-skills": {
-      "commit": "281623211e5a315d8c60dc08bf5cd911c1d8fd46",
-      "computedHash": "7bc223e2aafbdbf6e50ea243ba6ef67fe432bb069ab439fea0390795dac0bf7f",
-      "installMode": "copy",
-      "skillPath": "skills/find-skills/SKILL.md",
-      "source": "vercel-labs/skills",
-      "sourceType": "github"
-    },
-    "git-guardrails-claude-code": {
-      "commit": "adadb05629fd2a12717e1db6b4aa698116b6c3c9",
-      "computedHash": "7aa92e9d469c6cd0b24ed8accb2e4be681c44c1524d71604c06b4055b7b56482",
-      "installMode": "copy",
-      "skillPath": "skills/misc/git-guardrails-claude-code/SKILL.md",
-      "source": "mattpocock/skills",
-      "sourceType": "github"
-    },
     "macos-app-design": {
       "commit": "0f90f074fd018ffbd7fab9d96d65fee23d44295d",
       "computedHash": "a2fa7fad9056d1f5f2b8b76e48018d75637b1f455ffb7ae1a7d9bb5992afd993",
       "installMode": "copy",
       "skillPath": "skills/macos-app-design/SKILL.md",
       "source": "petekp/agent-skills",
-      "sourceType": "github"
-    },
-    "macos-auto-update": {
-      "commit": "a60365ae85bfc3d1f2f8b260b080d77bfb2f3ec0",
-      "computedHash": "51cb90c73ede6235b403dfa70335f8fd25bb39af51f01705032515ca09d79b20",
-      "installMode": "copy",
-      "skillPath": "auto-update/SKILL.md",
-      "source": "fayazara/macos-app-skills",
       "sourceType": "github"
     },
     "macos-build": {
@@ -102,14 +78,6 @@
       "installMode": "copy",
       "skillPath": "swiftui-ui-patterns/SKILL.md",
       "source": "Dimillian/Skills",
-      "sourceType": "github"
-    },
-    "turborepo": {
-      "commit": "fce8bbdb65868e683f9e2970039cd7500fd86e63",
-      "computedHash": "49bb6427015253ce5d93f15dfa6c9ade3f8528f0fbe54769b6da1e1458f058d4",
-      "installMode": "copy",
-      "skillPath": "skills/turborepo/SKILL.md",
-      "source": "vercel/turborepo",
       "sourceType": "github"
     }
   },

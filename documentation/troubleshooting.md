@@ -12,7 +12,11 @@ Problems that already cost someone time. Add an entry when you lose more than a 
 
 ## Checks
 
-**The naming check fails.** A file or folder name is not one lowercase word. Rename it and move the context into a folder. Only add a name to the exceptions in `scripts/naming.ts` and `CLAUDE.md` when a tool mandates that exact name.
+**The naming check fails.** A file or folder name is not one lowercase word. Rename it and move the context into a folder. Only add a name to the exceptions in `scripts/naming.ts` when a tool mandates that exact name.
+
+**The rules check fails.** `scripts/rules.ts` names the rule, the file and the line. Fix the code, not the check: put the reason of a comment in the commit body, take a visual value from the theme, rename an abbreviation, wait for a condition in a window test. Only widen an exception in `scripts/rules.ts` when the rule truly does not apply there, as for the command-line modes that print.
+
+**Claude Code refuses a command.** `.claude/hooks/guard.ts` blocks npm, npx, pnpm, yarn, a rebase and a force-push. Use `bun run` or `bunx`, and merge.
 
 **Rust fails with "unused" while a change is half done.** Every crate denies unused code. Build the caller and the callee in the same change, or delete what nothing uses.
 

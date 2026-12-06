@@ -4,6 +4,9 @@ pre-commit:
     - name: naming
       run: bun scripts/naming.ts {staged_files}
 
+    - name: rules
+      run: bun scripts/rules.ts
+
     - name: oxfmt
       exclude: [".claude/skills/**"]
       glob: "*.{ts,json}"
